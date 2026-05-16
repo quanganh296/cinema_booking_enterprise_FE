@@ -1,0 +1,543 @@
+================================================================================
+  TASK LIST — CINEMA BOOKING SYSTEM
+  Format : [TASK-ID] [Priority: P1/P2/P3] [Estimate: SP] [Assignee role]
+           Description | API Endpoint | Notes
+================================================================================
+
+Legend:
+  Priority  P1 = Blocker / critical path
+            P2 = Important, needed in sprint
+            P3 = Nice-to-have / polish
+  Story Pts 1 SP ≈ half day,  2 SP ≈ 1 day,  3 SP ≈ 1.5 day,  5 SP ≈ 2.5 day
+  Status    [ ] TODO   [~] IN PROGRESS   [x] DONE   [!] BLOCKED
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 1 — Auth & Movie  |  Total estimate: 38 SP
+────────────────────────────────────────────────────────────────────────────────
+
+[ ] SP1-T01  P1  3SP  Backend
+    Setup Spring Boot project skeleton + security config + JWT util
+    Deps: spring-security, jjwt, lombok, validation, jpa, postgresql
+
+[ ] SP1-T02  P1  2SP  Backend/DB
+    Database schema design & migration (Flyway):
+    CREATE TABLE users (id, full_name, email, password_hash, phone, role_id,
+      is_active, email_verified_at, last_login_at, avatar_url, date_of_birth,
+      gender, created_at, updated_at)
+    CREATE TABLE roles (id, name)
+    CREATE TABLE refresh_tokens (id, user_id, token_hash, expires_at, revoked)
+
+[ ] SP1-T03  P1  2SP  Backend
+    POST /auth/register
+    - Validate: email unique, password min 8 chars, fullName required
+    - Hash password BCrypt
+    - Return: ApiResponseVoid (success: true)
+    - Error 400: email đã tồn tại
+
+[ ] SP1-T04  P1  2SP  Backend
+    POST /auth/login
+    - Validate credentials, check isActive
+    - Generate accessToken (1h TTL) + refreshToken (7d TTL)
+    - Save refreshToken hash to DB
+    - Return: ApiResponseLoginResponse {accessToken, refreshToken, UserResponse}
+
+[ ] SP1-T05  P1  2SP  Backend
+    POST /auth/refresh
+    - Validate refreshToken exists, not revoked, not expired
+    - Token Rotation: revoke old → issue new pair
+    - Return: ApiResponseLoginResponse
+
+[ ] SP1-T06  P2  1SP  Backend
+    POST /auth/logout
+    - Revoke refreshToken in DB (mark revoked=true)
+    - Return: ApiResponseVoid
+
+[ ] SP1-T07  P1  2SP  Backend
+    JWT SecurityFilterChain:
+    - OncePerRequestFilter extract Bearer token
+    - Map PUBLIC / USER / ADMIN / STAFF routes
+    - 401 on missing/expired token, 403 on insufficient role
+
+[ ] SP1-T08  P2  1SP  Backend
+    Business rule enforcement:
+    - @UniqueEmail custom validator
+    - @Size(min=8) on password
+    - Block login if isActive=false → 403 "Tài khoản bị khóa"
+
+[ ] SP1-T09  P1  2SP  Backend/DB
+    Movie schema migration:
+    CREATE TABLE movies, genres, directors, actors,
+      movie_genres (movie_id, genre_id),
+      movie_actors (movie_id, actor_id)
+    Movie status ENUM: COMING_SOON | NOW_SHOWING | STOPPED
+
+[ ] SP1-T10  P1  2SP  Backend
+    GET /movies
+    - Params: status (optional), page (default 0), size (default 10)
+    - JPA Specification for dynamic filtering
+    - Return: ApiResponsePagedResponseMovieResponseDTO
+      {content[], pageNo, pageSize, totalElements, totalPages, last}
+
+[ ] SP1-T11  P1  1SP  Backend
+    GET /movies/{id}
+    - JOIN fetch genres, actors, director
+    - Return: ApiResponseMovieResponseDTO (genreNames[], actorNames[], directorName)
+    - Error 404: "Phim không tồn tại"
+
+[ ] SP1-T12  P2  1SP  Backend
+    GET /movies/coming-soon
+    - Filter status=COMING_SOON, orderBy releaseDate ASC
+    - Params: page, size
+    - Return: ApiResponsePagedResponseMovieResponseDTO
+
+[ ] SP1-T13  P2  2SP  Backend
+    GET /movies/search
+    - Params: keyword (LIKE %?%), genreId (JOIN filter), country, year
+    - Support multi-condition AND filter
+    - Params: page, size
+    - Return: ApiResponsePagedResponseMovieResponseDTO
+
+[ ] SP1-T14  P1  2SP  Backend
+    POST /movies/admin  [ADMIN only]
+    - Body: MovieCreateRequest (title required, durationMinutes min=1,
+      status enum, genreIds[], actorIds[], directorId)
+    - Return: ApiResponseMovieResponseDTO
+
+[ ] SP1-T15  P2  1SP  Backend
+    PUT /movies/admin/{id}  [ADMIN only]
+    - Partial update (only non-null fields)
+    - Error 404 if movie not found
+    - Return: ApiResponseMovieResponseDTO
+
+[ ] SP1-T16  P2  1SP  Backend
+    DELETE /movies/admin/{id}  [ADMIN only]
+    - Soft delete (set status=STOPPED) or hard delete based on business decision
+    - Error 404 if not found
+    - Return: ApiResponseVoid
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 2 — Cinema / Showtime / Seats  |  Total estimate: 36 SP
+────────────────────────────────────────────────────────────────────────────────
+
+[ ] SP2-T01  P1  2SP  Backend/DB
+    Cinema schema migration:
+    CREATE TABLE cinemas (id, name, address, city, phone, parking_info,
+      latitude, longitude, is_active, created_at)
+    CREATE TABLE rooms (id, cinema_id, name, type[2D/3D/IMAX], capacity)
+    CREATE TABLE seats (id, room_id, row, number, type[STANDARD/VIP/COUPLE])
+
+[ ] SP2-T02  P1  1SP  Backend
+    GET /cinemas
+    - Filter is_active=true
+    - Return: ApiResponseListCinemaResponse
+      {id, name, address, city, phone, parkingInfo, latitude, longitude, isActive, roomCount}
+
+[ ] SP2-T03  P2  2SP  Backend
+    GET /cinemas/{id}
+    - JOIN fetch rooms (halls)
+    - Return: ApiResponseCinemaResponse kèm halls[{id, name, capacity}]
+    - Error 404 if not found
+
+[ ] SP2-T04  P2  1SP  Backend
+    GET /cinemas/city/{city}
+    - Case-insensitive city match
+    - Return: ApiResponseListCinemaResponse
+
+[ ] SP2-T05  P3  1SP  Backend
+    Enrich CinemaResponse với latitude/longitude để frontend call Google Maps
+    Verify data seed có tọa độ hợp lệ
+
+[ ] SP2-T06  P1  1SP  Team
+    Document business rules:
+    1 cinema → nhiều rooms → nhiều seats
+    Seat type ảnh hưởng giá (Pricing Matrix Sprint 5)
+
+[ ] SP2-T07  P1  2SP  Backend/DB
+    Showtime schema migration:
+    CREATE TABLE showtimes (id, movie_id, room_id, start_time, end_time,
+      base_price, created_at)
+    CREATE TABLE showtime_seats (id, showtime_id, seat_id, status, price, booked_at)
+    INDEX on showtime_seats(showtime_id, status)
+
+[ ] SP2-T08  P1  2SP  Backend
+    GET /showtimes/by-movie
+    - Params: movieId (required), date (required YYYY-MM-DD)
+    - Join cinema, room, showtime
+    - Return: list {id, movieId, cinemaId, startTime, endTime, hallName,
+        totalSeats, availableSeats, price}
+    - AUTH: PUBLIC
+
+[ ] SP2-T09  P2  2SP  Backend
+    GET /showtimes/by-cinema
+    - Params: cinemaId (required), date (required)
+    - Return: list kèm movieTitle (join movie)
+    - AUTH: PUBLIC
+
+[ ] SP2-T10  P1  3SP  Backend
+    POST /showtimes  [ADMIN]
+    - Body: ShowtimeCreateRequest (movieId, roomId, startTime, basePrice required)
+    - Auto-calculate endTime = startTime + movie.durationMinutes
+    - Validate: không trùng giờ cùng roomId
+    - Auto-generate showtime_seats records từ tất cả seats của room
+    - Return: ApiResponseObject (showtime detail)
+    - Error 409: "Phòng chiếu đã có suất chiếu trong khung giờ này"
+
+[ ] SP2-T11  P1  1SP  Team
+    Business rule unit test:
+    - Không trùng lịch cùng phòng
+    - end_time = start_time + duration
+
+[ ] SP2-T12  P1  2SP  Backend/DB
+    Showtime_seats status state machine:
+    AVAILABLE → HELD (when user selects)
+    HELD → BOOKED (when payment confirmed)
+    HELD → AVAILABLE (when hold expires or booking cancelled)
+    BOOKED → MAINTENANCE (admin action only)
+
+[ ] SP2-T13  P1  2SP  Backend
+    GET /seats/showtime/{showtimeId}
+    - Join seat table để lấy seatNumber (row+number), seatType
+    - Return: ApiResponseListShowtimeSeatResponse
+      {id, showtimeId, seatId, status, price, bookedAt}
+    - AUTH: PUBLIC (real-time seat map)
+
+[ ] SP2-T14  P1  3SP  Backend
+    Seat hold mechanism:
+    - Khi user chọn ghế (trước khi POST /bookings), lock showtime_seat status → HELD
+    - Store hold_until = now() + 5 min in showtime_seats
+    - Return hold token để frontend countdown
+    - Optimistic lock: check status=AVAILABLE trước khi UPDATE
+    - Race condition: dùng SELECT FOR UPDATE hoặc DB-level unique constraint
+
+[ ] SP2-T15  P1  2SP  Backend
+    Scheduled job: SeatHoldExpiry
+    - Chạy mỗi 30 giây
+    - UPDATE showtime_seats SET status='AVAILABLE'
+      WHERE status='HELD' AND hold_until < NOW()
+    - Cascade: cancel booking PENDING nếu ghế bị expire
+
+[ ] SP2-T16  P1  2SP  Backend
+    Concurrency test:
+    - Simulate 2 users chọn cùng ghế đồng thời
+    - Expect: 1 thành công (HELD), 1 nhận 409 Conflict
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 3 — Booking + Combo + Promotion  |  Total estimate: 30 SP
+────────────────────────────────────────────────────────────────────────────────
+
+[ ] SP3-T01  P1  2SP  Backend/DB
+    Booking schema migration:
+    CREATE TABLE bookings (id, booking_code, user_id, showtime_id,
+      subtotal_ticket, subtotal_food, discount_amount, final_amount,
+      status ENUM(PENDING/CONFIRMED/PAID/CANCELLED/EXPIRED),
+      expires_at, created_at)
+    CREATE TABLE booking_seats (booking_id, showtime_seat_id)
+    CREATE TABLE booking_concessions (booking_id, concession_id, quantity, unit_price)
+
+[ ] SP3-T02  P1  3SP  Backend
+    POST /bookings  [USER]
+    - Body: BookingRequest {userId, showtimeId, seatIds[]}
+    - Validate: seatIds không rỗng, ghế thuộc đúng showtimeId
+    - Atomic: lock ghế HELD → tạo booking PENDING
+    - subtotalTicket = SUM(showtime_seat.price) for selected seats
+    - expiresAt = NOW() + 5 min
+    - bookingCode = "BK-" + System.currentTimeMillis()
+    - Return: ApiResponseBookingResponse
+
+[ ] SP3-T03  P2  1SP  Backend
+    PUT /bookings/{id}/confirm  [USER|ADMIN]
+    - Validate: booking còn tồn tại, status=PENDING|PAID
+    - Update status → CONFIRMED
+    - Return: ApiResponseVoid
+
+[ ] SP3-T04  P2  2SP  Backend
+    PUT /bookings/{id}/cancel  [USER]
+    - Params: userId (required, verify ownership)
+    - Validate: booking status != PAID (không hoàn tiền tự động)
+    - Update status → CANCELLED
+    - Release tất cả showtime_seats về AVAILABLE
+    - Return: ApiResponseVoid
+    - Error 403: userId không khớp booking.userId
+
+[ ] SP3-T05  P1  2SP  Backend
+    Booking auto-expire job:
+    - Chạy mỗi 1 phút
+    - UPDATE bookings SET status='EXPIRED' WHERE status='PENDING' AND expires_at < NOW()
+    - Cascade: release ghế về AVAILABLE
+
+[ ] SP3-T06  P3  1SP  Backend
+    bookingCode generator: "BK-" + timestamp format yyyyMMddHHmmssSSS
+    Ensure unique index trên bookings.booking_code
+
+[ ] SP3-T07  P1  2SP  Backend/DB
+    Concession schema migration:
+    CREATE TABLE concessions (id, name, description, price, image_url,
+      category ENUM(COMBO/DRINK/POPCORN/SNACK), is_active, stock_quantity)
+
+[ ] SP3-T08  P2  1SP  Backend
+    GET /combos  [PUBLIC]
+    - Filter is_active=true
+    - Return: ApiResponseListConcessionResponse
+      {id, name, description, price, imageUrl, category, isActive}
+
+[ ] SP3-T09  P2  2SP  Backend
+    POST /combos/add-to-booking  [USER]
+    - Params: bookingId, concessionId, quantity (min 1)
+    - Validate: booking status=PENDING, concession is_active=true
+    - Insert booking_concessions record
+    - Update booking.subtotalFood += concession.price * quantity
+    - Recalculate finalAmount
+    - Return: ApiResponseVoid
+    - Error 400: booking không còn PENDING
+
+[ ] SP3-T10  P1  1SP  Backend
+    finalAmount calculation logic (shared service):
+    finalAmount = subtotalTicket + subtotalFood - discountAmount
+    Gọi sau mỗi thao tác add combo hoặc apply promotion
+
+[ ] SP3-T11  P1  2SP  Backend/DB
+    Promotion schema migration:
+    CREATE TABLE promotions (id, code, type ENUM(VOUCHER/COUPON/CAMPAIGN),
+      discount_type ENUM(PERCENT/FIXED), discount_value,
+      min_order_amount, max_usage, current_usage,
+      valid_from, valid_to, is_active)
+
+[ ] SP3-T12  P2  3SP  Backend
+    POST /promotions/apply  [USER]
+    - Params: bookingId, code
+    - Validate:
+      * code tồn tại và is_active=true
+      * valid_from <= NOW() <= valid_to
+      * current_usage < max_usage
+      * finalAmount >= min_order_amount
+    - Tính discountAmount: PERCENT → finalAmount * percent/100; FIXED → discount_value
+    - Atomic: increment current_usage + update booking.discountAmount
+    - Recalculate finalAmount
+    - Return: ApiResponseVoid
+    - Error 400: "Mã không hợp lệ hoặc đã hết lượt dùng"
+
+[ ] SP3-T13  P3  2SP  Backend
+    Promotion edge cases:
+    - Concurrent apply: 2 users dùng cùng mã cuối cùng → chỉ 1 thành công
+    - Dùng SELECT ... FOR UPDATE trên promotions.current_usage
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 4 — Payment + Ticket + Review + Staff  |  Total estimate: 28 SP
+────────────────────────────────────────────────────────────────────────────────
+
+[ ] SP4-T01  P1  3SP  Backend
+    VNPay SDK integration:
+    - Config: vnp_TmnCode, vnp_HashSecret từ env variables
+    - Build payment URL với HMAC SHA512 signature
+    - Dependency: vnpay-java-sdk hoặc tự implement
+
+[ ] SP4-T02  P1  2SP  Backend
+    POST /payments/initiate  [USER]
+    - Params: bookingId
+    - Validate: booking status=PENDING, finalAmount > 0
+    - Build VNPay URL: vnp_Amount = finalAmount*100, vnp_TxnRef = bookingCode
+    - Return: ApiResponseString (payment URL)
+    - Error 404: booking không tồn tại
+
+[ ] SP4-T03  P1  5SP  Backend
+    POST /payments/webhook  [PUBLIC]
+    - Body: Map<String, String> (VNPay params)
+    - Step 1: Verify vnp_SecureHash (HMAC SHA512) — REJECT nếu sai
+    - Step 2: Tìm booking theo vnp_TxnRef (bookingCode)
+    - Step 3: Nếu vnp_ResponseCode = "00":
+        * Update booking status → PAID
+        * Update showtime_seats → BOOKED
+        * Generate ticket + QR code
+        * Trigger email gửi vé (async)
+    - Step 4: Nếu code != "00": update booking → CANCELLED, release ghế
+    - Idempotent: check đã xử lý payment này chưa
+    - Return: ApiResponseVoid
+    - Lưu vào bảng payments: {booking_id, vnp_transaction_no, amount, status, paid_at}
+
+[ ] SP4-T04  P2  2SP  Backend
+    Payment error handling:
+    - Webhook timeout retry (VNPay sẽ retry tối đa 3 lần)
+    - Duplicate webhook: check payments table trước khi xử lý
+    - Booking expired trước khi thanh toán: trả về lỗi phù hợp
+
+[ ] SP4-T05  P2  1SP  Backend/DB
+    Schema: CREATE TABLE payments (id, booking_id, vnp_transaction_no,
+      bank_code, card_type, amount, status, paid_at, raw_response JSONB)
+
+[ ] SP4-T06  P1  2SP  Backend/DB
+    Ticket schema + QR generation:
+    CREATE TABLE tickets (id, booking_id, seat_id, showtime_id,
+      qr_code_data VARCHAR UNIQUE, is_checked_in, checked_in_at,
+      checked_in_by_staff_id, created_at)
+    Generate QR: UUID v4 → store as qr_code_data
+    Render QR image: dùng ZXing library
+
+[ ] SP4-T07  P1  2SP  Backend
+    Ticket generation service (called from webhook handler):
+    - Tạo 1 ticket record per seat in booking
+    - Each ticket có unique QR code
+    - Business rule: QR không duplicate (UNIQUE constraint)
+
+[ ] SP4-T08  P2  3SP  Backend
+    Email service (async):
+    - Template: vé điện tử với thông tin phim, suất chiếu, ghế, QR code
+    - PDF generation: iText hoặc Thymeleaf + Flying Saucer
+    - Queue: Spring @Async hoặc simple in-memory queue
+    - Gửi sau khi webhook xác nhận payment thành công
+
+[ ] SP4-T09  P3  1SP  Backend
+    Internal: GET /tickets/booking/{bookingId}  [USER|ADMIN]
+    - Return danh sách tickets với QR data
+    - Dùng cho màn hình "Vé của tôi"
+
+[ ] SP4-T10  P1  2SP  Backend/DB
+    Review schema:
+    CREATE TABLE reviews (id, user_id, movie_id, rating SMALLINT 1-5,
+      comment TEXT, is_spoiler BOOLEAN, created_at)
+    UNIQUE(user_id, movie_id) — mỗi user review 1 lần / 1 phim
+
+[ ] SP4-T11  P1  2SP  Backend
+    POST /reviews  [USER]
+    - Body: ReviewRequest {userId, movieId, rating(1-5), comment, isSpoiler}
+    - Validate: user đã có booking PAID cho phim này
+    - Validate: chưa review phim này (UNIQUE check)
+    - Return: ApiResponseReviewResponse
+    - Error 403: "Bạn chưa xem phim này"
+    - Error 409: "Bạn đã đánh giá phim này rồi"
+
+[ ] SP4-T12  P3  1SP  Backend
+    isSpoiler flag:
+    - Lưu vào DB
+    - GET /movies/{id}/reviews sẽ cần mask content khi isSpoiler=true
+      (implement cùng khi build review list endpoint)
+
+[ ] SP4-T13  P1  2SP  Backend
+    POST /staff/checkin  [STAFF|ADMIN]
+    - Params: qrCode, staffId
+    - Lookup ticket by qr_code_data
+    - Validate: ticket chưa được check-in
+    - Validate: staff có quyền với cinema của showtime này (role check)
+    - Update: is_checked_in=true, checked_in_at=NOW(), checked_in_by_staff_id
+    - Return: ApiResponseVoid
+    - Error 404: "QR code không hợp lệ"
+    - Error 409: "Vé đã được sử dụng"
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 5 — Admin Analytics + Hardening  |  Total estimate: 32 SP
+────────────────────────────────────────────────────────────────────────────────
+
+[ ] SP5-T01  P1  3SP  Backend
+    GET /admin/analytics/revenue  [ADMIN]
+    - Params: from, to (YYYY-MM-DD, both required)
+    - Query: GROUP BY DATE(paid_at) từ payments table JOIN bookings
+    - Return: [{date, revenue, totalBookings, totalTickets}]
+    - Validate: from <= to, range tối đa 365 ngày
+
+[ ] SP5-T02  P2  2SP  Backend
+    GET /admin/analytics/tickets  [ADMIN]
+    - Params: period (WEEKLY|MONTHLY, default WEEKLY)
+    - Aggregate tickets sold và revenue theo period
+    - Return: [{period, ticketsSold, revenue}]
+
+[ ] SP5-T03  P2  2SP  Backend
+    GET /admin/analytics/top-movies  [ADMIN]
+    - Params: limit (default 10, max 50)
+    - Query: JOIN movies + tickets + payments, GROUP BY movie, ORDER BY revenue DESC
+    - Return: [{rank, movieTitle, movieId, revenue, ticketsSold, rating}]
+
+[ ] SP5-T04  P2  2SP  Backend
+    GET /admin/analytics/users  [ADMIN]
+    - Aggregate từ users table
+    - Return: {totalUsers, activeUsers, newUsersThisMonth,
+        usersByRole{ADMIN, STAFF, USER}, avgBookingsPerUser, avgSpendingPerUser}
+
+[ ] SP5-T05  P2  3SP  Backend
+    Admin User Management (internal endpoints):
+    - PUT /admin/users/{id}/lock — khóa tài khoản (isActive=false)
+    - PUT /admin/users/{id}/unlock — mở khóa
+    - DELETE /admin/users/{id} — soft delete
+    - PUT /admin/users/{id}/role — đổi role
+
+[ ] SP5-T06  P2  3SP  Backend
+    Admin CRUD Cinema/Room/Seat (internal endpoints):
+    - POST/PUT/DELETE /admin/cinemas
+    - POST/PUT/DELETE /admin/cinemas/{id}/rooms
+    - POST/PUT/DELETE /admin/rooms/{id}/seats
+
+[ ] SP5-T07  P2  2SP  Backend
+    Admin Promotion & Combo management:
+    - POST/PUT/DELETE /admin/promotions
+    - POST/PUT/DELETE /admin/concessions
+    - PATCH /admin/concessions/{id}/stock — cập nhật tồn kho
+
+[ ] SP5-T08  P1  2SP  Backend
+    Global Exception Handler (@ControllerAdvice):
+    - 400: MethodArgumentNotValidException → trả về field errors
+    - 401: JwtAuthException
+    - 403: AccessDeniedException
+    - 404: ResourceNotFoundException
+    - 409: ConflictException (ghế đã bán, email trùng…)
+    - 500: generic error (không leak stack trace)
+    - Tất cả đều format: {success: false, message, data: null, timestamp}
+
+[ ] SP5-T09  P1  2SP  Backend
+    Bean Validation toàn bộ request DTOs:
+    - @NotBlank, @Email, @Size, @Min, @Max, @NotNull
+    - Custom: @ValidEnum cho status fields
+    - Test validation messages trả về tiếng Việt
+
+[ ] SP5-T10  P2  2SP  Backend
+    Rate Limiting (Bucket4j hoặc custom filter):
+    - /auth/login: max 5 requests/minute per IP
+    - /auth/register: max 3 requests/minute per IP
+    - Return 429 Too Many Requests khi vượt limit
+
+[ ] SP5-T11  P2  1SP  Backend
+    CORS configuration:
+    - Allow origins: production domain + localhost:3000 (dev)
+    - Allow methods: GET, POST, PUT, DELETE, OPTIONS
+    - Allow headers: Authorization, Content-Type
+
+[ ] SP5-T12  P3  1SP  Ops
+    Logging setup:
+    - Logback: access log, error log riêng biệt
+    - Log mỗi request: method, path, status, duration, userId
+    - Mask sensitive fields: password, token trong logs
+
+[ ] SP5-T13  P2  2SP  Backend
+    OpenAPI 3.1.0 documentation hoàn chỉnh:
+    - Tất cả 31 endpoints có summary + description
+    - Request/response schemas đầy đủ
+    - Security schemes: bearerAuth
+    - Swagger UI accessible tại /swagger-ui.html
+
+[ ] SP5-T14  P1  1SP  Backend
+    Pagination standardization:
+    - Tất cả list endpoints trả về PagedResponse:
+      {content[], pageNo, pageSize, totalElements, totalPages, last}
+    - Áp dụng nhất quán cho movies, analytics lists
+
+[ ] SP5-T15  P1  3SP  QA
+    Integration tests (Spring Boot Test + TestContainers):
+    - Happy path: Register → Login → View Movie → View Showtime →
+        Select Seat → Create Booking → Add Combo → Initiate Payment →
+        Webhook → Ticket Generated → Staff CheckIn
+    - Edge cases: expired token, duplicate email, seat conflict, invalid QR
+
+[ ] SP5-T16  P2  1SP  Ops
+    Production deploy checklist:
+    [ ] Env variables: DB_URL, JWT_SECRET, VNPAY_TMN_CODE, VNPAY_HASH_SECRET
+    [ ] DB migration scripts run on startup (Flyway)
+    [ ] Health check: GET /actuator/health
+    [ ] Base URL: https://api.cinema-booking.example.com/api/v1
+
+================================================================================
+TOTAL TASK SUMMARY
+  Sprint 1: 16 tasks | 38 SP
+  Sprint 2: 16 tasks | 36 SP
+  Sprint 3: 13 tasks | 30 SP
+  Sprint 4: 13 tasks | 28 SP
+  Sprint 5: 16 tasks | 32 SP
+  ─────────────────────────
+  TOTAL   : 74 tasks | 164 SP (~82 working days for 1 dev)
+================================================================================

@@ -20,7 +20,6 @@ public class SelectSeatActivity extends AppCompatActivity {
         btnConfirm = findViewById(R.id.btnConfirmSeat);
         tvTotal = findViewById(R.id.tvTotalSeat);
 
-        // Giả lập chọn ghế (trong thực tế sẽ dùng RecyclerView hoặc GridView)
         selectedCount = 2;
         updateUI();
 
