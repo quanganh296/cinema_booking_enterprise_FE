@@ -1,3 +1,12 @@
 <resources>
-    <string name="app_name">movieProject</string>
+    <string name="app_name">MovieProject</string>
+    <string name="login">Đăng Nhập</string>
+    <string name="register">Đăng Ký</string>
+    <string name="email">Email</string>
+    <string name="password">Mật khẩu</string>
+    <string name="confirm_password">Xác nhận mật khẩu</string>
+    <string name="full_name">Họ và tên</string>
+    <string name="book_now">Đặt Vé Ngay</string>
+    <string name="select_seat">Chọn Ghế</string>
+    <string name="payment">Thanh Toán</string>
 </resources>
