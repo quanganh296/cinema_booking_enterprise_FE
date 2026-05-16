@@ -21,7 +21,8 @@ public class MainActivity extends AppCompatActivity {
 
         rvMovies = findViewById(R.id.rvMovies);
         movieList = new ArrayList<>();
-
+        
+        // Dữ liệu mẫu
         movieList.add(new Movie("1", "Spider-Man: Across the Spider-Verse", "Hành động, Viễn tưởng", "2h 20m", 4.9, "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&q=80&w=400"));
         movieList.add(new Movie("2", "Oppenheimer", "Lịch sử, Chính kịch", "3h 0m", 4.8, "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&q=80&w=400"));
 

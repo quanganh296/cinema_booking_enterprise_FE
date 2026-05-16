@@ -1,0 +1,254 @@
+================================================================================
+  CINEMA BOOKING SYSTEM — SPRINT PLAN
+  Project  : Movie Booking System API v1.0.0
+  Base URL : http://192.168.1.20:8080/api/v1
+  Total    : 5 Sprints × 2 tuần = 10 tuần
+  Roles    : PUBLIC | USER | ADMIN | STAFF
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 1 — Foundation & Authentication  (Tuần 1–2)
+Goal     : Dựng nền tảng hệ thống, xác thực người dùng, quản lý phim cơ bản
+────────────────────────────────────────────────────────────────────────────────
+
+MODULE: AUTHENTICATION & USER ACCOUNT
+  SP1-T01  Setup project Spring Boot + cấu hình bảo mật JWT
+  SP1-T02  Thiết kế DB schema: users, roles, refresh_tokens
+  SP1-T03  API POST /auth/register — đăng ký tài khoản
+             → Body: fullName, email, password (min 8 chars), phone
+             → Response: ApiResponseVoid
+  SP1-T04  API POST /auth/login — đăng nhập, trả JWT access + refresh token
+             → Body: email, password
+             → Response: ApiResponseLoginResponse (accessToken, refreshToken, UserResponse)
+  SP1-T05  API POST /auth/refresh — Token Rotation khi access token hết hạn
+             → Body: refreshToken
+             → Response: ApiResponseLoginResponse
+  SP1-T06  API POST /auth/logout — thu hồi refresh token
+             → Body: refreshToken
+             → Response: ApiResponseVoid
+  SP1-T07  Middleware xác thực Bearer JWT cho toàn bộ protected routes
+  SP1-T08  Business rule: email unique, password min 8 ký tự, block locked account
+
+MODULE: MOVIE (Read-only public)
+  SP1-T09  Thiết kế DB schema: movies, genres, directors, actors, movie_genres, movie_actors
+  SP1-T10  API GET /movies — danh sách phim có pagination + filter theo status
+             → Params: status (COMING_SOON|NOW_SHOWING|STOPPED), page, size
+             → Response: ApiResponsePagedResponseMovieResponseDTO
+  SP1-T11  API GET /movies/{id} — chi tiết phim
+             → Response: ApiResponseMovieResponseDTO (kèm genreNames, actorNames, directorName)
+  SP1-T12  API GET /movies/coming-soon — danh sách phim sắp chiếu
+             → Params: page, size
+  SP1-T13  API GET /movies/search — tìm kiếm phim
+             → Params: keyword, genreId, country, year, page, size
+             → Hỗ trợ fuzzy/LIKE search
+  SP1-T14  API POST /movies/admin — [ADMIN] tạo phim mới
+             → Body: MovieCreateRequest (title, description, durationMinutes, releaseDate,
+               ageLimit, posterUrl, trailerUrl, status, country, directorId, genreIds[], actorIds[])
+  SP1-T15  API PUT /movies/admin/{id} — [ADMIN] cập nhật phim
+  SP1-T16  API DELETE /movies/admin/{id} — [ADMIN] xóa phim
+
+Deliverables Sprint 1:
+  ✓ Auth hoạt động end-to-end (register → login → refresh → logout)
+  ✓ Movie CRUD cho Admin + public read với search/filter
+  ✓ JWT middleware bảo vệ tất cả protected routes
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 2 — Cinema, Showtime & Seat Map  (Tuần 3–4)
+Goal     : Quản lý rạp, lịch chiếu, sơ đồ ghế realtime
+────────────────────────────────────────────────────────────────────────────────
+
+MODULE: CINEMA
+  SP2-T01  Thiết kế DB schema: cinemas, rooms, seats
+             → CinemaResponse fields: id, name, address, city, phone, parkingInfo,
+               latitude, longitude, isActive, roomCount
+  SP2-T02  API GET /cinemas — danh sách tất cả rạp đang hoạt động
+             → Response: ApiResponseListCinemaResponse
+  SP2-T03  API GET /cinemas/{id} — chi tiết rạp + danh sách halls
+             → Response: ApiResponseCinemaResponse (kèm halls[])
+  SP2-T04  API GET /cinemas/city/{city} — tìm rạp theo thành phố
+             → Path param: city (Hà Nội, TP.HCM, Đà Nẵng…)
+  SP2-T05  Tích hợp latitude/longitude vào CinemaResponse để hỗ trợ Google Maps
+  SP2-T06  Business rule: một rạp có nhiều phòng, một phòng có nhiều ghế
+
+MODULE: SHOWTIME
+  SP2-T07  Thiết kế DB schema: showtimes, showtime_seats
+             → ShowtimeCreateRequest: movieId, roomId, startTime, basePrice
+  SP2-T08  API GET /showtimes/by-movie — lịch chiếu theo phim và ngày
+             → Params: movieId (required), date (required, YYYY-MM-DD)
+             → Response: ApiResponseListObject (showtimeId, cinemaId, startTime, endTime,
+               hallName, totalSeats, availableSeats, price)
+  SP2-T09  API GET /showtimes/by-cinema — lịch chiếu theo rạp và ngày
+             → Params: cinemaId (required), date (required)
+             → Response: kèm movieTitle
+  SP2-T10  API POST /showtimes — [ADMIN] tạo suất chiếu
+             → Validate: không trùng giờ cùng phòng
+             → Auto-generate showtime_seats từ danh sách ghế của phòng
+  SP2-T11  Business rule: một suất chiếu = một phim + một phòng; không trùng lịch
+
+MODULE: SEAT MANAGEMENT
+  SP2-T12  Thiết kế bảng showtime_seats với các status:
+             AVAILABLE | HELD | BOOKED | MAINTENANCE
+  SP2-T13  API GET /seats/showtime/{showtimeId} — sơ đồ ghế realtime
+             → Response: ApiResponseListShowtimeSeatResponse
+               (id, showtimeId, seatId, status, price, bookedAt)
+  SP2-T14  Implement temporary seat holding (HELD) tối đa 5 phút
+  SP2-T15  Job/scheduler tự động release HELD ghế sau 5 phút hết timeout
+  SP2-T16  Business rule: không cho 2 user hold cùng 1 ghế (optimistic locking)
+
+Deliverables Sprint 2:
+  ✓ Cinema + Room + Seat schema hoàn chỉnh
+  ✓ Xem lịch chiếu theo phim và rạp
+  ✓ Sơ đồ ghế realtime với trạng thái AVAILABLE/HELD/BOOKED/MAINTENANCE
+  ✓ Seat auto-release job hoạt động
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 3 — Booking Flow & Combo  (Tuần 5–6)
+Goal     : Toàn bộ flow đặt vé online (chọn ghế → combo → tạo booking)
+────────────────────────────────────────────────────────────────────────────────
+
+MODULE: BOOKING
+  SP3-T01  Thiết kế DB schema: bookings, booking_seats, booking_concessions
+             → BookingResponse status enum: PENDING | CONFIRMED | PAID | CANCELLED | EXPIRED
+  SP3-T02  API POST /bookings — tạo đơn đặt vé
+             → Body: BookingRequest (userId, showtimeId, seatIds[])
+             → Logic: lock ghế → tính subtotalTicket → tạo booking PENDING
+             → Response: BookingResponse (bookingCode, finalAmount, expiresAt)
+             → Business rule: booking chỉ confirm sau khi payment success
+  SP3-T03  API PUT /bookings/{id}/confirm — xác nhận đặt vé
+             → Auth: USER | ADMIN
+             → Chuyển status PENDING → CONFIRMED
+  SP3-T04  API PUT /bookings/{id}/cancel — hủy đặt vé
+             → Auth: USER
+             → Params: userId (required)
+             → Chuyển status → CANCELLED, release ghế về AVAILABLE
+  SP3-T05  Auto-expire booking sau khi hết expiresAt (5 phút mặc định)
+  SP3-T06  Generate bookingCode: format BK-{timestamp}
+
+MODULE: COMBO & CONCESSION
+  SP3-T07  Thiết kế DB schema: concessions
+             → ConcessionResponse fields: id, name, description, price, imageUrl,
+               category (COMBO|DRINK|POPCORN|SNACK), isActive
+  SP3-T08  API GET /combos — danh sách combo đang hoạt động
+             → Response: ApiResponseListConcessionResponse
+  SP3-T09  API POST /combos/add-to-booking — thêm combo vào booking
+             → Params: bookingId, concessionId, quantity (min 1)
+             → Cộng dồn subtotalFood vào booking
+             → Business rule: chỉ thêm được khi booking còn PENDING
+  SP3-T10  Tính finalAmount = subtotalTicket + subtotalFood - discountAmount
+
+MODULE: PROMOTION
+  SP3-T11  Thiết kế DB schema: promotions, vouchers
+  SP3-T12  API POST /promotions/apply — áp mã voucher/promotion vào booking
+             → Params: bookingId, code
+             → Validate: code còn hiệu lực, chưa dùng, booking còn PENDING
+             → Tính discountAmount → cập nhật finalAmount
+  SP3-T13  Business rule: voucher có thể giới hạn số lần dùng, ngày hết hạn
+
+Deliverables Sprint 3:
+  ✓ Booking flow end-to-end: chọn ghế → thêm combo → áp voucher
+  ✓ Combo catalog đầy đủ với 4 category
+  ✓ Promotion/voucher validation hoạt động
+  ✓ Auto-expire booking job
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 4 — Payment, e-Ticket & Review  (Tuần 7–8)
+Goal     : Thanh toán VNPay, vé điện tử QR, đánh giá phim
+────────────────────────────────────────────────────────────────────────────────
+
+MODULE: PAYMENT
+  SP4-T01  Tích hợp VNPay SDK
+  SP4-T02  API POST /payments/initiate — khởi tạo thanh toán
+             → Params: bookingId
+             → Auth: USER
+             → Tạo VNPay payment URL → redirect
+             → Response: ApiResponseString (payment redirect URL)
+  SP4-T03  API POST /payments/webhook — nhận callback từ VNPay (async)
+             → Auth: PUBLIC (secured by signature)
+             → Body: vnp_Amount, vnp_BankCode, vnp_ResponseCode, vnp_SecureHash, …
+             → Verify HMAC signature bắt buộc
+             → Nếu vnp_ResponseCode = "00": confirm booking + generate ticket
+             → Business rule: payment callback phải verify signature trước khi xử lý
+  SP4-T04  Error handling: timeout, payment failed, duplicate webhook
+  SP4-T05  Lưu payment history vào DB: payments table
+
+MODULE: ELECTRONIC TICKET
+  SP4-T06  Thiết kế DB schema: tickets
+  SP4-T07  Generate QR code unique per ticket sau khi payment success
+             → Business rule: mỗi vé có QR riêng, không duplicate
+  SP4-T08  Gửi email xác nhận có vé PDF đính kèm (async via queue)
+  SP4-T09  API xem vé điện tử theo bookingId (internal use, gọi từ booking detail)
+
+MODULE: REVIEW
+  SP4-T10  Thiết kế DB schema: reviews
+             → ReviewRequest: userId, movieId, rating (1–5), comment, isSpoiler (bool)
+             → ReviewResponse: id, userId, movieId, rating, comment, isSpoiler, createdAt
+  SP4-T11  API POST /reviews — đánh giá phim
+             → Auth: USER
+             → Validate: user đã mua vé xem phim này (check booking PAID)
+             → Business rule: chỉ user đã mua vé mới được review; rating 1–5
+  SP4-T12  Trường isSpoiler: ẩn nội dung khi hiển thị nếu user không muốn xem spoiler
+
+MODULE: STAFF
+  SP4-T13  API POST /staff/checkin — quét QR check-in vé
+             → Auth: STAFF | ADMIN
+             → Params: qrCode, staffId
+             → Validate QR → mark ticket as CHECKED_IN
+             → Business rule: staff chỉ check-in được rạp được phân quyền
+
+Deliverables Sprint 4:
+  ✓ Payment VNPay end-to-end (initiate → webhook → confirm → ticket)
+  ✓ QR ticket generation + email gửi sau payment
+  ✓ Review system với kiểm tra đã mua vé
+  ✓ Staff QR check-in hoạt động
+
+────────────────────────────────────────────────────────────────────────────────
+SPRINT 5 — Admin Dashboard, Analytics & Polish  (Tuần 9–10)
+Goal     : Hoàn thiện Admin module, analytics, hardening & deploy-ready
+────────────────────────────────────────────────────────────────────────────────
+
+MODULE: ADMIN & ANALYTICS
+  SP5-T01  API GET /admin/analytics/revenue — báo cáo doanh thu
+             → Auth: ADMIN
+             → Params: from, to (YYYY-MM-DD, cả 2 required)
+             → Response: [{date, revenue, totalBookings, totalTickets}]
+  SP5-T02  API GET /admin/analytics/tickets — thống kê vé theo chu kỳ
+             → Params: period (WEEKLY | MONTHLY, default WEEKLY)
+             → Response: [{period, ticketsSold, revenue}]
+  SP5-T03  API GET /admin/analytics/top-movies — top phim doanh thu
+             → Params: limit (default 10)
+             → Response: [{rank, movieTitle, movieId, revenue, ticketsSold, rating}]
+  SP5-T04  API GET /admin/analytics/users — thống kê user hệ thống
+             → Response: {totalUsers, activeUsers, newUsersThisMonth,
+               usersByRole{ADMIN,STAFF,USER}, avgBookingsPerUser, avgSpendingPerUser}
+  SP5-T05  Admin: quản lý User (Lock/Unlock account, Soft Delete, Manage Roles)
+  SP5-T06  Admin: CRUD Cinema, Room, Seat
+  SP5-T07  Admin: quản lý Promotions, Voucher, Combo inventory
+
+MODULE: SYSTEM HARDENING & NON-FUNCTIONAL
+  SP5-T08  Chuẩn hóa toàn bộ Error responses: 400/401/403/404/500
+             → Format: {success: false, message, data: null, timestamp}
+  SP5-T09  Validate tất cả request body với Bean Validation (@NotNull, @Min, @Size…)
+  SP5-T10  Rate limiting cho auth endpoints (chống brute-force)
+  SP5-T11  CORS configuration cho production domain
+  SP5-T12  Logging & monitoring setup (access log, error log)
+  SP5-T13  API documentation: Swagger/OpenAPI 3.1.0 đầy đủ
+  SP5-T14  Pagination chuẩn hoá: tất cả list API trả về pageNo, pageSize,
+             totalElements, totalPages, last
+  SP5-T15  Integration test cho core flows: Auth → Booking → Payment → Ticket
+  SP5-T16  Deploy checklist: env variables, DB migration, health check endpoint
+
+Deliverables Sprint 5:
+  ✓ Admin dashboard analytics 4 endpoints hoàn chỉnh
+  ✓ User management (lock/unlock/soft-delete/role)
+  ✓ System-wide error handling chuẩn
+  ✓ Production-ready: rate limit, CORS, logging, swagger
+
+================================================================================
+SUMMARY
+  Sprint 1 : Auth + Movie CRUD               (16 tasks)
+  Sprint 2 : Cinema + Showtime + Seats        (16 tasks)
+  Sprint 3 : Booking + Combo + Promotion      (13 tasks)
+  Sprint 4 : Payment + Ticket + Review + Staff(13 tasks)
+  Sprint 5 : Admin Analytics + Hardening      (16 tasks)
+  TOTAL    : 74 tasks — 31 API endpoints — 12 controllers
+================================================================================
