@@ -1,18 +1,27 @@
 package com.ptithcm.movieproject;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.ptithcm.movieproject.adapters.MovieAdapter;
 import com.ptithcm.movieproject.models.Movie;
+import com.ptithcm.movieproject.viewmodels.MovieViewModel;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMovieClickListener {
     private RecyclerView rvMovies;
     private MovieAdapter movieAdapter;
     private List<Movie> movieList;
+
+    private MovieViewModel movieViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,13 +30,27 @@ public class MainActivity extends AppCompatActivity {
 
         rvMovies = findViewById(R.id.rvMovies);
         movieList = new ArrayList<>();
-        
-        // Dữ liệu mẫu
-        movieList.add(new Movie("1", "Spider-Man: Across the Spider-Verse", "Hành động, Viễn tưởng", "2h 20m", 4.9, "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&q=80&w=400"));
-        movieList.add(new Movie("2", "Oppenheimer", "Lịch sử, Chính kịch", "3h 0m", 4.8, "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&q=80&w=400"));
-
-        movieAdapter = new MovieAdapter(this, movieList);
+        movieAdapter = new MovieAdapter(movieList, this);
         rvMovies.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         rvMovies.setAdapter(movieAdapter);
+
+        // Sử dụng ViewModel để lấy dữ liệu từ API
+        movieViewModel = new ViewModelProvider(this).get(MovieViewModel.class);
+        movieViewModel.getMovies().observe(this, movies -> {
+            if (movies != null) {
+                movieList.clear();
+                movieList.addAll(movies);
+                movieAdapter.notifyDataSetChanged();
+            } else {
+                Toast.makeText(this, "Lỗi kết nối API!", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    @Override
+    public void onMovieClick(Movie movie) {
+        Intent intent = new Intent(this, MovieDetailActivity.class);
+        intent.putExtra("movie_id", movie.getId());
+        startActivity(intent);
     }
 }
