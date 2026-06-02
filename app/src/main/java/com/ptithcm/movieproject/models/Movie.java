@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class Movie {
-    private String id;
+    private Long id;
     private String title;
     private String description;
     private String posterUrl;
@@ -16,7 +16,7 @@ public class Movie {
 
     public Movie() {}
 
-    public Movie(String id, String title, String description, String duration, double rating, String posterUrl) {
+    public Movie(Long id, String title, String description, String duration, double rating, String posterUrl) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -26,8 +26,7 @@ public class Movie {
         this.genres = Arrays.asList(description.split(", "));
     }
 
-    // Getters
-    public String getId() { return id; }
+    public Long getId() { return id; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public String getPosterUrl() { return posterUrl; }
