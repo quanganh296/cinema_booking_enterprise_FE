@@ -3,7 +3,7 @@ package com.ptithcm.movieproject.models;
 import com.google.gson.annotations.SerializedName;
 
 public class RegisterRequest {
-    @SerializedName("full_name")
+    @SerializedName(value = "full_name", alternate = {"full_name"})
     public String fullName;
 
     @SerializedName("email")
