@@ -1,36 +1,34 @@
 package com.ptithcm.movieproject.models;
 
-import java.util.Arrays;
+import com.google.gson.annotations.SerializedName;
 import java.util.List;
 
 public class Movie {
-    private Long id;
-    private String title;
-    private String description;
-    private String posterUrl;
-    private String duration;
-    private String releaseDate;
-    private double rating;
-    private List<String> genres;
-    private List<String> actors;
+    @SerializedName("id")
+    public Long id;
+
+    @SerializedName("title")
+    public String title;
+
+    @SerializedName("description")
+    public String description;
+
+    @SerializedName("poster_url")
+    public String posterUrl;
+
+    @SerializedName("duration_minutes")
+    public Integer duration;
+
+    @SerializedName("release_date")
+    public String releaseDate;
+
+    @SerializedName("genre_names")
+    public List<String> genres;
 
     public Movie() {}
 
-    public Movie(Long id, String title, String description, String duration, double rating, String posterUrl) {
-        this.id = id;
-        this.title = title;
-        this.description = description;
-        this.duration = duration;
-        this.rating = rating;
-        this.posterUrl = posterUrl;
-        this.genres = Arrays.asList(description.split(", "));
-    }
-
     public Long getId() { return id; }
     public String getTitle() { return title; }
-    public String getDescription() { return description; }
     public String getPosterUrl() { return posterUrl; }
-    public String getDuration() { return duration; }
-    public double getRating() { return rating; }
     public List<String> getGenres() { return genres; }
 }

@@ -3,7 +3,7 @@ package com.ptithcm.movieproject.models;
 import com.google.gson.annotations.SerializedName;
 
 public class LoginRequest {
-    @SerializedName(value = "email", alternate = {"username"})
+    @SerializedName("email")
     public String email;
 
     @SerializedName("password")
