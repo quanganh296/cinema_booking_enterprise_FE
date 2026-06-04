@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"
@@ -12,31 +13,19 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MovieProject"
         android:usesCleartextTraffic="true"
-        tools:targetApi="31">
-
+        android:theme="@style/Theme.MyApplication">
         <activity
-            android:name=".LoginActivity"
-            android:exported="true">
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.MyApplication">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity android:name=".MainActivity" android:exported="false" />
-        <activity android:name=".RegisterActivity" android:exported="false" />
-        <activity android:name=".ProfileActivity" android:exported="false" />
-        <activity android:name=".MovieDetailActivity" android:exported="false" />
-        <activity android:name=".CinemaDetailActivity" android:exported="false" />
-        <activity android:name=".SelectSeatActivity" android:exported="false" />
-        <activity android:name=".PaymentActivity" android:exported="false" />
-
-        <activity android:name=".activities.HomeActivity" android:exported="false" />
-        <activity android:name=".activities.StaffActivity" android:exported="false" />
-        <activity android:name=".activities.DebugActivity" android:exported="false" />
-
     </application>
 
 </manifest>
