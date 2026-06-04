@@ -18,9 +18,9 @@ public class AuthInterceptor implements Interceptor {
         Request request = chain.request();
         Request.Builder requestBuilder = request.newBuilder();
 
-        // Bỏ qua việc thêm Header Authorization cho các API login/register
+        // Bỏ qua việc thêm Header Authorization cho các API login/register/refresh
         String path = request.url().encodedPath();
-        if (path.contains("auth/login") || path.contains("auth/register")) {
+        if (path.contains("auth/login") || path.contains("auth/register") || path.contains("auth/refresh")) {
             return chain.proceed(request);
         }
 

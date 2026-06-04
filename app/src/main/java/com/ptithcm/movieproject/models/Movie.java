@@ -25,10 +25,18 @@ public class Movie {
     @SerializedName("genre_names")
     public List<String> genres;
 
+    @SerializedName("trailer_url")
+    public String trailerUrl;
+
+    @SerializedName("banner_url")
+    public String bannerUrl;
+
     public Movie() {}
 
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public String getPosterUrl() { return posterUrl; }
     public List<String> getGenres() { return genres; }
+    public String getTrailerUrl() { return trailerUrl; }
+    public String getBannerUrl() { return bannerUrl; }
 }

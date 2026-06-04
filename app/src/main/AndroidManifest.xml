@@ -29,10 +29,13 @@
         <activity android:name=".RegisterActivity" android:exported="false" />
         <activity android:name=".ProfileActivity" android:exported="false" />
         <activity android:name=".MovieDetailActivity" android:exported="false" />
+        <activity android:name=".CinemaDetailActivity" android:exported="false" />
         <activity android:name=".SelectSeatActivity" android:exported="false" />
         <activity android:name=".PaymentActivity" android:exported="false" />
 
         <activity android:name=".activities.HomeActivity" android:exported="false" />
+        <activity android:name=".activities.StaffActivity" android:exported="false" />
+        <activity android:name=".activities.DebugActivity" android:exported="false" />
 
     </application>
 

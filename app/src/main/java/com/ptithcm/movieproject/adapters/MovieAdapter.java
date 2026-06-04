@@ -37,7 +37,11 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Movie movie = movies.get(position);
         holder.tvTitle.setText(movie.getTitle());
-        holder.tvGenre.setText(String.join(", ", movie.getGenres()));
+        if (movie.getGenres() != null) {
+            holder.tvGenre.setText(String.join(", ", movie.getGenres()));
+        } else {
+            holder.tvGenre.setText("");
+        }
         Glide.with(holder.itemView.getContext())
                 .load(movie.getPosterUrl())
                 .placeholder(R.drawable.placeholder)
