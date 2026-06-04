@@ -2,11 +2,12 @@
 <TextView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/viewSeat"
-    android:layout_width="50dp"
-    android:layout_height="50dp"
-    android:layout_margin="8dp"
+    android:layout_width="25dp"
+    android:layout_height="25dp"
+    android:layout_margin="2.5dp"
     android:gravity="center"
     android:text="A1"
+    android:textSize="9sp"
+    android:textColor="@color/white"
     android:textStyle="bold"
-    android:textColor="@android:color/white"
-    android:background="#444"/>
+    android:background="@drawable/seat_available" />

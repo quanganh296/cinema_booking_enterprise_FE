@@ -1,56 +1,53 @@
 package com.ptithcm.movieproject;
 
-import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.ptithcm.movieproject.fragments.CinemasFragment;
+import com.ptithcm.movieproject.fragments.MoviesFragment;
+import com.ptithcm.movieproject.fragments.ProfileFragment;
 
-import com.ptithcm.movieproject.adapters.MovieAdapter;
-import com.ptithcm.movieproject.models.Movie;
-import com.ptithcm.movieproject.viewmodels.MovieViewModel;
-
-import java.util.ArrayList;
-import java.util.List;
-
-public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMovieClickListener {
-    private RecyclerView rvMovies;
-    private MovieAdapter movieAdapter;
-    private List<Movie> movieList;
-
-    private MovieViewModel movieViewModel;
+public class MainActivity extends AppCompatActivity {
+    private BottomNavigationView bottomNavigationView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        rvMovies = findViewById(R.id.rvMovies);
-        movieList = new ArrayList<>();
-        movieAdapter = new MovieAdapter(movieList, this);
-        rvMovies.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        rvMovies.setAdapter(movieAdapter);
+        bottomNavigationView = findViewById(R.id.bottom_navigation);
 
-        // Sử dụng ViewModel để lấy dữ liệu từ API
-        movieViewModel = new ViewModelProvider(this).get(MovieViewModel.class);
-        movieViewModel.getMovies().observe(this, movies -> {
-            if (movies != null) {
-                movieList.clear();
-                movieList.addAll(movies);
-                movieAdapter.notifyDataSetChanged();
-            } else {
-                Toast.makeText(this, "Lỗi kết nối API!", Toast.LENGTH_SHORT).show();
+        // Load the default fragment
+        if (savedInstanceState == null) {
+            loadFragment(new MoviesFragment());
+        }
+
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+            Fragment fragment = null;
+            int itemId = item.getItemId();
+            if (itemId == R.id.nav_movies) {
+                fragment = new MoviesFragment();
+            } else if (itemId == R.id.nav_cinemas) {
+                fragment = new CinemasFragment();
+            } else if (itemId == R.id.nav_profile) {
+                fragment = new ProfileFragment();
             }
+
+            if (fragment != null) {
+                loadFragment(fragment);
+                return true;
+            }
+            return false;
         });
     }
 
-    @Override
-    public void onMovieClick(Movie movie) {
-        Intent intent = new Intent(this, MovieDetailActivity.class);
-        intent.putExtra("movie_id", movie.getId());
-        startActivity(intent);
+    private void loadFragment(Fragment fragment) {
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        FragmentTransaction transaction = fragmentManager.beginTransaction();
+        transaction.replace(R.id.fragment_container, fragment);
+        transaction.commit();
     }
 }
