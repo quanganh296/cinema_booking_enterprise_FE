@@ -15,4 +15,10 @@ public interface AuthApi {
 
     @POST("auth/register")
     Call<ApiResponse<Void>> register(@Body RegisterRequest request);
+
+    @POST("auth/refresh")
+    Call<ApiResponse<LoginResponse>> refresh(@Body com.ptithcm.movieproject.models.RefreshTokenRequest request);
+
+    @POST("auth/logout")
+    Call<ApiResponse<Void>> logout(@Body com.ptithcm.movieproject.models.RefreshTokenRequest request);
 }

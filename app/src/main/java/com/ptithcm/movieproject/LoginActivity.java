@@ -1,5 +1,6 @@
 package com.ptithcm.movieproject;
 
+import android.app.ProgressDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -7,37 +8,47 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 
-import com.ptithcm.movieproject.api.ApiClient;
-import com.ptithcm.movieproject.api.AuthApi;
 import com.ptithcm.movieproject.models.LoginRequest;
 import com.ptithcm.movieproject.response.ApiResponse;
 import com.ptithcm.movieproject.response.LoginResponse;
 import com.ptithcm.movieproject.storage.TokenManager;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import com.ptithcm.movieproject.viewmodels.AuthViewModel;
 
 public class LoginActivity extends AppCompatActivity {
-    private static final String TAG = "API_DEBUG";
+    private static final String TAG = "LoginActivity";
     private EditText etEmail, etPassword;
     private Button btnLogin, btnRegister;
-    private AuthApi authApi;
+    private AuthViewModel authViewModel;
     private TokenManager tokenManager;
+    private ProgressDialog progressDialog;
 
     @Override
     protected void onCreate(Bundle savedActivityState) {
         super.onCreate(savedActivityState);
+        
+        tokenManager = TokenManager.getInstance(this);
+        
+        // If already logged in, redirect to MainActivity directly
+        if (tokenManager.getAccessToken() != null) {
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_login);
 
-        authApi = ApiClient.getClient(this).create(AuthApi.class);
-        tokenManager = TokenManager.getInstance(this);
+        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         btnRegister = findViewById(R.id.btnRegister);
+
+        progressDialog = new ProgressDialog(this);
+        progressDialog.setMessage("Đang đăng nhập...");
+        progressDialog.setCancelable(false);
 
         btnLogin.setOnClickListener(v -> {
             String email = etEmail.getText().toString().trim();
@@ -56,42 +67,33 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void performLogin(String email, String pass) {
-        LoginRequest request = new LoginRequest(email, pass);
-
-        // Xem dữ liệu gửi đi trong Logcat (Filter: API_DEBUG)
-        Log.d(TAG, "LOGIN REQUEST: " + new com.google.gson.Gson().toJson(request));
-
-        authApi.login(request).enqueue(new Callback<ApiResponse<LoginResponse>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<LoginResponse>> call, Response<ApiResponse<LoginResponse>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    ApiResponse<LoginResponse> apiResponse = response.body();
-                    Log.d(TAG, "LOGIN SUCCESS: " + new com.google.gson.Gson().toJson(apiResponse));
-
-                    if (apiResponse.success && apiResponse.data != null) {
-                        tokenManager.saveToken(apiResponse.data.getAccessToken());
-                        Toast.makeText(LoginActivity.this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
-                        startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                        finish();
-                    } else {
-                        Toast.makeText(LoginActivity.this, apiResponse.message, Toast.LENGTH_LONG).show();
-                    }
-                } else {
-                    try {
-                        // ĐỌC LỖI CHI TIẾT TỪ SERVER TẠI ĐÂY
-                        String errorMsg = response.errorBody() != null ? response.errorBody().string() : "No error body";
-                        Log.e(TAG, "SERVER ERROR (500): " + errorMsg);
-                        Toast.makeText(LoginActivity.this, "Lỗi Server (500). Xem Logcat!", Toast.LENGTH_SHORT).show();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+        progressDialog.show();
+        authViewModel.login(email, pass).observe(this, apiResponse -> {
+            progressDialog.dismiss();
+            if (apiResponse != null && apiResponse.success && apiResponse.data != null) {
+                LoginResponse data = apiResponse.data;
+                
+                // Save tokens
+                tokenManager.saveTokens(data.accessToken, data.refreshToken);
+                
+                // Save user details
+                if (data.user != null) {
+                    tokenManager.saveUser(
+                            data.user.id,
+                            data.user.roleId,
+                            data.user.email,
+                            data.user.fullName,
+                            data.user.phone
+                    );
                 }
-            }
-
-            @Override
-            public void onFailure(Call<ApiResponse<LoginResponse>> call, Throwable t) {
-                Log.e(TAG, "CONNECTION FAILED: " + t.getMessage());
-                Toast.makeText(LoginActivity.this, "Không thể kết nối đến Server!", Toast.LENGTH_SHORT).show();
+                
+                Toast.makeText(LoginActivity.this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                finish();
+            } else {
+                String errorMsg = (apiResponse != null && apiResponse.message != null) 
+                        ? apiResponse.message : "Đăng nhập thất bại. Vui lòng kiểm tra lại!";
+                Toast.makeText(LoginActivity.this, errorMsg, Toast.LENGTH_LONG).show();
             }
         });
     }

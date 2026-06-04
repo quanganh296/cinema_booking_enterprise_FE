@@ -39,7 +39,7 @@ public class HomeActivity extends AppCompatActivity {
         if (progressBar != null) {
             progressBar.setVisibility(View.VISIBLE);
         }
-        movieViewModel.getMovies().observe(this, movies -> {
+        movieViewModel.getMovies("NOW_SHOWING").observe(this, movies -> {
             if (progressBar != null) {
                 progressBar.setVisibility(View.GONE);
             }

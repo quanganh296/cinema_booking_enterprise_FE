@@ -9,16 +9,22 @@ import com.ptithcm.movieproject.repositories.MovieRepository;
 import java.util.List;
 
 public class MovieViewModel extends AndroidViewModel {
-    private MovieRepository repository;
-    private LiveData<List<Movie>> movies;
+    private final MovieRepository repository;
 
     public MovieViewModel(@NonNull Application application) {
         super(application);
         repository = new MovieRepository(application);
-        movies = repository.getMovies();
     }
 
-    public LiveData<List<Movie>> getMovies() {
-        return movies;
+    public LiveData<List<Movie>> getMovies(String status) {
+        return repository.getMovies(status);
+    }
+
+    public LiveData<List<Movie>> searchMovies(String keyword) {
+        return repository.searchMovies(keyword);
+    }
+
+    public LiveData<Movie> getMovieById(Long id) {
+        return repository.getMovieById(id);
     }
 }

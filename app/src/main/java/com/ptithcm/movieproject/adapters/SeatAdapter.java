@@ -7,19 +7,19 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.ptithcm.movieproject.R;
-import com.ptithcm.movieproject.models.Seat;
+import com.ptithcm.movieproject.response.ShowtimeSeatResponse;
 import java.util.ArrayList;
 import java.util.List;
 
 public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.ViewHolder> {
-    private List<Seat> seats;
+    private List<ShowtimeSeatResponse> seats;
     private OnSeatSelectedListener listener;
 
     public interface OnSeatSelectedListener {
-        void onSeatSelected(List<Seat> selectedSeats, double totalAmount);
+        void onSeatSelected(List<ShowtimeSeatResponse> selectedSeats, double totalAmount);
     }
 
-    public SeatAdapter(List<Seat> seats, OnSeatSelectedListener listener) {
+    public SeatAdapter(List<ShowtimeSeatResponse> seats, OnSeatSelectedListener listener) {
         this.seats = seats;
         this.listener = listener;
     }
@@ -33,50 +33,41 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.ViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Seat seat = seats.get(position);
+        ShowtimeSeatResponse seat = seats.get(position);
 
         // Hiển thị số ghế thực tế lên UI (A1, A2...)
-        holder.viewSeat.setText(seat.getSeatNumber());
+        holder.viewSeat.setText(seat.seatName != null ? seat.seatName : String.valueOf(seat.seatId));
 
         // UI Logic based on status
-        switch (seat.getStatus()) {
-            case AVAILABLE:
-                holder.viewSeat.setBackgroundResource(R.drawable.seat_available);
-                holder.viewSeat.setEnabled(true);
-                break;
-            case BOOKED:
-                holder.viewSeat.setBackgroundResource(R.drawable.seat_booked);
-                holder.viewSeat.setEnabled(false);
-                break;
-            case SELECTED:
+        if ("AVAILABLE".equalsIgnoreCase(seat.status)) {
+            if (seat.isSelected) {
                 holder.viewSeat.setBackgroundResource(R.drawable.seat_selected);
-                holder.viewSeat.setEnabled(true);
-                break;
-            case MAINTENANCE:
-                holder.viewSeat.setBackgroundResource(R.drawable.seat_maintenance);
-                holder.viewSeat.setEnabled(false);
-                break;
+            } else {
+                holder.viewSeat.setBackgroundResource(R.drawable.seat_available);
+            }
+            holder.viewSeat.setEnabled(true);
+        } else {
+            // BOOKED, HOLD, UNAVAILABLE
+            holder.viewSeat.setBackgroundResource(R.drawable.seat_booked);
+            holder.viewSeat.setEnabled(false);
         }
 
         holder.itemView.setOnClickListener(v -> {
-            if (seat.getStatus() == Seat.SeatStatus.AVAILABLE) {
-                seat.setStatus(Seat.SeatStatus.SELECTED);
-            } else if (seat.getStatus() == Seat.SeatStatus.SELECTED) {
-                seat.setStatus(Seat.SeatStatus.AVAILABLE);
+            if ("AVAILABLE".equalsIgnoreCase(seat.status)) {
+                seat.isSelected = !seat.isSelected;
+                notifyItemChanged(position);
+                calculateTotal();
             }
-            notifyItemChanged(position);
-            calculateTotal();
         });
     }
 
-    // Hoàn thiện hàm tính tổng tiền dựa vào các ghế có trạng thái SELECTED
     private void calculateTotal() {
-        List<Seat> selectedSeats = new ArrayList<>();
+        List<ShowtimeSeatResponse> selectedSeats = new ArrayList<>();
         double totalAmount = 0;
-        for (Seat s : seats) {
-            if (s.getStatus() == Seat.SeatStatus.SELECTED) {
+        for (ShowtimeSeatResponse s : seats) {
+            if (s.isSelected) {
                 selectedSeats.add(s);
-                totalAmount += s.getPrice();
+                totalAmount += s.price;
             }
         }
         if (listener != null) {
@@ -88,7 +79,7 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.ViewHolder> {
     public int getItemCount() { return seats.size(); }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView viewSeat; // Sửa thành TextView
+        TextView viewSeat;
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             viewSeat = (TextView) itemView.findViewById(R.id.viewSeat);
