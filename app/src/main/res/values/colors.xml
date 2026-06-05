@@ -7,4 +7,25 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- CinePass Premium Color Palette -->
+    <color name="primary">#E11D48</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="secondary">#131520</color>
+    <color name="on_secondary">#FFFFFF</color>
+    
+    <!-- Theme Background & Surface Colors (Safe M3 Renders) -->
+    <color name="background">#12131A</color>
+    <color name="on_background">#FFFFFF</color>
+    <color name="surface">#1F2232</color>
+    <color name="on_surface">#FFFFFF</color>
+    <color name="surface_variant">#2C3048</color>
+    <color name="on_surface_variant">#A0A5C0</color>
+
+    <!-- UI/Text Legacy Colors -->
+    <color name="gray_text">#8E8E93</color>
+    <color name="divider">#2C3048</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A0A5C0</color>
+    <color name="accent">#E11D48</color>
 </resources>

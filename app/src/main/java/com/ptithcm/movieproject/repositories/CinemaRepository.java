@@ -1,133 +1,112 @@
 package com.ptithcm.movieproject.repositories;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.util.Log;
-import androidx.lifecycle.MutableLiveData;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.ptithcm.movieproject.api.ApiClient;
-import com.ptithcm.movieproject.api.CinemaApi;
-import com.ptithcm.movieproject.models.Cinema;
+import com.ptithcm.movieproject.api.MovieBookingApi;
 import com.ptithcm.movieproject.response.ApiResponse;
-import java.lang.reflect.Type;
+import com.ptithcm.movieproject.response.CinemaResponse;
+
 import java.util.List;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class CinemaRepository {
-    private static final String TAG = "CinemaRepository";
-    private static final String PREF_CACHE_NAME = "CinemaCachePrefs";
-    private static final String KEY_CACHE_ALL = "cinemas_all";
-    private static final String KEY_CACHE_CITY_PREFIX = "cinemas_city_";
 
-    private final CinemaApi cinemaApi;
-    private final SharedPreferences cachePrefs;
-    private final Gson gson;
+    private final MovieBookingApi api;
 
-    public CinemaRepository(Context context) {
-        cinemaApi = ApiClient.getClient(context).create(CinemaApi.class);
-        cachePrefs = context.getSharedPreferences(PREF_CACHE_NAME, Context.MODE_PRIVATE);
-        gson = new Gson();
+    public CinemaRepository() {
+        this.api = ApiClient.getInstance().getApi();
     }
 
-    public MutableLiveData<List<Cinema>> getCinemas() {
-        MutableLiveData<List<Cinema>> data = new MutableLiveData<>();
-        cinemaApi.getCinemas().enqueue(new Callback<ApiResponse<List<Cinema>>>() {
+    public void getAllCinemas(RepositoryCallback<List<CinemaResponse>> callback) {
+        api.getAllCinemas().enqueue(new Callback<ApiResponse<List<CinemaResponse>>>() {
             @Override
-            public void onResponse(Call<ApiResponse<List<Cinema>>> call, Response<ApiResponse<List<Cinema>>> response) {
+            public void onResponse(Call<ApiResponse<List<CinemaResponse>>> call, Response<ApiResponse<List<CinemaResponse>>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    ApiResponse<List<Cinema>> apiResponse = response.body();
-                    if (apiResponse.success && apiResponse.data != null) {
-                        data.setValue(apiResponse.data);
-                        saveToCache(KEY_CACHE_ALL, apiResponse.data);
+                    ApiResponse<List<CinemaResponse>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData());
                     } else {
-                        loadFromCache(KEY_CACHE_ALL, data);
+                        callback.onError(body.getMessage());
                     }
                 } else {
-                    loadFromCache(KEY_CACHE_ALL, data);
+                    callback.onError("Không thể tải danh sách rạp (" + response.code() + ")");
                 }
             }
 
             @Override
-            public void onFailure(Call<ApiResponse<List<Cinema>>> call, Throwable t) {
-                loadFromCache(KEY_CACHE_ALL, data);
+            public void onFailure(Call<ApiResponse<List<CinemaResponse>>> call, Throwable t) {
+                callback.onError(t.getLocalizedMessage());
             }
         });
-        return data;
     }
 
-    public MutableLiveData<List<Cinema>> getCinemasByCity(String city) {
-        MutableLiveData<List<Cinema>> data = new MutableLiveData<>();
-        String cacheKey = KEY_CACHE_CITY_PREFIX + city;
-        cinemaApi.getCinemasByCity(city).enqueue(new Callback<ApiResponse<List<Cinema>>>() {
+    public void getCinemaById(Long id, RepositoryCallback<CinemaResponse> callback) {
+        api.getCinemaById(id).enqueue(new Callback<ApiResponse<CinemaResponse>>() {
             @Override
-            public void onResponse(Call<ApiResponse<List<Cinema>>> call, Response<ApiResponse<List<Cinema>>> response) {
+            public void onResponse(Call<ApiResponse<CinemaResponse>> call, Response<ApiResponse<CinemaResponse>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    ApiResponse<List<Cinema>> apiResponse = response.body();
-                    if (apiResponse.success && apiResponse.data != null) {
-                        data.setValue(apiResponse.data);
-                        saveToCache(cacheKey, apiResponse.data);
+                    ApiResponse<CinemaResponse> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData());
                     } else {
-                        loadFromCache(cacheKey, data);
+                        callback.onError(body.getMessage());
                     }
                 } else {
-                    loadFromCache(cacheKey, data);
+                    callback.onError("Không thể tải thông tin rạp (" + response.code() + ")");
                 }
             }
 
             @Override
-            public void onFailure(Call<ApiResponse<List<Cinema>>> call, Throwable t) {
-                loadFromCache(cacheKey, data);
+            public void onFailure(Call<ApiResponse<CinemaResponse>> call, Throwable t) {
+                callback.onError(t.getLocalizedMessage());
             }
         });
-        return data;
     }
 
-    public MutableLiveData<Cinema> getCinemaById(Long id) {
-        MutableLiveData<Cinema> data = new MutableLiveData<>();
-        cinemaApi.getCinemaById(id).enqueue(new Callback<ApiResponse<Cinema>>() {
+    public void getCinemasByCity(String city, RepositoryCallback<List<CinemaResponse>> callback) {
+        api.getCinemasByCity(city).enqueue(new Callback<ApiResponse<List<CinemaResponse>>>() {
             @Override
-            public void onResponse(Call<ApiResponse<Cinema>> call, Response<ApiResponse<Cinema>> response) {
+            public void onResponse(Call<ApiResponse<List<CinemaResponse>>> call, Response<ApiResponse<List<CinemaResponse>>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    data.setValue(response.body().data);
+                    ApiResponse<List<CinemaResponse>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData());
+                    } else {
+                        callback.onError(body.getMessage());
+                    }
                 } else {
-                    data.setValue(null);
+                    callback.onError("Không thể tìm rạp theo thành phố (" + response.code() + ")");
                 }
             }
 
             @Override
-            public void onFailure(Call<ApiResponse<Cinema>> call, Throwable t) {
-                data.setValue(null);
+            public void onFailure(Call<ApiResponse<List<CinemaResponse>>> call, Throwable t) {
+                callback.onError(t.getLocalizedMessage());
             }
         });
-        return data;
     }
 
-    private void saveToCache(String key, List<Cinema> list) {
-        try {
-            String json = gson.toJson(list);
-            cachePrefs.edit().putString(key, json).apply();
-        } catch (Exception e) {
-            Log.e(TAG, "Error saving cinema cache", e);
-        }
-    }
-
-    private void loadFromCache(String key, MutableLiveData<List<Cinema>> liveData) {
-        try {
-            String json = cachePrefs.getString(key, null);
-            if (json != null) {
-                Type type = new TypeToken<List<Cinema>>(){}.getType();
-                List<Cinema> list = gson.fromJson(json, type);
-                liveData.setValue(list);
-                Log.d(TAG, "Loaded cinemas from offline cache: " + list.size());
-            } else {
-                liveData.setValue(null);
+    public void getShowtimesByCinema(Long cinemaId, String date, RepositoryCallback<List<Object>> callback) {
+        api.getShowtimesByCinema(cinemaId, date).enqueue(new Callback<ApiResponse<List<Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<List<Object>>> call, Response<ApiResponse<List<Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<List<Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData());
+                    } else {
+                        callback.onError(body.getMessage());
+                    }
+                } else {
+                    callback.onError("Không thể tải lịch chiếu rạp (" + response.code() + ")");
+                }
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Error loading cinema cache", e);
-            liveData.setValue(null);
-        }
+
+            @Override
+            public void onFailure(Call<ApiResponse<List<Object>>> call, Throwable t) {
+                callback.onError(t.getLocalizedMessage());
+            }
+        });
     }
 }
