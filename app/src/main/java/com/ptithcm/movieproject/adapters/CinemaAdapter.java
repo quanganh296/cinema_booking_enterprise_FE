@@ -1,60 +1,97 @@
 package com.ptithcm.movieproject.adapters;
 
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.ptithcm.movieproject.R;
-import com.ptithcm.movieproject.models.Cinema;
+
+import com.ptithcm.movieproject.response.CinemaResponse;
+
+import java.util.ArrayList;
 import java.util.List;
 
-public class CinemaAdapter extends RecyclerView.Adapter<CinemaAdapter.ViewHolder> {
-    private List<Cinema> cinemas;
-    private OnCinemaClickListener listener;
+public class CinemaAdapter extends RecyclerView.Adapter<CinemaAdapter.CinemaViewHolder> {
 
     public interface OnCinemaClickListener {
-        void onCinemaClick(Cinema cinema);
+        void onCinemaClick(CinemaResponse cinema);
     }
 
-    public CinemaAdapter(List<Cinema> cinemas, OnCinemaClickListener listener) {
-        this.cinemas = cinemas;
+    private final List<CinemaResponse> cinemaList = new ArrayList<>();
+    private final OnCinemaClickListener listener;
+
+    public CinemaAdapter(OnCinemaClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setCinemas(List<CinemaResponse> cinemas) {
+        this.cinemaList.clear();
+        if (cinemas != null) {
+            this.cinemaList.addAll(cinemas);
+        }
+        notifyDataSetChanged();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_cinema, parent, false);
-        return new ViewHolder(view);
+    public CinemaViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        android.widget.LinearLayout container = new android.widget.LinearLayout(parent.getContext());
+        container.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(24, 24, 24, 24);
+
+        TextView nameView = new TextView(parent.getContext());
+        nameView.setId(View.generateViewId());
+        nameView.setTextSize(16);
+        nameView.setTypeface(null, android.graphics.Typeface.BOLD);
+        container.addView(nameView);
+
+        TextView addressView = new TextView(parent.getContext());
+        addressView.setId(View.generateViewId());
+        addressView.setTextSize(13);
+        addressView.setPadding(0, 4, 0, 0);
+        container.addView(addressView);
+
+        return new CinemaViewHolder(container, nameView, addressView);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Cinema cinema = cinemas.get(position);
-        holder.tvCinemaName.setText(cinema.getName());
-        holder.tvCinemaAddress.setText(cinema.getAddress());
-        holder.tvCinemaPhone.setText("SĐT: " + (cinema.getPhone() != null ? cinema.getPhone() : "Chưa cập nhật"));
-        holder.tvRoomCount.setText(cinema.getRoomCount() != null ? cinema.getRoomCount() + " phòng chiếu" : "");
-
-        holder.itemView.setOnClickListener(v -> listener.onCinemaClick(cinema));
+    public void onBindViewHolder(@NonNull CinemaViewHolder holder, int position) {
+        CinemaResponse cinema = cinemaList.get(position);
+        holder.bind(cinema, listener);
     }
 
     @Override
     public int getItemCount() {
-        return cinemas.size();
+        return cinemaList.size();
     }
 
-    public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvCinemaName, tvCinemaAddress, tvCinemaPhone, tvRoomCount;
+    static class CinemaViewHolder extends RecyclerView.ViewHolder {
+        private final TextView nameTxt;
+        private final TextView addressTxt;
 
-        public ViewHolder(@NonNull View itemView) {
+        public CinemaViewHolder(@NonNull View itemView, TextView nameTxt, TextView addressTxt) {
             super(itemView);
-            tvCinemaName = itemView.findViewById(R.id.tvCinemaName);
-            tvCinemaAddress = itemView.findViewById(R.id.tvCinemaAddress);
-            tvCinemaPhone = itemView.findViewById(R.id.tvCinemaPhone);
-            tvRoomCount = itemView.findViewById(R.id.tvRoomCount);
+            this.nameTxt = nameTxt;
+            this.addressTxt = addressTxt;
+        }
+
+        public void bind(final CinemaResponse cinema, final OnCinemaClickListener listener) {
+            nameTxt.setText(cinema.getName());
+            addressTxt.setText(cinema.getAddress());
+
+            itemView.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (listener != null) {
+                        listener.onCinemaClick(cinema);
+                    }
+                }
+            });
         }
     }
 }

@@ -1,17 +1,13 @@
 package com.ptithcm.movieproject.models;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.List;
 
 public class BookingRequest {
-    @SerializedName("user_id")
     private Long userId;
-
-    @SerializedName("showtime_id")
     private Long showtimeId;
-
-    @SerializedName("seat_ids")
     private List<Long> seatIds;
+
+    public BookingRequest() {}
 
     public BookingRequest(Long userId, Long showtimeId, List<Long> seatIds) {
         this.userId = userId;
@@ -20,6 +16,11 @@ public class BookingRequest {
     }
 
     public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+
     public Long getShowtimeId() { return showtimeId; }
+    public void setShowtimeId(Long showtimeId) { this.showtimeId = showtimeId; }
+
     public List<Long> getSeatIds() { return seatIds; }
+    public void setSeatIds(List<Long> seatIds) { this.seatIds = seatIds; }
 }
