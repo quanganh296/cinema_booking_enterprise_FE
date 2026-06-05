@@ -23,4 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "CinePass"
-include ':app'
+include ':CinePass.app'
+project(':CinePass.app').projectDir = file('app')

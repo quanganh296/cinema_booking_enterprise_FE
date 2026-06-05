@@ -1,69 +1,65 @@
 package com.ptithcm.movieproject.activities;
 
 import android.content.Intent;
+import com.ptithcm.movieproject.ActuatorApi;
+import com.ptithcm.movieproject.ActuatorServiceClient;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import com.ptithcm.movieproject.R;
-import com.ptithcm.movieproject.api.ActuatorApi;
-import com.ptithcm.movieproject.api.ApiClient;
+
+import com.ptithcm.movieproject.databinding.ActivityDebugBinding; 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class DebugActivity extends AppCompatActivity {
-    private TextView tvHealthStatus;
-    private Button btnRefreshHealth;
-    private Button btnOpenSwagger;
+    private ActivityDebugBinding binding;
     private ActuatorApi actuatorApi;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_debug);
+        
+        binding = ActivityDebugBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
-        tvHealthStatus = findViewById(R.id.tvHealthStatus);
-        btnRefreshHealth = findViewById(R.id.btnRefreshHealth);
-        btnOpenSwagger = findViewById(R.id.btnOpenSwagger);
+        // Use standard ActuatorServiceClient available in the workspace
+        ActuatorServiceClient serviceClient = new ActuatorServiceClient();
+        actuatorApi = serviceClient.getApi();
 
-        actuatorApi = ApiClient.getClient(this).create(ActuatorApi.class);
-
-        btnRefreshHealth.setOnClickListener(v -> checkHealth());
-        btnOpenSwagger.setOnClickListener(v -> openSwaggerDocs());
+        binding.btnRefreshHealth.setOnClickListener(v -> checkHealth());
+        binding.btnOpenSwagger.setOnClickListener(v -> openSwaggerDocs());
 
         checkHealth();
     }
 
     private void checkHealth() {
-        tvHealthStatus.setText("Đang kết nối đến API...");
+        binding.tvHealthStatus.setText("Đang kết nối đến API...");
         actuatorApi.getHealth().enqueue(new Callback<ResponseBody>() {
             @Override
             public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     try {
                         String rawJson = response.body().string();
-                        tvHealthStatus.setText("Trạng thái: \n" + rawJson);
+                        binding.tvHealthStatus.setText("Trạng thái: \n" + rawJson);
                     } catch (Exception e) {
-                        tvHealthStatus.setText("Lỗi parse kết quả!");
+                        binding.tvHealthStatus.setText("Lỗi parse kết quả!");
                     }
                 } else {
-                    tvHealthStatus.setText("Backend Actuator phản hồi lỗi: " + response.code());
+                    binding.tvHealthStatus.setText("Backend Actuator phản hồi lỗi: " + response.code());
                 }
             }
 
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable t) {
-                tvHealthStatus.setText("Không thể kết nối đến backend:\n" + t.getMessage());
+                binding.tvHealthStatus.setText("Không thể kết nối đến backend:\n" + t.getMessage());
             }
         });
     }
 
     private void openSwaggerDocs() {
-        // Dev URL for Swagger on the Emulator
         String url = "http://10.0.2.2:8080/api/v1/swagger-ui/index.html";
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
