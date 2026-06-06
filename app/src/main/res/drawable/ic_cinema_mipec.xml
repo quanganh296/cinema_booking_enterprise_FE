@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="160dp"
+    android:viewportWidth="300"
+    android:viewportHeight="160">
+    <!-- Solid Dark Emerald Layout Background overlay -->
+    <path
+        android:fillColor="#064E3B"
+        android:pathData="M0,0 h300 v160 h-300 z" />
+    <path
+        android:fillColor="#022C22"
+        android:pathData="M0,110 h300 v50 h-300 z" />
+
+    <!-- Big IMAX Wide Cinematic Screen -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M18,18 Q150,3 282,18 L282,97 Q150,112 18,97 Z" />
+    <!-- Light Reflection on Screen -->
+    <path
+        android:fillColor="#38BDF8"
+        android:alpha="0.25"
+        android:pathData="M28,21 Q150,10 272,21 L272,55 Q150,44 28,55 Z" />
+
+    <!-- VIP Green Leather Seats Rows -->
+    <path
+        android:fillColor="#059669"
+        android:pathData="M42,121 h15 v12 h-15 z M67,121 h15 v12 h-15 z M92,121 h15 v12 h-15 z M117,121 h15 v12 h-15 z M142,121 h15 v12 h-15 z M167,121 h15 v12 h-15 z M192,121 h15 v12 h-15 z M217,121 h15 v12 h-15 z M242,121 h15 v12 h-15 z" strokeWidth="1" strokeColor="#047857" />
+    <path
+        android:fillColor="#059669"
+        android:pathData="M32,139 h15 v12 h-15 z M57,139 h15 v12 h-15 z M82,139 h15 v12 h-15 z M107,139 h15 v12 h-15 z M132,139 h15 v12 h-15 z M157,139 h15 v12 h-15 z M182,139 h15 v12 h-15 z M207,139 h15 v12 h-15 z M232,139 h15 v12 h-15 z M257,139 h15 v12 h-15 z" strokeWidth="1" strokeColor="#047857" />
+
+    <!-- Emerald modern glowing column wall lamps -->
+    <path
+        android:fillColor="#34D399"
+        android:alpha="0.5"
+        android:pathData="M12,35 h4 v35 h-4 z M284,35 h4 v35 h-4 z" />
+</vector>

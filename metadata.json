@@ -1,6 +1,6 @@
 {
-  "name": "CinePass",
-  "description": "Ứng dụng đặt vé xem phim CinePass với các chức năng chọn ghế, thanh toán và quản lý vé tiện lợi.",
+  "name": "CineBooking",
+  "description": "Ứng dụng đặt vé xem phim CineBooking với các chức năng chọn ghế, thanh toán và quản lý vé tiện lợi.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
