@@ -1,0 +1,9 @@
+[PAYMENT GATEWAY QR CODE ASSET]
+Bank: MB BANK (Ngân hàng Quân Đội)
+Account Number: 9999123456
+Account Name: CONG TY TNHH PHIM CINEPASS VIET NAM
+Nội dung chuyển khoản: CP [MÃ ĐƠN HÀNG]
+QR Type: Dynamic UPI VietQR Compatible Pattern
+Vector Representation: res/drawable/ic_qr_code.xml
+Hold Time: 30 Minutes Countdown Session Timeout
+Ticket Expiration Hold: 24 Hours (1 Day)

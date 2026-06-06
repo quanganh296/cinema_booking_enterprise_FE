@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- QR Code border bounds -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M15,15 h170 v170 h-170 zM20,20 v160 h160 v-160 z" />
+    
+    <!-- Top-Left Finder Pattern -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M25,25 h40 v40 h-40 zM30,30 v30 h30 v-30 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M35,35 h20 v20 h-20 z" />
+
+    <!-- Top-Right Finder Pattern -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M135,25 h40 v40 h-40 zM140,140 v30 h30 v-30 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M145,145 h20 v20 h-20 z" />
+
+    <!-- Bottom-Left Finder Pattern -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M25,135 h40 v40 h-40 zM30,140 v30 h30 v-30 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M35,145 h20 v20 h-20 z" />
+
+    <!-- Top-Right Finder Alternate Pattern symmetry -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M135,25 h40 v40 h-40 zM140,30 v30 h30 v-30 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M145,35 h20 v20 h-20 z" />
+
+    <!-- Center alignment pattern -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M125,125 h15 v15 h-15 zM130,130 h5 v5 h-5 z" />
+
+    <!-- Simulated QR Data Bits (grid clusters) -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M35,75 h10 v5 h-10 z M55,75 h15 v5 h-15 z M75,25 h10 v10 h-10 z M75,45 h5 v15 h-5 z M95,25 h15 v5 h-15 z M90,45 h10 v10 h-10 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M115,35 h10 v15 h-10 z M110,65 h15 v5 h-15 z M25,85 h15 v10 h-15 z M50,90 h10 v5 h-10 z M70,85 h5 v20 h-5 z M90,85 h15 v5 h-15 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M110,85 h10 v15 h-10 z M125,80 h10 v10 h-10 z M145,75 h20 v5 h-20 z M145,85 h5 v15 h-5 z M160,85 h15 v5 h-15 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M115,115 h20 v5 h-20 z M25,115 h15 v5 h-15 z M55,110 h15 v10 h-15 z M80,115 h10 v15 h-10 z M95,110 h15 v5 h-15 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M150,115 h15 v10 h-15 z M170,110 h10 v5 h-10 z M75,135 h15 v5 h-15 z M85,150 h15 v10 h-15 z M105,140 h15 v15 h-15 z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M125,155 h10 v15 h-10 z M145,150 h5 v10 h-5 z M155,160 h20 v10 h-20 z M75,170 h20 v5 h-20 z M105,170 h10 v5 h-10 z" />
+</vector>

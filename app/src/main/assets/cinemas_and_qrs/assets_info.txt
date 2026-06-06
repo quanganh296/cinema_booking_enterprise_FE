@@ -1,0 +1,2 @@
+CineBooking Asset Folder for Cinema Posters and Payment QR Codes.
+This directory complies with the Android Assets system. Files inside this folder are programmatically read when needed.

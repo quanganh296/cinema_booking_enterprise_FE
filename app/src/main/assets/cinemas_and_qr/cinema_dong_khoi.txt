@@ -1,0 +1,6 @@
+[VINCOM DONG KHOI CINEMA ASSET]
+Name: CinePass Vincom Đồng Khởi
+Address: Tầng 3, TTTM Vincom Center Đồng Khởi, Quận 1, TP. HCM
+Theme Reference: xml @drawable/ic_cinema_dong_khoi
+Asset Type: Premium Theater Hall Graphic Illustration
+Resolution: 300x160 DP Scaled Vector

@@ -1,0 +1,6 @@
+[MIPEC TAY SON CINEMA ASSET]
+Name: CinePass Mipec Tây Sơn
+Address: Tầng 5, TTTM Mipec Tower, Đống Đa, Hà Nội
+Theme Reference: xml @drawable/ic_cinema_mipec
+Asset Type: Emerald IMAX Hall Graphic Illustration
+Resolution: 300x160 DP Scaled Vector

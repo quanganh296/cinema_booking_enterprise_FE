@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="160dp"
+    android:viewportWidth="300"
+    android:viewportHeight="160">
+    <!-- Solid Dark Indigo Visual Background overlay -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M0,0 h300 v160 h-300 z" />
+    <path
+        android:fillColor="#111827"
+        android:pathData="M0,110 h300 v50 h-300 z" />
+
+    <!-- Big Curved Cinematic Screen -->
+    <path
+        android:fillColor="#0D9488"
+        android:pathData="M20,20 Q150,5 280,20 L280,95 Q150,110 20,95 Z" />
+    <!-- Highlight Reflection on Screen -->
+    <path
+        android:fillColor="#5EEAD4"
+        android:alpha="0.2"
+        android:pathData="M30,23 Q150,10 270,23 L270,55 Q150,45 30,55 Z" />
+
+    <!-- Theater Seats rows -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M40,120 h15 v12 h-15 z M65,120 h15 v12 h-15 z M90,120 h15 v12 h-15 z M115,120 h15 v12 h-15 z M140,120 h15 v12 h-15 z M165,120 h15 v12 h-15 z M190,120 h15 v12 h-15 z M215,120 h15 v12 h-15 z M240,120 h15 v12 h-15 z" strokeWidth="1" strokeColor="#991B1B" />
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M30,138 h15 v12 h-15 z M55,138 h15 v12 h-15 z M80,138 h15 v12 h-15 z M105,138 h15 v12 h-15 z M130,138 h15 v12 h-15 z M155,138 h15 v12 h-15 z M180,138 h15 v12 h-15 z M205,138 h15 v12 h-15 z M230,138 h15 v12 h-15 z M255,138 h15 v12 h-15 z" strokeWidth="1" strokeColor="#991B1B" />
+
+    <!-- Scenic Cinematic Glow lamps -->
+    <path
+        android:fillColor="#FBBF24"
+        android:alpha="0.7"
+        android:pathData="M10,40 h5 v40 h-5 z M285,40 h5 v40 h-5 z" />
+</vector>

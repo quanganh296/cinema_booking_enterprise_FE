@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="160dp"
+    android:viewportWidth="300"
+    android:viewportHeight="160">
+    <!-- Solid Warm Sunset Gold Layout Background overlay -->
+    <path
+        android:fillColor="#3b0712"
+        android:pathData="M0,0 h300 v160 h-300 z" />
+    <path
+        android:fillColor="#1a0005"
+        android:pathData="M0,110 h300 v50 h-300 z" />
+
+    <!-- Big Laser Projector Screen -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M25,22 Q150,8 275,22 L275,93 Q150,105 25,93 Z" />
+    <!-- Light Reflection on Screen -->
+    <path
+        android:fillColor="#FDA4AF"
+        android:alpha="0.25"
+        android:pathData="M35,25 Q150,14 265,25 L265,58 Q150,48 35,58 Z" />
+
+    <!-- Theater Premium Seats Row -->
+    <path
+        android:fillColor="#EA580C"
+        android:pathData="M45,122 h15 v12 h-15 z M70,122 h15 v12 h-15 z M95,122 h15 v12 h-15 z M120,122 h15 v12 h-15 z M145,122 h15 v12 h-15 z M170,122 h15 v12 h-15 z M195,122 h15 v12 h-15 z M220,122 h15 v12 h-15 z M245,122 h15 v12 h-15 z" strokeWidth="1" strokeColor="#7C2D12" />
+    <path
+        android:fillColor="#EA580C"
+        android:pathData="M35,140 h15 v12 h-15 z M60,140 h15 v12 h-15 z M85,140 h15 v12 h-15 z M110,140 h15 v12 h-15 z M135,140 h15 v12 h-15 z M160,140 h15 v12 h-15 z M185,140 h15 v12 h-15 z M210,140 h15 v12 h-15 z M235,140 h15 v12 h-15 z M260,140 h15 v12 h-15 z" strokeWidth="1" strokeColor="#7C2D12" />
+
+    <!-- Sizzling gold accent pillars -->
+    <path
+        android:fillColor="#FBBF24"
+        android:alpha="0.3"
+        android:pathData="M5,10 h8 v140 h-8 z M287,10 h8 v140 h-8 z" />
+</vector>
