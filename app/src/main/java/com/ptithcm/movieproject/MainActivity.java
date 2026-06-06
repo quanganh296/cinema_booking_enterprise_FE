@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static class Ticket {
+        public String userEmail;
         public String movieTitle;
         public String showtime;
         public String seats;
@@ -64,8 +65,9 @@ public class MainActivity extends AppCompatActivity {
         public double total;
         public String bookingDate;
 
-        public Ticket(String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
+        public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
                       double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate) {
+            this.userEmail = userEmail;
             this.movieTitle = movieTitle;
             this.showtime = showtime;
             this.seats = seats;
@@ -233,6 +235,7 @@ public class MainActivity extends AppCompatActivity {
         // Initialize lists & metadata
         initDataLists();
         chooseRandomHotMovies();
+        loadBookedTicketsFromPrefs();
 
         // Initialize UI Views
         initUI();
@@ -718,7 +721,6 @@ public class MainActivity extends AppCompatActivity {
         switchToScreen(layoutLogin);
         etLoginEmail.setText("");
         etLoginPassword.setText("");
-        bookedTickets.clear();
     }
 
     @Override
@@ -863,6 +865,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateChosenSeatsLabel() {
+        boolean hasSeats = !selectedSeatsList.isEmpty();
+        if (binding.btnBookingConfirmUnpaid != null) {
+            binding.btnBookingConfirmUnpaid.setEnabled(hasSeats);
+            binding.btnBookingConfirmUnpaid.setAlpha(hasSeats ? 1.0f : 0.5f);
+        }
         if (selectedSeatsList.isEmpty()) {
             tvBookingChosenSeatsLabel.setText("Ghế đã chọn: Chưa chọn");
         } else {
@@ -958,9 +965,10 @@ public class MainActivity extends AppCompatActivity {
         String bookingDateStr = sdf.format(new java.util.Date());
 
         // Save Ticket instance (Starts as unpaid: false)
-        Ticket entry = new Ticket(bookingMovieTitle, bookingShowtime, seatsStr.toString(), finalOrderCode, false,
+        Ticket entry = new Ticket(currentUser != null ? currentUser.email : "guest@cinepass.com", bookingMovieTitle, bookingShowtime, seatsStr.toString(), finalOrderCode, false,
                 ticketCost, foodCost, promoDiscount, grandTotal, bookingDateStr);
         bookedTickets.add(entry);
+        saveBookedTicketsToPrefs();
 
         // Add loyalty points
         currentUser.points += 120;
@@ -1169,10 +1177,19 @@ public class MainActivity extends AppCompatActivity {
         panelEmpty.setVisibility(View.GONE);
         panelList.setVisibility(View.GONE);
 
+        List<Ticket> userTickets = new ArrayList<>();
+        if (currentUser != null) {
+            for (Ticket t : bookedTickets) {
+                if (t.userEmail != null && t.userEmail.equalsIgnoreCase(currentUser.email)) {
+                    userTickets.add(t);
+                }
+            }
+        }
+
         if (currentUser == null) {
             // Case A: Not logged in - "khi chưa đăng nhập sẽ không hiện gì cả"
             panelGuest.setVisibility(View.VISIBLE);
-        } else if (bookedTickets.isEmpty()) {
+        } else if (userTickets.isEmpty()) {
             // Case B: Logged in, empty history - "khi đăng nhập mà người dùng chưa đặt thì cũng sẽ không hiện gì cả mà chỉ hiện bạn chưa đặt vé nào"
             panelEmpty.setVisibility(View.VISIBLE);
         } else {
@@ -1195,7 +1212,7 @@ public class MainActivity extends AppCompatActivity {
                 
                 // 2. Add ticket count summary (mở rộng theo request: "số lượng vé đã đặt")
                 TextView subtitleHeader = new TextView(this);
-                subtitleHeader.setText("Số lượng vé đã đặt: " + bookedTickets.size());
+                subtitleHeader.setText("Số lượng vé đã đặt: " + userTickets.size());
                 subtitleHeader.setTextColor(Color.parseColor("#A0AEC0"));
                 subtitleHeader.setTextSize(13);
                 subtitleHeader.setPadding(0, 0, 0, 20);
@@ -1204,8 +1221,8 @@ public class MainActivity extends AppCompatActivity {
                 DecimalFormat df = new DecimalFormat("#,###");
 
                 // 3. Render each ticket card
-                for (int i = bookedTickets.size() - 1; i >= 0; i--) {
-                    final Ticket ticket = bookedTickets.get(i);
+                for (int i = userTickets.size() - 1; i >= 0; i--) {
+                    final Ticket ticket = userTickets.get(i);
                     
                     // Create custom Card for each ticket
                     MaterialCardView card = new MaterialCardView(this);
@@ -1425,6 +1442,7 @@ public class MainActivity extends AppCompatActivity {
             
             // Mark as paid
             ticket.isPaid = true;
+            saveBookedTicketsToPrefs();
             
             // Show custom Success Dialog, plus notification chime alert ringtone
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
@@ -3684,6 +3702,37 @@ public class MainActivity extends AppCompatActivity {
             if (binding.imgCinemaDetailPhoto != null) {
                 binding.imgCinemaDetailPhoto.setImageResource(R.drawable.ic_cinema_mipec);
             }
+        }
+    }
+
+    private void saveBookedTicketsToPrefs() {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+            android.content.SharedPreferences.Editor editor = prefs.edit();
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            String json = gson.toJson(bookedTickets);
+            editor.putString("booked_tickets", json);
+            editor.apply();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadBookedTicketsFromPrefs() {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+            String json = prefs.getString("booked_tickets", null);
+            if (json != null) {
+                com.google.gson.Gson gson = new com.google.gson.Gson();
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<Ticket>>(){}.getType();
+                ArrayList<Ticket> loaded = gson.fromJson(json, type);
+                if (loaded != null) {
+                    bookedTickets.clear();
+                    bookedTickets.addAll(loaded);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }
