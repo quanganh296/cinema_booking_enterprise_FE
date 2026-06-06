@@ -1,0 +1,6 @@
+[LANDMARK 81 CINEMA ASSET]
+Name: CinePass Landmark 81
+Address: Tầng B1, TTTM Vincom Landmark 81, Bình Thạnh, TP. HCM
+Theme Reference: xml @drawable/ic_cinema_landmark
+Asset Type: Theater Hall Graphic Illustration
+Resolution: 300x160 DP Scaled Vector

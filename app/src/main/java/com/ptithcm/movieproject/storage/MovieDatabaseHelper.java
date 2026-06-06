@@ -1,0 +1,144 @@
+package com.ptithcm.movieproject.storage;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MovieDatabaseHelper extends SQLiteOpenHelper {
+    private static final String DATABASE_NAME = "movies.db";
+    private static final int DATABASE_VERSION = 2;
+
+    public static final String TABLE_MOVIES = "movies";
+    public static final String COLUMN_ID = "id";
+    public static final String COLUMN_TITLE = "title";
+    public static final String COLUMN_GENRE = "genre";
+    public static final String COLUMN_RELEASE_DATE = "release_date";
+    public static final String COLUMN_SYNOPSIS = "synopsis";
+    public static final String COLUMN_ORIGINAL_URL = "original_url";
+    public static final String COLUMN_RESOLVED_URL = "resolved_image_url";
+    public static final String COLUMN_TYPE = "type"; // "NOW_SHOWING" or "COMING_SOON"
+
+    public MovieDatabaseHelper(Context context) {
+        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        String createTable = "CREATE TABLE " + TABLE_MOVIES + " (" +
+                COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                COLUMN_TITLE + " TEXT UNIQUE, " +
+                COLUMN_GENRE + " TEXT, " +
+                COLUMN_RELEASE_DATE + " TEXT, " +
+                COLUMN_SYNOPSIS + " TEXT, " +
+                COLUMN_ORIGINAL_URL + " TEXT, " +
+                COLUMN_RESOLVED_URL + " TEXT, " +
+                COLUMN_TYPE + " TEXT)";
+        db.execSQL(createTable);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIES);
+        onCreate(db);
+    }
+
+    public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_TITLE, title);
+        values.put(COLUMN_GENRE, genre);
+        values.put(COLUMN_RELEASE_DATE, releaseDate);
+        values.put(COLUMN_SYNOPSIS, synopsis);
+        values.put(COLUMN_ORIGINAL_URL, originalUrl);
+        values.put(COLUMN_RESOLVED_URL, resolvedUrl);
+        values.put(COLUMN_TYPE, type);
+
+        long result = db.insertWithOnConflict(TABLE_MOVIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        if (result == -1) {
+            Log.e("MovieDatabaseHelper", "Failed to insert/update movie: " + title);
+        } else {
+            Log.d("MovieDatabaseHelper", "Successfully saved movie: " + title + " with pattern: " + resolvedUrl);
+        }
+    }
+
+    public void updateResolvedUrl(String title, String resolvedUrl) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_RESOLVED_URL, resolvedUrl);
+        db.update(TABLE_MOVIES, values, COLUMN_TITLE + " = ?", new String[]{title});
+    }
+
+    public void clearAllMovies() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(TABLE_MOVIES, null, null);
+    }
+
+    public String getResolvedUrlByTitle(String title) {
+        SQLiteDatabase db = getReadableDatabase();
+        String result = null;
+        Cursor cursor = db.query(TABLE_MOVIES, new String[]{COLUMN_RESOLVED_URL}, COLUMN_TITLE + " = ?", new String[]{title}, null, null, null);
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                result = cursor.getString(0);
+            }
+            cursor.close();
+        }
+        return result;
+    }
+
+    public String getOriginalUrlByTitle(String title) {
+        SQLiteDatabase db = getReadableDatabase();
+        String result = null;
+        Cursor cursor = db.query(TABLE_MOVIES, new String[]{COLUMN_ORIGINAL_URL}, COLUMN_TITLE + " = ?", new String[]{title}, null, null, null);
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                result = cursor.getString(0);
+            }
+            cursor.close();
+        }
+        return result;
+    }
+
+    public List<com.ptithcm.movieproject.MainActivity.NowShowingMovie> getAllNowShowing() {
+        List<com.ptithcm.movieproject.MainActivity.NowShowingMovie> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(TABLE_MOVIES, 
+                new String[]{COLUMN_TITLE, COLUMN_GENRE, COLUMN_ORIGINAL_URL}, 
+                COLUMN_TYPE + " = ?", new String[]{"NOW_SHOWING"}, null, null, COLUMN_ID + " ASC");
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String title = cursor.getString(0);
+                String genre = cursor.getString(1);
+                String url = cursor.getString(2);
+                list.add(new com.ptithcm.movieproject.MainActivity.NowShowingMovie(title, genre, url));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    public List<com.ptithcm.movieproject.MainActivity.ComingSoonMovie> getAllComingSoon() {
+        List<com.ptithcm.movieproject.MainActivity.ComingSoonMovie> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(TABLE_MOVIES, 
+                new String[]{COLUMN_TITLE, COLUMN_RELEASE_DATE, COLUMN_GENRE, COLUMN_SYNOPSIS}, 
+                COLUMN_TYPE + " = ?", new String[]{"COMING_SOON"}, null, null, COLUMN_ID + " ASC");
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String title = cursor.getString(0);
+                String releaseDate = cursor.getString(1);
+                String genre = cursor.getString(2);
+                String synopsis = cursor.getString(3);
+                list.add(new com.ptithcm.movieproject.MainActivity.ComingSoonMovie(title, releaseDate, genre, synopsis));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+}

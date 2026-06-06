@@ -2,6 +2,7 @@ package com.ptithcm.movieproject;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.content.Intent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -16,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.TableLayout;
 import android.widget.TableRow;
+import android.widget.FrameLayout;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.ptithcm.movieproject.databinding.ActivityMainBinding;
@@ -58,9 +60,10 @@ public class MainActivity extends AppCompatActivity {
         public double subtotalFood;
         public double discount;
         public double total;
+        public String bookingDate;
 
         public Ticket(String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
-                      double subtotalTicket, double subtotalFood, double discount, double total) {
+                      double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate) {
             this.movieTitle = movieTitle;
             this.showtime = showtime;
             this.seats = seats;
@@ -70,13 +73,89 @@ public class MainActivity extends AppCompatActivity {
             this.subtotalFood = subtotalFood;
             this.discount = discount;
             this.total = total;
+            this.bookingDate = bookingDate;
+        }
+    }
+
+    public static class NowShowingMovie {
+        public String title;
+        public String genre;
+        public String imageHint;
+        public NowShowingMovie(String title, String genre, String imageHint) {
+            this.title = title;
+            this.genre = genre;
+            this.imageHint = imageHint;
+        }
+    }
+
+    public static class ComingSoonMovie {
+        public String title;
+        public String releaseDate;
+        public String genre;
+        public String synopsis;
+        public ComingSoonMovie(String title, String releaseDate, String genre, String synopsis) {
+            this.title = title;
+            this.releaseDate = releaseDate;
+            this.genre = genre;
+            this.synopsis = synopsis;
+        }
+    }
+
+    public static class Promotion {
+        public String title;
+        public String summary;
+        public String details;
+        public Promotion(String title, String summary, String details) {
+            this.title = title;
+            this.summary = summary;
+            this.details = details;
+        }
+    }
+
+    public static class Cinema {
+        public String name;
+        public String address;
+        public String hours;
+        public String phone;
+        public String accentColor;
+        
+        public Cinema(String name, String address, String hours, String phone, String accentColor) {
+            this.name = name;
+            this.address = address;
+            this.hours = hours;
+            this.phone = phone;
+            this.accentColor = accentColor;
+        }
+    }
+
+    public static class BannerSlide {
+        public String subTitle;
+        public String title;
+        public String dateInfo;
+        public int colorBg;
+        public String movieTitleToBook;
+
+        public BannerSlide(String subTitle, String title, String dateInfo, int colorBg, String movieTitleToBook) {
+            this.subTitle = subTitle;
+            this.title = title;
+            this.dateInfo = dateInfo;
+            this.colorBg = colorBg;
+            this.movieTitleToBook = movieTitleToBook;
         }
     }
 
     // Sessions and Lists
+    private final List<BannerSlide> bannerSlides = new ArrayList<>();
+    private int currentBannerIndex = 0;
     private User currentUser = null;
     private final List<User> mockUsers = new ArrayList<>();
     private final List<Ticket> bookedTickets = new ArrayList<>();
+    private final List<NowShowingMovie> nowShowingMoviesList = new ArrayList<>();
+    private final List<ComingSoonMovie> comingSoonMoviesList = new ArrayList<>();
+    private final List<Promotion> promotionsList = new ArrayList<>();
+    private final List<String> selectedHotMovieTitles = new ArrayList<>();
+    private final List<Cinema> cinemasList = new ArrayList<>();
+    private com.ptithcm.movieproject.storage.MovieDatabaseHelper movieDbHelper;
     private boolean isBookingPending = false;
     private ActivityMainBinding binding;
 
@@ -87,9 +166,14 @@ public class MainActivity extends AppCompatActivity {
     private String bookingShowtime = "";
     private final double seatPrice = 80000.0; // 80k VND per seat
     private final double popcornPrice = 85000.0; // 85k VND per popcorn set
+    
+    // Avatar upload and countdown payment variables
+    private static final int REQUEST_CODE_PICK_AVATAR = 1001;
+    private android.net.Uri selectedAvatarUri = null;
+    private android.os.CountDownTimer paymentCountDownTimer = null;
 
     // Layout references
-    private View layoutLogin, layoutRegister, layoutChangePassword, layoutAppContent, layoutBooking;
+    private View layoutLogin, layoutRegister, layoutChangePassword, layoutAppContent, layoutBooking, layoutItemDetail, layoutShowtimeSelection, layoutCinemaDetail, layoutPaymentScreen;
     private View viewTabHome, viewTabCinemas, viewTabTickets, viewTabProfile;
 
     // Bottom Navigation views
@@ -124,6 +208,16 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvBillSeatTotals, tvBillConcessionTotals, tvBillDiscount, tvBillGrandTotal;
     private TextView tvBookingMovieTitle;
 
+    // Search Bar elements
+    private EditText etHomeSearch;
+    private View layoutSearchResults;
+    private LinearLayout layoutSearchResultsList;
+
+    // Custom Drawer elements
+    private View layoutCustomDrawer;
+    private View menuProfile, menuBookingHistory, menuVouchers, menuSettings, menuSupport;
+    private Button btnCloseCustomDrawer;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -134,8 +228,13 @@ public class MainActivity extends AppCompatActivity {
         mockUsers.add(new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "123456"));
         mockUsers.add(new User("CinePass Member", "user@cinepass.com", "0909998887", "password"));
 
+        // Initialize lists & metadata
+        initDataLists();
+        chooseRandomHotMovies();
+
         // Initialize UI Views
         initUI();
+        loadStaticMoviePosters();
 
         // Register action listeners
         setupListeners();
@@ -154,6 +253,10 @@ public class MainActivity extends AppCompatActivity {
         layoutChangePassword = binding.layoutChangePassword;
         layoutAppContent = binding.layoutAppContent;
         layoutBooking = binding.layoutBooking;
+        layoutItemDetail = binding.layoutItemDetail;
+        layoutShowtimeSelection = binding.layoutShowtimeSelection;
+        layoutCinemaDetail = binding.layoutCinemaDetail;
+        layoutPaymentScreen = binding.layoutPaymentScreen;
 
         // Dashboard content tabs
         viewTabHome = binding.viewTabHome;
@@ -215,6 +318,19 @@ public class MainActivity extends AppCompatActivity {
         tvBillDiscount = binding.tvBillDiscount;
         tvBillGrandTotal = binding.tvBillGrandTotal;
         tvBookingMovieTitle = binding.tvBookingMovieTitle;
+
+        // Initialize Search & Custom Drawer Views
+        etHomeSearch = binding.etHomeSearch;
+        layoutSearchResults = binding.layoutSearchResults;
+        layoutSearchResultsList = binding.layoutSearchResultsList;
+
+        layoutCustomDrawer = binding.layoutCustomDrawer;
+        menuProfile = binding.menuProfile;
+        menuBookingHistory = binding.menuBookingHistory;
+        menuVouchers = binding.menuVouchers;
+        menuSettings = binding.menuSettings;
+        menuSupport = binding.menuSupport;
+        btnCloseCustomDrawer = binding.btnCloseCustomDrawer;
     }
 
     private void setupListeners() {
@@ -245,6 +361,29 @@ public class MainActivity extends AppCompatActivity {
         // Go back change password
         binding.btnCpBack.setOnClickListener(v -> switchToScreen(layoutAppContent));
 
+        // Go back from item detail full screen page
+        if (binding.btnDetailBack != null) {
+            binding.btnDetailBack.setOnClickListener(v -> switchToScreen(layoutAppContent));
+        }
+
+        // Go back from showtime selection full screen page
+        if (binding.btnShowtimeBack != null) {
+            binding.btnShowtimeBack.setOnClickListener(v -> switchToScreen(layoutAppContent));
+        }
+
+        // Go back from cinema detail full screen page
+        if (binding.btnCinemaDetailBack != null) {
+            binding.btnCinemaDetailBack.setOnClickListener(v -> {
+                switchToScreen(layoutAppContent);
+                switchToTab(viewTabCinemas);
+            });
+        }
+
+        // Ensure btnCinemaDetailAction is completely set to GONE to show only info/image and no other action buttons
+        if (binding.btnCinemaDetailAction != null) {
+            binding.btnCinemaDetailAction.setVisibility(View.GONE);
+        }
+
         // Profile logout
         binding.btnProfileLogout.setOnClickListener(v -> performLogout());
 
@@ -255,15 +394,122 @@ public class MainActivity extends AppCompatActivity {
         navBtnProfile.setOnClickListener(v -> switchToTab(viewTabProfile));
 
         // --- Movie showtime trigger handles ---
-        binding.btnBookM1.setOnClickListener(v -> initiateBooking("Đấu Trường Sinh Tử", "14:15"));
-        binding.btnBookM2.setOnClickListener(v -> initiateBooking("Người Nhện: Di Sản", "19:00"));
+        binding.btnBookM1.setOnClickListener(v -> showShowtimeSelectionDialog("Phí Phông: Quỷ Mẫu Rừng Thiêng"));
         if (binding.btnBookM3 != null) {
-            binding.btnBookM3.setOnClickListener(v -> initiateBooking("MA XÓ - T18", "21:30"));
+            binding.btnBookM3.setOnClickListener(v -> showShowtimeSelectionDialog("Ma Xó"));
         }
 
-        // Hamburger menu drawer top button routing
+        // Coming soon card clicks (CÂU CHUYỆN ĐỒ CHƠI 5 and MINIONS & QUÁI VẬT)
+        if (binding.btnBookSc1 != null) {
+            binding.btnBookSc1.setOnClickListener(v -> {
+                if (comingSoonMoviesList.isEmpty()) initDataLists();
+                ComingSoonMovie item = comingSoonMoviesList.get(0);
+                showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+            });
+        }
+        if (binding.btnBookSc2 != null) {
+            binding.btnBookSc2.setOnClickListener(v -> {
+                if (comingSoonMoviesList.isEmpty()) initDataLists();
+                ComingSoonMovie item = comingSoonMoviesList.get(1);
+                showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+            });
+        }
+
+        // Promo card clicks (Coupon 30k & Snacks Price)
+        if (binding.btnPromo1 != null) {
+            binding.btnPromo1.setOnClickListener(v -> {
+                if (promotionsList.isEmpty()) initDataLists();
+                Promotion item = promotionsList.get(0);
+                showPromoDialog(item.title, item.details);
+            });
+        }
+        if (binding.btnPromo2 != null) {
+            binding.btnPromo2.setOnClickListener(v -> {
+                if (promotionsList.isEmpty()) initDataLists();
+                Promotion item = promotionsList.get(1);
+                showPromoDialog(item.title, item.details);
+            });
+        }
+
+        // View All click triggers
+        if (binding.btnViewAllNowShowing != null) {
+            binding.btnViewAllNowShowing.setOnClickListener(v -> showViewAllDialog("Phim đang chiếu", "NOW_SHOWING"));
+        }
+        if (binding.btnViewAllComingSoon != null) {
+            binding.btnViewAllComingSoon.setOnClickListener(v -> showViewAllDialog("Phim sắp chiếu", "COMING_SOON"));
+        }
+        if (binding.btnViewAllPromotions != null) {
+            binding.btnViewAllPromotions.setOnClickListener(v -> showViewAllDialog("Ưu đãi/ Khuyến mãi", "PROMOTIONS"));
+        }
+
+        // Initialize and bind slider banner views
+        setupBannerSlider();
+
+        // Live search bar filter text watcher
+        if (etHomeSearch != null) {
+            etHomeSearch.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    performLiveSearch(s.toString().trim());
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
+
+        // Drawers open/close
         if (binding.btnOpenMenuDrawer != null) {
-            binding.btnOpenMenuDrawer.setOnClickListener(v -> switchToTab(viewTabProfile));
+            binding.btnOpenMenuDrawer.setOnClickListener(v -> {
+                if (layoutCustomDrawer != null) {
+                    layoutCustomDrawer.setVisibility(View.VISIBLE);
+                }
+            });
+        }
+        if (btnCloseCustomDrawer != null) {
+            btnCloseCustomDrawer.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+            });
+        }
+        if (layoutCustomDrawer != null) {
+            layoutCustomDrawer.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+            });
+        }
+
+        // Custom Drawer Menus Routing
+        if (menuProfile != null) {
+            menuProfile.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+                switchToTab(viewTabProfile);
+            });
+        }
+        if (menuBookingHistory != null) {
+            menuBookingHistory.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+                switchToTab(viewTabTickets);
+            });
+        }
+        if (menuVouchers != null) {
+            menuVouchers.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+                showVouchersDialog();
+            });
+        }
+        if (menuSettings != null) {
+            menuSettings.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+                showSettingsDialog();
+            });
+        }
+        if (menuSupport != null) {
+            menuSupport.setOnClickListener(v -> {
+                layoutCustomDrawer.setVisibility(View.GONE);
+                showSupportDialog();
+            });
         }
 
         // Go back booking layout screen triggers
@@ -415,11 +661,28 @@ public class MainActivity extends AppCompatActivity {
     // Remove authentication session
     private void performLogout() {
         currentUser = null;
+        selectedAvatarUri = null;
         Toast.makeText(this, "Đã đăng xuất tài khoản!", Toast.LENGTH_SHORT).show();
         switchToScreen(layoutLogin);
         etLoginEmail.setText("");
         etLoginPassword.setText("");
         bookedTickets.clear();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_CODE_PICK_AVATAR && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            selectedAvatarUri = data.getData();
+            if (imgProfileAvatar != null) {
+                // Clear white tint filter so that custom color photos render properly
+                imgProfileAvatar.clearColorFilter();
+                imgProfileAvatar.setPadding(0, 0, 0, 0); // Clear decorative margins to fit profile image perfectly inside circles
+                imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                imgProfileAvatar.setImageURI(selectedAvatarUri);
+                Toast.makeText(this, "Cập nhật ảnh đại diện từ điện thoại thành công!", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     // Initiate interactive movie booking configuration states
@@ -636,16 +899,19 @@ public class MainActivity extends AppCompatActivity {
         int randomId = new Random().nextInt(90000) + 10000;
         String finalOrderCode = "CP-" + randomId;
 
-        // Save Ticket instance
-        Ticket entry = new Ticket(bookingMovieTitle, bookingShowtime, seatsStr.toString(), finalOrderCode, true,
-                ticketCost, foodCost, promoDiscount, grandTotal);
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
+        String bookingDateStr = sdf.format(new java.util.Date());
+
+        // Save Ticket instance (Starts as unpaid: false)
+        Ticket entry = new Ticket(bookingMovieTitle, bookingShowtime, seatsStr.toString(), finalOrderCode, false,
+                ticketCost, foodCost, promoDiscount, grandTotal, bookingDateStr);
         bookedTickets.add(entry);
 
         // Add loyalty points
         currentUser.points += 120;
         loadUserData();
 
-        Toast.makeText(this, "Đặt vé thành công! Bạn được cộng +120 điểm thưởng.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Đơn đặt vé thành công! Vui lòng hoàn tất thanh toán trong phần vé của tôi.", Toast.LENGTH_LONG).show();
 
         // Navigate dynamically to standard Tickets Tab view
         switchToScreen(layoutAppContent);
@@ -702,14 +968,29 @@ public class MainActivity extends AppCompatActivity {
             tvProfileName.setOnClickListener(null);
             tvProfileName.setClickable(false);
             
-            // Set logged-in avatar style with CinePass brand red background and white icon tint
+            // Set logged-in avatar style with CinePass brand red background and upload click listener
             if (panelProfileAvatarContainer != null) {
                 panelProfileAvatarContainer.setCardBackgroundColor(Color.parseColor("#E11D48"));
-                panelProfileAvatarContainer.setOnClickListener(null);
-                panelProfileAvatarContainer.setClickable(false);
+                panelProfileAvatarContainer.setOnClickListener(v -> {
+                    Intent selectImageIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                    selectImageIntent.setType("image/*");
+                    startActivityForResult(Intent.createChooser(selectImageIntent, "Chọn hình ảnh đại diện từ điện thoại"), REQUEST_CODE_PICK_AVATAR);
+                });
+                panelProfileAvatarContainer.setClickable(true);
             }
             if (imgProfileAvatar != null) {
-                imgProfileAvatar.setColorFilter(Color.parseColor("#FFFFFF"));
+                if (selectedAvatarUri != null) {
+                    imgProfileAvatar.clearColorFilter();
+                    imgProfileAvatar.setPadding(0, 0, 0, 0);
+                    imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    imgProfileAvatar.setImageURI(selectedAvatarUri);
+                } else {
+                    int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
+                    imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
+                    imgProfileAvatar.setImageResource(R.drawable.ic_profile);
+                    imgProfileAvatar.setColorFilter(Color.parseColor("#FFFFFF"));
+                    imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                }
             }
             
             // Show details and action buttons
@@ -735,6 +1016,18 @@ public class MainActivity extends AppCompatActivity {
         layoutChangePassword.setVisibility(View.GONE);
         layoutAppContent.setVisibility(View.GONE);
         layoutBooking.setVisibility(View.GONE);
+        if (layoutItemDetail != null) {
+            layoutItemDetail.setVisibility(View.GONE);
+        }
+        if (layoutShowtimeSelection != null) {
+            layoutShowtimeSelection.setVisibility(View.GONE);
+        }
+        if (layoutCinemaDetail != null) {
+            layoutCinemaDetail.setVisibility(View.GONE);
+        }
+        if (layoutPaymentScreen != null) {
+            layoutPaymentScreen.setVisibility(View.GONE);
+        }
 
         target.setVisibility(View.VISIBLE);
         activeMainScreen = target;
@@ -756,6 +1049,8 @@ public class MainActivity extends AppCompatActivity {
         // Core business logic dynamic checking
         if (targetTab == viewTabTickets) {
             refreshTicketsPresentation();
+        } else if (targetTab == viewTabCinemas) {
+            renderCinemas();
         }
     }
 
@@ -811,23 +1106,2421 @@ public class MainActivity extends AppCompatActivity {
         } else {
             // Case C: Logged in and tickets placed successfully
             panelList.setVisibility(View.VISIBLE);
+            
+            // Clear existing dynamically generated views
+            LinearLayout listContainer = binding.layoutTicketsListContainer;
+            if (listContainer != null) {
+                listContainer.removeAllViews();
+                
+                // 1. Add static Title
+                TextView titleHeader = new TextView(this);
+                titleHeader.setText("VÉ ĐIỆN TỬ CỦA TÔI");
+                titleHeader.setTextColor(Color.WHITE);
+                titleHeader.setTextSize(18);
+                titleHeader.setTypeface(null, android.graphics.Typeface.BOLD);
+                titleHeader.setPadding(0, 0, 0, 4);
+                listContainer.addView(titleHeader);
+                
+                // 2. Add ticket count summary (mở rộng theo request: "số lượng vé đã đặt")
+                TextView subtitleHeader = new TextView(this);
+                subtitleHeader.setText("Số lượng vé đã đặt: " + bookedTickets.size());
+                subtitleHeader.setTextColor(Color.parseColor("#A0AEC0"));
+                subtitleHeader.setTextSize(13);
+                subtitleHeader.setPadding(0, 0, 0, 20);
+                listContainer.addView(subtitleHeader);
 
-            // Fetch the last booked ticket
-            Ticket latest = bookedTickets.get(bookedTickets.size() - 1);
+                DecimalFormat df = new DecimalFormat("#,###");
 
-            TextView title = binding.ticketMovieTitle;
-            TextView statusBadge = binding.ticketStatusBadge;
-            TextView showtimeText = binding.ticketTime;
-            TextView seatsText = binding.ticketSeats;
-            TextView orderCode = binding.ticketOrderCode;
-            TextView welcomeMsg = binding.ticketFooterMsg;
+                // 3. Render each ticket card
+                for (int i = bookedTickets.size() - 1; i >= 0; i--) {
+                    final Ticket ticket = bookedTickets.get(i);
+                    
+                    // Create custom Card for each ticket
+                    MaterialCardView card = new MaterialCardView(this);
+                    LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    cardLp.setMargins(0, 0, 0, 20);
+                    card.setLayoutParams(cardLp);
+                    card.setCardBackgroundColor(Color.parseColor("#131520"));
+                    card.setCardElevation(0);
+                    card.setRadius(28.0f);
+                    card.setStrokeWidth(0);
+                    
+                    LinearLayout cardInner = new LinearLayout(this);
+                    cardInner.setOrientation(LinearLayout.VERTICAL);
+                    cardInner.setPadding(24, 24, 24, 24);
 
-            title.setText(latest.movieTitle);
-            statusBadge.setText(latest.isPaid ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN");
-            showtimeText.setText("Lịch chiếu: " + latest.showtime + " • Hôm nay");
-            seatsText.setText("Vị trí ghế: " + latest.seats);
-            orderCode.setText("Mã đơn vé: " + latest.orderCode);
-            welcomeMsg.setText("QUÉT MÃ TẠI CỬA VÀO PHÒNG CHIẾU");
+                    LinearLayout rowLayout = new LinearLayout(this);
+                    rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+                    rowLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                    // Left Poster Column
+                    MaterialCardView posterCard = new MaterialCardView(this);
+                    LinearLayout.LayoutParams cardLlp = new LinearLayout.LayoutParams((int)(60 * getResources().getDisplayMetrics().density), (int)(75 * getResources().getDisplayMetrics().density));
+                    cardLlp.setMargins(0, 0, 20, 0);
+                    posterCard.setLayoutParams(cardLlp);
+                    posterCard.setRadius((float)(8 * getResources().getDisplayMetrics().density));
+                    posterCard.setStrokeWidth(0);
+                    posterCard.setCardElevation(0);
+
+                    FrameLayout posterBg = new FrameLayout(this);
+                    posterBg.setBackgroundColor(Color.parseColor("#1B1D2C"));
+
+                    ImageView posterIv = new ImageView(this);
+                    posterIv.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                    posterIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+                    String cachedUrl = movieDbHelper.getResolvedUrlByTitle(ticket.movieTitle);
+                    if (cachedUrl != null && !cachedUrl.isEmpty()) {
+                        com.bumptech.glide.Glide.with(this)
+                            .load(cachedUrl)
+                            .placeholder(R.drawable.ic_ticket)
+                            .error(R.drawable.ic_ticket)
+                            .into(posterIv);
+                    } else {
+                        String origUrl = movieDbHelper.getOriginalUrlByTitle(ticket.movieTitle);
+                        if (origUrl != null && (origUrl.endsWith(".jpg") || origUrl.endsWith(".png") || origUrl.contains("vcdn.cloud") || origUrl.contains("/cache/"))) {
+                            com.bumptech.glide.Glide.with(this)
+                                .load(origUrl)
+                                .placeholder(R.drawable.ic_ticket)
+                                .error(R.drawable.ic_ticket)
+                                .into(posterIv);
+                        } else {
+                            posterIv.setImageResource(R.drawable.ic_ticket);
+                            posterIv.setColorFilter(Color.WHITE);
+                            posterIv.setPadding(16, 16, 16, 16);
+                        }
+                    }
+
+                    posterBg.addView(posterIv);
+                    posterCard.addView(posterBg);
+                    rowLayout.addView(posterCard);
+
+                    // Right text container column
+                    LinearLayout textContainer = new LinearLayout(this);
+                    textContainer.setOrientation(LinearLayout.VERTICAL);
+                    textContainer.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+                    // Title and Status Row inside right column
+                    LinearLayout titleRow = new LinearLayout(this);
+                    titleRow.setOrientation(LinearLayout.HORIZONTAL);
+                    titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                    TextView titleTv = new TextView(this);
+                    titleTv.setText(ticket.movieTitle);
+                    titleTv.setTextColor(Color.WHITE);
+                    titleTv.setTextSize(15);
+                    titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+                    LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                    titleTv.setLayoutParams(tLp);
+                    titleRow.addView(titleTv);
+
+                    TextView badgeTv = new TextView(this);
+                    badgeTv.setText(ticket.isPaid ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN");
+                    badgeTv.setTextSize(10);
+                    badgeTv.setTypeface(null, android.graphics.Typeface.BOLD);
+                    badgeTv.setPadding(10, 4, 10, 4);
+                    if (ticket.isPaid) {
+                        badgeTv.setTextColor(Color.parseColor("#10B981")); // Teal Green
+                        badgeTv.setBackgroundColor(Color.parseColor("#1A10B981"));
+                    } else {
+                        badgeTv.setTextColor(Color.parseColor("#F59E0B")); // Amber Gold
+                        badgeTv.setBackgroundColor(Color.parseColor("#1AF59E0B"));
+                    }
+                    titleRow.addView(badgeTv);
+                    textContainer.addView(titleRow);
+
+                    // Showtime Text
+                    TextView timeTv = new TextView(this);
+                    timeTv.setText("Lịch chiếu: " + ticket.showtime);
+                    timeTv.setTextColor(Color.parseColor("#CBD5E0"));
+                    timeTv.setTextSize(13);
+                    timeTv.setPadding(0, 10, 0, 4);
+                    textContainer.addView(timeTv);
+
+                    // Seats Text
+                    TextView seatsTv = new TextView(this);
+                    seatsTv.setText("Vị trí ghế: " + ticket.seats);
+                    seatsTv.setTextColor(Color.parseColor("#CBD5E0"));
+                    seatsTv.setTextSize(13);
+                    seatsTv.setPadding(0, 0, 0, 4);
+                    textContainer.addView(seatsTv);
+
+                    // Subtotal Price Text
+                    TextView priceTv = new TextView(this);
+                    priceTv.setText("Tổng tiền: " + df.format(ticket.total) + "đ");
+                    priceTv.setTextColor(Color.parseColor("#E11D48"));
+                    priceTv.setTextSize(13);
+                    priceTv.setTypeface(null, android.graphics.Typeface.BOLD);
+                    priceTv.setPadding(0, 0, 0, 4);
+                    textContainer.addView(priceTv);
+
+                    rowLayout.addView(textContainer);
+                    cardInner.addView(rowLayout);
+
+                    // Footer Hint line
+                    TextView footerHint = new TextView(this);
+                    footerHint.setText(ticket.isPaid ? "ẤN ĐỂ XEM CHI TIẾT & MÃ VÉ QR" : "ẤN ĐỂ THANH TOÁN NGAY");
+                    footerHint.setTextColor(Color.parseColor("#718096"));
+                    footerHint.setTextSize(11);
+                    footerHint.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                    footerHint.setPadding(0, 12, 0, 0);
+
+                    // Add tiny thin separator
+                    View divider = new View(this);
+                    LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2);
+                    divLp.setMargins(0, 16, 0, 0);
+                    divider.setLayoutParams(divLp);
+                    divider.setBackgroundColor(Color.parseColor("#2E303A"));
+                    cardInner.addView(divider);
+                    cardInner.addView(footerHint);
+                    
+                    card.addView(cardInner);
+                    
+                    // Set click action trigger
+                    card.setOnClickListener(v -> showTicketDetailsDialog(ticket));
+                    
+                    listContainer.addView(card);
+                }
+            }
+        }
+    }
+
+    private void openPaymentScreen(final Ticket ticket) {
+        if (layoutPaymentScreen == null) return;
+        
+        switchToScreen(layoutPaymentScreen);
+        
+        DecimalFormat df = new DecimalFormat("#,###");
+        
+        binding.tvPaymentMovieTitle.setText(ticket.movieTitle);
+        binding.tvPaymentShowtime.setText("Suất chiếu: " + ticket.showtime);
+        binding.tvPaymentSeats.setText("Ghế ngồi: " + ticket.seats);
+        if (ticket.subtotalFood > 0) {
+            binding.tvPaymentPopcorn.setText("Đồ uống & bắp: Combo bỏng nước lớn (85.000đ)");
+        } else {
+            binding.tvPaymentPopcorn.setText("Đồ uống & bắp: Không chọn");
+        }
+        
+        binding.tvPaymentBookingDate.setText("Ngày đặt vé: " + (ticket.bookingDate != null ? ticket.bookingDate : "--/--/---- --:--"));
+        binding.tvPaymentTotalPrice.setText(df.format(ticket.total) + "đ");
+        binding.tvPaymentBankMemo.setText("CP" + (ticket.orderCode != null ? ticket.orderCode.replace("CP-", "") : ""));
+        
+        // Compute 1 day overall payment deadline (booking date + 1 day)
+        try {
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
+            java.util.Date bDate = (ticket.bookingDate != null) ? sdf.parse(ticket.bookingDate) : new java.util.Date();
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTime(bDate);
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            String deadlineStr = sdf.format(cal.getTime());
+            binding.tvPaymentOverallDeadline.setText("Hạn thanh toán vé (1 ngày): " + deadlineStr);
+        } catch (Exception e) {
+            binding.tvPaymentOverallDeadline.setText("Hạn thanh toán vé (1 ngày): 24 giờ kể từ khi đặt");
+        }
+        
+        // Start 30-minute countdown timer specifically for QR payment session
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+        
+        binding.btnPaymentConfirmCta.setEnabled(true);
+        binding.btnPaymentConfirmCta.setAlpha(1.0f);
+        
+        paymentCountDownTimer = new android.os.CountDownTimer(30 * 60 * 1000, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                long minutes = (millisUntilFinished / 1000) / 60;
+                long seconds = (millisUntilFinished / 1000) % 60;
+                String tickStr = String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds);
+                binding.tvPaymentQrCountdown.setText(tickStr);
+            }
+
+            @Override
+            public void onFinish() {
+                binding.tvPaymentQrCountdown.setText("00:00 (MÃ QR HẾT HẠN)");
+                binding.btnPaymentConfirmCta.setEnabled(false);
+                binding.btnPaymentConfirmCta.setAlpha(0.5f);
+                Toast.makeText(MainActivity.this, "Mã chuyển khoản QR đã hết hạn thụ hưởng! Vui lòng quay lại đặt lại.", Toast.LENGTH_LONG).show();
+            }
+        };
+        paymentCountDownTimer.start();
+        
+        // Set up click listener for confirm cta
+        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) {
+                paymentCountDownTimer.cancel();
+            }
+            
+            // Mark as paid
+            ticket.isPaid = true;
+            
+            // Show custom Success Dialog, plus notification chime alert ringtone
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
+                .setTitle("THANH TOÁN THÀNH CÔNG 🎉")
+                .setMessage("Cảm ơn quý khách! Đơn hàng " + ticket.orderCode + " đã được thanh toán trực tuyến qua mã QR thành công.\n\n"
+                    + "■ Phim: " + ticket.movieTitle + "\n"
+                    + "■ Suất chiếu: " + ticket.showtime + "\n"
+                    + "■ Số ghế: " + ticket.seats + "\n"
+                    + "■ Trạng thái: ĐÃ XÁC NHẬN VÉ\n\n"
+                    + "Mã vé QR vào phòng chiếu đã được kích hoạt thành công trong phần lịch sử vé của bạn.")
+                .setPositiveButton("Xem vé của tôi", (dialog, which) -> {
+                    switchToScreen(layoutAppContent);
+                    switchToTab(viewTabTickets);
+                })
+                .setCancelable(false)
+                .show();
+                
+            // Trigger a system alert ringtone sound notification simulation as requested: "vã phát thống báo đã thanh toán khi bấm vào"
+            try {
+                android.media.Ringtone r = android.media.RingtoneManager.getRingtone(getApplicationContext(),
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+                if (r != null) {
+                    r.play();
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+            
+            Toast.makeText(MainActivity.this, "THÔNG BÁO: Đơn hàng " + ticket.orderCode + " đã thanh toán xuất sắc!", Toast.LENGTH_LONG).show();
+            refreshTicketsPresentation();
+        });
+        
+        // Set up back button
+        binding.btnPaymentBack.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) {
+                paymentCountDownTimer.cancel();
+            }
+            switchToScreen(layoutAppContent);
+            switchToTab(viewTabTickets);
+        });
+    }
+
+    private void showTicketDetailsDialog(final Ticket ticket) {
+        DecimalFormat df = new DecimalFormat("#,###");
+        
+        if (!ticket.isPaid) {
+            openPaymentScreen(ticket);
+        } else {
+            LinearLayout qrLayout = new LinearLayout(this);
+            qrLayout.setOrientation(LinearLayout.VERTICAL);
+            qrLayout.setGravity(android.view.Gravity.CENTER);
+            qrLayout.setPadding(32, 32, 32, 32);
+            
+            TextView topInfo = new TextView(this);
+            topInfo.setText("CINEBOOKING PREMIUM TICKET");
+            topInfo.setTextColor(Color.parseColor("#E11D48"));
+            topInfo.setTextSize(14);
+            topInfo.setTypeface(null, android.graphics.Typeface.BOLD);
+            topInfo.setGravity(android.view.Gravity.CENTER);
+            topInfo.setPadding(0, 0, 0, 16);
+            qrLayout.addView(topInfo);
+            
+            MaterialCardView qrCodeCard = new MaterialCardView(this);
+            LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams((int) (160 * getResources().getDisplayMetrics().density), (int) (160 * getResources().getDisplayMetrics().density));
+            qrCodeCard.setLayoutParams(qrLp);
+            qrCodeCard.setCardBackgroundColor(Color.WHITE);
+            qrCodeCard.setRadius(12.0f);
+            qrCodeCard.setStrokeWidth(0);
+            
+            LinearLayout qInner = new LinearLayout(this);
+            qInner.setOrientation(LinearLayout.VERTICAL);
+            qInner.setGravity(android.view.Gravity.CENTER);
+            
+            TextView qTxt = new TextView(this);
+            qTxt.setText("┌─────────┐\n│  █▀▀█   │\n│  █▅▅█   │\n│  ▀▅▅▀   │\n└─────────┘\n" + ticket.orderCode);
+            qTxt.setTextColor(Color.BLACK);
+            qTxt.setTextSize(16);
+            qTxt.setGravity(android.view.Gravity.CENTER);
+            qInner.addView(qTxt);
+            
+            qrCodeCard.addView(qInner);
+            qrLayout.addView(qrCodeCard);
+            
+            TextView detailsTv = new TextView(this);
+            detailsTv.setText("\n■ Phim: " + ticket.movieTitle + "\n■ Suất chiếu: " + ticket.showtime + "\n■ Vị trí ghế: " + ticket.seats + "\n■ Tổng tiền: " + df.format(ticket.total) + "đ\n■ Mã đơn: " + ticket.orderCode + "\n\nQUÉT MÃ TẠI CỬA VÀO PHÒNG CHIẾU RẠP");
+            detailsTv.setTextColor(Color.WHITE);
+            detailsTv.setTextSize(13);
+            detailsTv.setGravity(android.view.Gravity.CENTER);
+            qrLayout.addView(detailsTv);
+            
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("CHI TIẾT VÉ ĐÃ THANH TOÁN")
+                .setView(qrLayout)
+                .setPositiveButton("Đóng", null)
+                .show();
+        }
+    }
+
+    private void showComingSoonDialog(String title, String releaseDate, String synopsis) {
+        if (layoutItemDetail == null) return;
+        
+        String ticketSaleDate = "";
+        try {
+            // Formulate expected date: 5 days before releaseDate (dd/MM/yyyy)
+            String[] parts = releaseDate.split("/");
+            if (parts.length == 3) {
+                int day = Integer.parseInt(parts[0]);
+                int month = Integer.parseInt(parts[1]);
+                int year = Integer.parseInt(parts[2]);
+                day -= 5;
+                if (day <= 0) {
+                    day += 28;
+                    month -= 1;
+                    if (month <= 0) {
+                        month = 12;
+                        year -= 1;
+                    }
+                }
+                ticketSaleDate = String.format("%02d/%02d/%04d", day, month, year);
+            } else {
+                ticketSaleDate = "Khoảng 5 ngày trước ngày chiếu";
+            }
+        } catch (Exception e) {
+            ticketSaleDate = "Khoảng 5 ngày trước ngày chiếu";
+        }
+
+        binding.tvDetailHeaderTitle.setText("CHI TIẾT PHIM SẮP CHIẾU");
+        binding.tvDetailCategoryTag.setText("SẮP CHIẾU");
+        binding.tvDetailCategoryTag.setBackgroundColor(Color.parseColor("#E11D48"));
+        binding.tvDetailTitle.setText(title);
+
+        binding.tvDetailLabelRow1.setText("LỊCH CHIẾU DỰ KIẾN TRÊN TOÀN QUỐC:");
+        binding.tvDetailValueRow1.setText(releaseDate);
+        binding.tvDetailLabelRow2.setText("THỜI GIAN MỞ BÁN VÉ CHÍNH THỨC:");
+        binding.tvDetailValueRow2.setText(ticketSaleDate + " (Dự kiến mở bán suất chiếu cực sớm cho hội viên)");
+
+        binding.tvDetailSynopsis.setText(synopsis);
+        
+        binding.btnDetailAction.setText("ĐÃ HIỂU, ĐĂNG KÝ NHẬN TIN");
+        binding.btnDetailAction.setOnClickListener(v -> {
+            if (currentUser == null) {
+                Toast.makeText(this, "Yêu cầu đăng nhập: Vui lòng đăng nhập tài khoản trước khi đăng ký nhận tin!", Toast.LENGTH_SHORT).show();
+                switchToScreen(layoutLogin);
+                return;
+            }
+            Toast.makeText(this, "Đăng ký nhận tin thành công! Chúng tôi sẽ gửi thông báo cho bạn sớm nhất.", Toast.LENGTH_SHORT).show();
+        });
+
+        setDetailBannerPoster(title, "#E11D48");
+
+        switchToScreen(layoutItemDetail);
+    }
+
+    private void showEventDetailDialog(String title, String details, final String movieToBook) {
+        if (layoutItemDetail == null) return;
+
+        binding.tvDetailHeaderTitle.setText("CHI TIẾT SỰ KIỆN");
+        binding.tvDetailCategoryTag.setText("SỰ KIỆN HOT");
+        binding.tvDetailCategoryTag.setBackgroundColor(Color.parseColor("#8B5CF6"));
+        binding.tvDetailTitle.setText(title);
+
+        binding.tvDetailLabelRow1.setText("HÌNH THỨC SỰ KIỆN:");
+        binding.tvDetailValueRow1.setText("CineBooking Special Live / Exclusive Run");
+        binding.tvDetailLabelRow2.setText("QUÀ TẶNG KÈM THEO:");
+        binding.tvDetailValueRow2.setText("Đặc quyền nhận combo vé & quà lưu niệm độc quyền!");
+
+        binding.tvDetailSynopsis.setText(details);
+
+        binding.btnDetailAction.setText("XEM LỊCH CHIẾU & ĐẶT VÉ NGAY");
+        binding.btnDetailAction.setOnClickListener(v -> {
+            showShowtimeSelectionDialog(movieToBook);
+        });
+
+        setDetailBannerPoster(title, "#4C1D95");
+
+        switchToScreen(layoutItemDetail);
+    }
+
+    private final android.os.Handler bannerHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable bannerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            showNextBannerSlide();
+            bannerHandler.postDelayed(this, 10000); // 10 seconds auto slider
+        }
+    };
+
+    private void startBannerAutoSlide() {
+        stopBannerAutoSlide();
+        bannerHandler.postDelayed(bannerRunnable, 10000);
+    }
+
+    private void stopBannerAutoSlide() {
+        bannerHandler.removeCallbacks(bannerRunnable);
+    }
+
+    private void setupBannerSlider() {
+        initBannerSlides();
+        displayBannerSlide(0);
+
+        if (binding.btnBannerPrev != null) {
+            binding.btnBannerPrev.setOnClickListener(v -> {
+                showPrevBannerSlide();
+                startBannerAutoSlide();
+            });
+        }
+
+        if (binding.btnBannerNext != null) {
+            binding.btnBannerNext.setOnClickListener(v -> {
+                showNextBannerSlide();
+                startBannerAutoSlide();
+            });
+        }
+
+        if (binding.cardBigBanner != null) {
+            binding.cardBigBanner.setOnClickListener(v -> {
+                if (!bannerSlides.isEmpty() && currentBannerIndex >= 0 && currentBannerIndex < bannerSlides.size()) {
+                    BannerSlide slide = bannerSlides.get(currentBannerIndex);
+                    showShowtimeSelectionDialog(slide.movieTitleToBook);
+                }
+            });
+
+            binding.cardBigBanner.setOnTouchListener(new OnSwipeTouchListener(this) {
+                @Override
+                public void onSwipeLeft() {
+                    showNextBannerSlide();
+                    startBannerAutoSlide();
+                }
+
+                @Override
+                public void onSwipeRight() {
+                    showPrevBannerSlide();
+                    startBannerAutoSlide();
+                }
+            });
+        }
+
+        View d0 = findViewById(R.id.banner_dot0);
+        View d1 = findViewById(R.id.banner_dot1);
+        View d2 = findViewById(R.id.banner_dot2);
+        View d3 = findViewById(R.id.banner_dot3);
+        if (d0 != null) d0.setOnClickListener(v -> { displayBannerSlide(0); startBannerAutoSlide(); });
+        if (d1 != null) d1.setOnClickListener(v -> { displayBannerSlide(1); startBannerAutoSlide(); });
+        if (d2 != null) d2.setOnClickListener(v -> { displayBannerSlide(2); startBannerAutoSlide(); });
+        if (d3 != null) d3.setOnClickListener(v -> { displayBannerSlide(3); startBannerAutoSlide(); });
+
+        startBannerAutoSlide();
+    }
+
+    private void initBannerSlides() {
+        bannerSlides.clear();
+        bannerSlides.add(new BannerSlide(
+            "NGHI LỄ LUYỆN MA XÓ ÁM ẢNH NHẤT MÀN ẢNH VIỆT",
+            "MA XÓ",
+            "ĐANG CHIẾU TOÀN HỆ THỐNG • 18+",
+            Color.parseColor("#7F1D1D"),
+            "Ma Xó"
+        ));
+        bannerSlides.add(new BannerSlide(
+            "CƠN ÁC MỘNG VŨ TRỤ KHỦNG KHIẾP TẠI RỪNG THIÊNG",
+            "PHÍ PHÔNG",
+            "ĐANG CHIẾU TOÀN HỆ THỐNG • 18+",
+            Color.parseColor("#064E3B"),
+            "Phí Phông: Quỷ Mẫu Rừng Thiêng"
+        ));
+        bannerSlides.add(new BannerSlide(
+            "CÂU CHUYỆN KỲ DIỆU SAY ĐẮM LÒNG NGƯỜI PHIÊN BẢN MỚI",
+            "YOUR NAME",
+            "ĐANG CHIẾU TOÀN HỆ THỐNG • P",
+            Color.parseColor("#1E3A8A"),
+            "Your Name"
+        ));
+        bannerSlides.add(new BannerSlide(
+            "MÀN TÁI NGỘ NGOẠN MỤC CỦA CHÚ MÈO KỲ DIỆU",
+            "CHÀNG MÈO MANG MŨ",
+            "SẮP KHỞI CHIẾU • 15.07.2026",
+            Color.parseColor("#7C2D12"),
+            "CHÀNG MÈO MANG MŨ"
+        ));
+    }
+
+    private void displayBannerSlide(int index) {
+        if (bannerSlides.isEmpty() || index < 0 || index >= bannerSlides.size()) return;
+        currentBannerIndex = index;
+        BannerSlide slide = bannerSlides.get(index);
+
+        // Retrieve the specific poster URL of the slide's movie name
+        String posterUrl = getPosterUrlFlexible(slide.movieTitleToBook);
+        
+        // Base the names on the URL of the changing image
+        String matchedTitle = parseMovieTitleFromUrl(posterUrl);
+        if (matchedTitle == null) {
+            matchedTitle = getMovieTitleByPosterUrl(posterUrl);
+        }
+        if (matchedTitle == null) {
+            matchedTitle = slide.movieTitleToBook;
+        }
+
+        // Determine specific subtitles & date info for the matched movie
+        String matchedGenre = slide.subTitle;
+        String matchedDateInfo = slide.dateInfo;
+        
+        if (nowShowingMoviesList != null) {
+            for (NowShowingMovie m : nowShowingMoviesList) {
+                if (m.title.equalsIgnoreCase(matchedTitle)) {
+                    matchedGenre = "ĐANG CHIẾU • " + m.genre;
+                    matchedDateInfo = "ĐANG KHỞI CHIẾU TOÀN QUỐC";
+                    break;
+                }
+            }
+        }
+        if (comingSoonMoviesList != null) {
+            for (ComingSoonMovie m : comingSoonMoviesList) {
+                if (m.title.equalsIgnoreCase(matchedTitle)) {
+                    matchedGenre = "SẮP CHIẾU • " + m.genre;
+                    matchedDateInfo = "SẮP KHỞI CHIẾU: " + m.releaseDate;
+                    break;
+                }
+            }
+        }
+
+        if (binding.tvBannerTitle != null) {
+            binding.tvBannerTitle.setText(matchedTitle.toUpperCase());
+        }
+        if (binding.tvBannerSubTitle != null) {
+            binding.tvBannerSubTitle.setText(matchedGenre.toUpperCase());
+        }
+        if (binding.tvBannerDateInfoLabel != null) {
+            binding.tvBannerDateInfoLabel.setText(matchedDateInfo.toUpperCase());
+        }
+
+        if (binding.imgBannerSubBg != null) {
+            binding.imgBannerSubBg.setBackgroundColor(slide.colorBg);
+            if (posterUrl != null && !posterUrl.isEmpty()) {
+                com.bumptech.glide.Glide.with(this)
+                    .load(posterUrl)
+                    .centerCrop()
+                    .into(binding.imgBannerSubBg);
+            } else {
+                binding.imgBannerSubBg.setImageResource(R.drawable.ic_ncc_logo);
+            }
+        }
+
+        updateBannerIndicator(index);
+    }
+
+    private String getMovieTitleByPosterUrl(String url) {
+        if (url == null || url.isEmpty() || movieDbHelper == null) return null;
+        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getReadableDatabase();
+        if (db != null) {
+            android.database.Cursor cursor = db.rawQuery(
+                "SELECT " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + 
+                " FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES + 
+                " WHERE " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + " = ? OR " +
+                com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_ORIGINAL_URL + " = ?",
+                new String[]{url, url}
+            );
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    String title = cursor.getString(0);
+                    cursor.close();
+                    return title;
+                }
+                cursor.close();
+            }
+        }
+        return null;
+    }
+
+    private String parseMovieTitleFromUrl(String url) {
+        if (url == null || url.isEmpty()) return null;
+        String lowerUrl = url.toLowerCase();
+        if (lowerUrl.contains("ma-xo") || lowerUrl.contains("ma_xo")) {
+            return "Ma Xó";
+        }
+        if (lowerUrl.contains("phi-phong") || lowerUrl.contains("phi_phong")) {
+            return "Phí Phông: Quỷ Mẫu Rừng Thiêng";
+        }
+        if (lowerUrl.contains("quy-nhap-trang") || lowerUrl.contains("quy_nhap_trang")) {
+            return "Quỷ nhập tràng 2";
+        }
+        if (lowerUrl.contains("doraemon")) {
+            return "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển";
+        }
+        if (lowerUrl.contains("ai-thuong-ai-men") || lowerUrl.contains("ai_thuong_ai_men")) {
+            return "Ai thương ai mến";
+        }
+        if (lowerUrl.contains("trum-so") || lowerUrl.contains("trum_so")) {
+            return "Trùm sò";
+        }
+        if (lowerUrl.contains("69856f050d648746621289")) {
+            return "Thỏ ơi";
+        }
+        if (lowerUrl.contains("mvn_badonesheet")) {
+            return "MICHAEL";
+        }
+        if (lowerUrl.contains("your_name")) {
+            return "Your Name";
+        }
+        if (lowerUrl.contains("the_amazing_digital_circus")) {
+            return "THE AMAZING DIGITAL CIRCUS: HỒI KẾT";
+        }
+        if (lowerUrl.contains("gohan")) {
+            return "TẠM BIỆT GOHAN";
+        }
+        if (lowerUrl.contains("cau_chuyen_do_choi_5")) {
+            return "CÂU CHUYỆN ĐỒ CHƠI 5";
+        }
+        if (lowerUrl.contains("mn3_henryposter")) {
+            return "MINIONS & QUÁI VẬT";
+        }
+        if (lowerUrl.contains("the_cat_in_the_hat") || lowerUrl.contains("cat_in_the_hat")) {
+            return "CHÀNG MÈO MANG MŨ";
+        }
+        if (lowerUrl.contains("lau-chu-hoa") || lowerUrl.contains("lau_chu_hoa")) {
+            return "Lầu chú hỏa";
+        }
+        if (lowerUrl.contains("69f8387ca1de9923455425")) {
+            return "Nghỉ hè sợ nghỉ hưu";
+        }
+        if (lowerUrl.contains("spider-man") || lowerUrl.contains("spider_man")) {
+            return "NGƯỜI NHỆN: KHỞI ĐẦU MỚI";
+        }
+        if (lowerUrl.contains("470x700-fil")) {
+            return "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG";
+        }
+        if (lowerUrl.contains("bsb_digital") || lowerUrl.contains("bo_sua_bay")) {
+            return "BÒ SỮA BAY";
+        }
+        if (lowerUrl.contains("supergirl")) {
+            return "SUPERGIRL";
+        }
+        if (lowerUrl.contains("ponyo")) {
+            return "CÔ BÉ PONYO";
+        }
+        if (lowerUrl.contains("moana")) {
+            return "HÀNH TRÌNH CỦA MOANA";
+        }
+        return null;
+    }
+
+    private void showNextBannerSlide() {
+        if (bannerSlides.isEmpty()) return;
+        int nextIndex = (currentBannerIndex + 1) % bannerSlides.size();
+        displayBannerSlide(nextIndex);
+    }
+
+    private void showPrevBannerSlide() {
+        if (bannerSlides.isEmpty()) return;
+        int prevIndex = (currentBannerIndex - 1 + bannerSlides.size()) % bannerSlides.size();
+        displayBannerSlide(prevIndex);
+    }
+
+    private void updateBannerIndicator(int index) {
+        View d0 = findViewById(R.id.banner_dot0);
+        View d1 = findViewById(R.id.banner_dot1);
+        View d2 = findViewById(R.id.banner_dot2);
+        View d3 = findViewById(R.id.banner_dot3);
+
+        java.util.List<View> dotsList = new java.util.ArrayList<>();
+        if (d0 != null) dotsList.add(d0);
+        if (d1 != null) dotsList.add(d1);
+        if (d2 != null) dotsList.add(d2);
+        if (d3 != null) dotsList.add(d3);
+
+        if (dotsList.isEmpty()) return;
+
+        for (int i = 0; i < dotsList.size(); i++) {
+            View dot = dotsList.get(i);
+            if (i == index) {
+                dot.setBackgroundColor(Color.parseColor("#F59E0B"));
+                android.view.ViewGroup.LayoutParams lp = dot.getLayoutParams();
+                if (lp != null) {
+                    lp.width = (int) (10 * getResources().getDisplayMetrics().density);
+                    lp.height = (int) (10 * getResources().getDisplayMetrics().density);
+                    dot.setLayoutParams(lp);
+                }
+            } else {
+                dot.setBackgroundColor(Color.parseColor("#4A5568"));
+                android.view.ViewGroup.LayoutParams lp = dot.getLayoutParams();
+                if (lp != null) {
+                    lp.width = (int) (6 * getResources().getDisplayMetrics().density);
+                    lp.height = (int) (6 * getResources().getDisplayMetrics().density);
+                    dot.setLayoutParams(lp);
+                }
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        startBannerAutoSlide();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopBannerAutoSlide();
+    }
+
+    // Custom touch/swipe detector for big banner
+    private static class OnSwipeTouchListener implements View.OnTouchListener {
+        private final android.view.GestureDetector gestureDetector;
+
+        public OnSwipeTouchListener(android.content.Context ctx) {
+            gestureDetector = new android.view.GestureDetector(ctx, new GestureListener());
+        }
+
+        @Override
+        public boolean onTouch(View v, android.view.MotionEvent event) {
+            return gestureDetector.onTouchEvent(event);
+        }
+
+        private final class GestureListener extends android.view.GestureDetector.SimpleOnGestureListener {
+            private static final int SWIPE_THRESHOLD = 50;
+            private static final int SWIPE_VELOCITY_THRESHOLD = 50;
+
+            @Override
+            public boolean onDown(android.view.MotionEvent e) {
+                return true;
+            }
+
+            @Override
+            public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float velocityX, float velocityY) {
+                boolean result = false;
+                try {
+                    float diffY = e2.getY() - e1.getY();
+                    float diffX = e2.getX() - e1.getX();
+                    if (Math.abs(diffX) > Math.abs(diffY)) {
+                        if (Math.abs(diffX) > SWIPE_THRESHOLD && Math.abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
+                            if (diffX > 0) {
+                                onSwipeRight();
+                            } else {
+                                onSwipeLeft();
+                            }
+                            result = true;
+                        }
+                    }
+                } catch (Exception exception) {
+                    exception.printStackTrace();
+                }
+                return result;
+            }
+        }
+
+        public void onSwipeRight() {}
+        public void onSwipeLeft() {}
+    }
+
+    private String getPosterUrlFlexible(String title) {
+        if (movieDbHelper == null) return null;
+        String url = movieDbHelper.getResolvedUrlByTitle(title);
+        if (url != null && !url.isEmpty()) return url;
+        
+        // Try original URL next
+        String origUrl = movieDbHelper.getOriginalUrlByTitle(title);
+        if (origUrl != null && !origUrl.isEmpty() && (origUrl.endsWith(".jpg") || origUrl.endsWith(".png") || origUrl.contains("vcdn.cloud") || origUrl.contains("/cache/"))) {
+            return origUrl;
+        }
+
+        // Substring / Case-insensitive fallback
+        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getReadableDatabase();
+        if (db != null) {
+            android.database.Cursor cursor = db.rawQuery("SELECT " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + ", " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_ORIGINAL_URL + " FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES + " WHERE LOWER(" + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + ") LIKE ?", new String[]{"%" + title.toLowerCase().trim() + "%"});
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    String subResolved = cursor.getString(0);
+                    String subOrig = cursor.getString(1);
+                    if (subResolved != null && !subResolved.isEmpty()) {
+                        cursor.close();
+                        return subResolved;
+                    }
+                    if (subOrig != null && !subOrig.isEmpty() && (subOrig.endsWith(".jpg") || subOrig.endsWith(".png") || subOrig.contains("vcdn.cloud") || subOrig.contains("/cache/"))) {
+                        cursor.close();
+                        return subOrig;
+                    }
+                }
+                cursor.close();
+            }
+        }
+        return null;
+    }
+
+    private void loadStaticMoviePosters() {
+        if (binding == null) return;
+        
+        // NOW SHOWING
+        String m3Url = getPosterUrlFlexible("MA XÓ");
+        if (m3Url != null && !m3Url.isEmpty() && binding.imgBookM3 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(m3Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookM3);
+        }
+        
+        String m1Url = getPosterUrlFlexible("Phí Phông: Quỷ Mẫu Rừng Thiêng");
+        if (m1Url != null && !m1Url.isEmpty() && binding.imgBookM1 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(m1Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookM1);
+        }
+        
+        // COMING SOON
+        String sc1Url = getPosterUrlFlexible("CÂU CHUYỆN ĐỒ CHƠI 5");
+        if (sc1Url != null && !sc1Url.isEmpty() && binding.imgBookSc1 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(sc1Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookSc1);
+        }
+        
+        String sc2Url = getPosterUrlFlexible("MINIONS & QUÁI VẬT");
+        if (sc2Url != null && !sc2Url.isEmpty() && binding.imgBookSc2 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(sc2Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookSc2);
+        }
+        populateHotMoviesSection();
+    }
+
+    private void chooseRandomHotMovies() {
+        if (nowShowingMoviesList.isEmpty()) {
+            initDataLists();
+        }
+        selectedHotMovieTitles.clear();
+        List<NowShowingMovie> temp = new ArrayList<>(nowShowingMoviesList);
+        java.util.Collections.shuffle(temp);
+        int limit = Math.min(5, temp.size());
+        for (int i = 0; i < limit; i++) {
+            selectedHotMovieTitles.add(temp.get(i).title);
+        }
+    }
+
+    private void populateHotMoviesSection() {
+        if (binding == null || binding.llHotSectionContainer == null) return;
+        binding.llHotSectionContainer.removeAllViews();
+
+        if (selectedHotMovieTitles.isEmpty()) {
+            chooseRandomHotMovies();
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+
+        for (String movieTitle : selectedHotMovieTitles) {
+            // Find movie in nowShowingMoviesList
+            NowShowingMovie movie = null;
+            for (NowShowingMovie m : nowShowingMoviesList) {
+                if (m.title.equalsIgnoreCase(movieTitle)) {
+                    movie = m;
+                    break;
+                }
+            }
+            if (movie == null) continue;
+
+            // Create MaterialCardView
+            com.google.android.material.card.MaterialCardView card = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) (140 * density)
+            );
+            cardLp.setMargins(0, 0, 0, (int) (12 * density));
+            card.setLayoutParams(cardLp);
+            card.setRadius(14 * density);
+            card.setStrokeWidth(0);
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            // FrameLayout container
+            FrameLayout frame = new FrameLayout(this);
+            frame.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+
+            // ImageView for poster background
+            ImageView imgPoster = new ImageView(this);
+            imgPoster.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+            imgPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+            // Load poster
+            String posterUrl = getPosterUrlFlexible(movie.title);
+            if (posterUrl != null && !posterUrl.isEmpty()) {
+                com.bumptech.glide.Glide.with(this)
+                    .load(posterUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.ic_ncc_logo)
+                    .error(R.drawable.ic_ncc_logo)
+                    .into(imgPoster);
+            } else {
+                imgPoster.setImageResource(R.drawable.ic_ncc_logo);
+            }
+            frame.addView(imgPoster);
+
+            // Dark semi-transparent overlay View
+            View overlay = new View(this);
+            overlay.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+            overlay.setBackgroundColor(Color.parseColor("#B3000000")); // 70% dark overlay
+            frame.addView(overlay);
+
+            // LinearLayout for info texts
+            LinearLayout textContainer = new LinearLayout(this);
+            textContainer.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+            textContainer.setOrientation(LinearLayout.VERTICAL);
+            textContainer.setGravity(android.view.Gravity.CENTER);
+            textContainer.setPadding((int)(16 * density), (int)(12 * density), (int)(16 * density), (int)(12 * density));
+
+            // Dynamic Genre/Tag text
+            TextView tvGenre = new TextView(this);
+            tvGenre.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+            String genreText = (movie.genre != null) ? movie.genre.toUpperCase() : "PHIM HOT";
+            tvGenre.setText(genreText);
+            tvGenre.setTextColor(Color.parseColor("#EF4444")); // Crimson accent
+            tvGenre.setTextSize(13);
+            tvGenre.setTypeface(null, android.graphics.Typeface.BOLD);
+            textContainer.addView(tvGenre);
+
+            // Movie Title text
+            TextView tvTitle = new TextView(this);
+            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            titleLp.setMargins(0, (int)(4 * density), 0, 0);
+            tvTitle.setLayoutParams(titleLp);
+            String titleText = (movie.title != null) ? movie.title.toUpperCase() : "CHƯA CÓ TIÊU ĐỀ";
+            tvTitle.setText(titleText);
+            tvTitle.setTextColor(Color.WHITE);
+            tvTitle.setTextSize(17);
+            tvTitle.setGravity(android.view.Gravity.CENTER);
+            tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            textContainer.addView(tvTitle);
+
+            // Subtitle text
+            TextView tvSub = new TextView(this);
+            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            subLp.setMargins(0, (int)(6 * density), 0, 0);
+            tvSub.setLayoutParams(subLp);
+            tvSub.setText("ĐẶT VÉ SUẤT CHIẾU NGAY");
+            tvSub.setTextColor(Color.parseColor("#94A3B8")); // slate gray
+            tvSub.setTextSize(11);
+            textContainer.addView(tvSub);
+
+            frame.addView(textContainer);
+            card.addView(frame);
+
+            // Click listener
+            final String finalMovieTitle = movie.title;
+            card.setOnClickListener(v -> showShowtimeSelectionDialog(finalMovieTitle));
+
+            binding.llHotSectionContainer.addView(card);
+        }
+    }
+
+    private void showViewAllDialog(String titleStr, String type) {
+        if (nowShowingMoviesList.isEmpty()) {
+            initDataLists();
+        }
+
+        final android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setCancelable(true);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#0F111E"));
+        root.setPadding(32, 64, 32, 32);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, 32);
+
+        // A beautiful Back Button with a left-pointing arrow
+        TextView backBtn = new TextView(this);
+        backBtn.setText("←");
+        backBtn.setTextColor(Color.WHITE);
+        backBtn.setTextSize(24);
+        backBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        backBtn.setPadding(0, 16, 24, 16);
+        backBtn.setFocusable(true);
+        backBtn.setClickable(true);
+        backBtn.setOnClickListener(v -> dialog.dismiss());
+        header.addView(backBtn);
+
+        TextView title = new TextView(this);
+        title.setText(titleStr.toUpperCase());
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        title.setLayoutParams(titleLp);
+        header.addView(title);
+
+        // Thể loại (Genre) selection button
+        final Button genreBtn = new Button(this);
+        genreBtn.setText("Thể loại ▼");
+        genreBtn.setTransformationMethod(null);
+        genreBtn.setTextColor(Color.WHITE);
+        genreBtn.setBackgroundColor(Color.parseColor("#1B1D2C"));
+        genreBtn.setTextSize(12);
+        LinearLayout.LayoutParams genreLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (int) (38 * getResources().getDisplayMetrics().density));
+        genreBtn.setLayoutParams(genreLp);
+        genreBtn.setVisibility((type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) ? View.VISIBLE : View.GONE);
+        header.addView(genreBtn);
+
+        root.addView(header);
+
+        final List<Object> sourceList = new ArrayList<>();
+        if (type.equals("NOW_SHOWING")) {
+            sourceList.addAll(nowShowingMoviesList);
+        } else if (type.equals("COMING_SOON")) {
+            sourceList.addAll(comingSoonMoviesList);
+        } else {
+            sourceList.addAll(promotionsList);
+        }
+
+        final List<Object> currentDisplayList = new ArrayList<>(sourceList);
+        final String[] selectedGenre = {"Tất cả"};
+
+        final int ITEMS_PER_PAGE = 5;
+        final int[] totalItems = { currentDisplayList.size() };
+        final int[] totalPages = { (int) Math.ceil((double) totalItems[0] / ITEMS_PER_PAGE) };
+        final int[] currentPage = { 0 };
+
+        final android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
+        scrollView.setLayoutParams(scrollLp);
+        scrollView.setVerticalScrollBarEnabled(false);
+
+        final LinearLayout listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        scrollView.addView(listContainer);
+        root.addView(scrollView);
+
+        // Pagination layout controls
+        LinearLayout paginationLayout = new LinearLayout(this);
+        paginationLayout.setOrientation(LinearLayout.HORIZONTAL);
+        paginationLayout.setGravity(android.view.Gravity.CENTER);
+        paginationLayout.setPadding(0, 16, 0, 8);
+
+        final Button prevBtn = new Button(this);
+        prevBtn.setText("Trang trước");
+        prevBtn.setTransformationMethod(null);
+        prevBtn.setTextColor(Color.WHITE);
+        prevBtn.setBackgroundColor(Color.parseColor("#1B1D2C"));
+        prevBtn.setTextSize(12);
+
+        final TextView pageIndicatorText = new TextView(this);
+        pageIndicatorText.setTextColor(Color.WHITE);
+        pageIndicatorText.setTextSize(14);
+        pageIndicatorText.setTypeface(null, android.graphics.Typeface.BOLD);
+        pageIndicatorText.setPadding(32, 0, 32, 0);
+
+        final Button nextBtn = new Button(this);
+        nextBtn.setText("Trang tiếp");
+        nextBtn.setTransformationMethod(null);
+        nextBtn.setTextColor(Color.WHITE);
+        nextBtn.setBackgroundColor(Color.parseColor("#1B1D2C"));
+        nextBtn.setTextSize(12);
+
+        paginationLayout.addView(prevBtn);
+        paginationLayout.addView(pageIndicatorText);
+        paginationLayout.addView(nextBtn);
+        root.addView(paginationLayout);
+
+        final Runnable renderPage = new Runnable() {
+            @Override
+            public void run() {
+                listContainer.removeAllViews();
+                int start = currentPage[0] * ITEMS_PER_PAGE;
+                int end = Math.min(start + ITEMS_PER_PAGE, totalItems[0]);
+
+                pageIndicatorText.setText("Trang " + (currentPage[0] + 1) + " / " + Math.max(totalPages[0], 1));
+                prevBtn.setEnabled(currentPage[0] > 0);
+                nextBtn.setEnabled(currentPage[0] < totalPages[0] - 1);
+                prevBtn.setAlpha(currentPage[0] > 0 ? 1.0f : 0.4f);
+                nextBtn.setAlpha(currentPage[0] < totalPages[0] - 1 ? 1.0f : 0.4f);
+
+                for (int i = start; i < end; i++) {
+                    Object rawItem = currentDisplayList.get(i);
+                    if (rawItem instanceof NowShowingMovie) {
+                        final NowShowingMovie item = (NowShowingMovie) rawItem;
+                        
+                        MaterialCardView card = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        cardLp.setMargins(0, 0, 0, 20);
+                        card.setLayoutParams(cardLp);
+                        card.setCardBackgroundColor(Color.parseColor("#131520"));
+                        card.setCardElevation(0);
+                        card.setRadius(24.0f);
+                        card.setStrokeWidth(0);
+
+                        LinearLayout cardInner = new LinearLayout(MainActivity.this);
+                        cardInner.setOrientation(LinearLayout.HORIZONTAL);
+                        cardInner.setPadding(16, 16, 16, 16);
+                        cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                        // Image card on left
+                        MaterialCardView imgCard = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), (int)(100 * getResources().getDisplayMetrics().density));
+                        imgCard.setLayoutParams(imgLp);
+                        imgCard.setRadius((float)(12 * getResources().getDisplayMetrics().density));
+                        imgCard.setStrokeWidth(0);
+                        imgCard.setCardElevation(0);
+
+                        FrameLayout imgBg = new FrameLayout(MainActivity.this);
+                        imgBg.setBackgroundColor(Color.parseColor("#1A1D2D"));
+
+                        ImageView posterImageView = new ImageView(MainActivity.this);
+                        FrameLayout.LayoutParams posterLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+                        posterImageView.setLayoutParams(posterLp);
+                        posterImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        
+                        String posterUrl = getPosterUrlFlexible(item.title);
+                        if (posterUrl != null && !posterUrl.isEmpty()) {
+                            com.bumptech.glide.Glide.with(MainActivity.this)
+                                .load(posterUrl)
+                                .placeholder(R.drawable.ic_ticket)
+                                .error(R.drawable.ic_ticket)
+                                .into(posterImageView);
+                        } else {
+                            posterImageView.setImageResource(R.drawable.ic_ticket);
+                            posterImageView.setColorFilter(Color.WHITE);
+                            posterImageView.setPadding(32, 32, 32, 32);
+                        }
+
+                        imgBg.addView(posterImageView);
+                        imgCard.addView(imgBg);
+                        cardInner.addView(imgCard);
+
+                        // Text content layout on right
+                        LinearLayout infoLayout = new LinearLayout(MainActivity.this);
+                        infoLayout.setOrientation(LinearLayout.VERTICAL);
+                        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                        infoLp.setMargins((int)(16 * getResources().getDisplayMetrics().density), 0, 0, 0);
+                        infoLayout.setLayoutParams(infoLp);
+
+                        TextView mTitle = new TextView(MainActivity.this);
+                        mTitle.setText(item.title);
+                        mTitle.setTextColor(Color.WHITE);
+                        mTitle.setTextSize(16);
+                        mTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(mTitle);
+
+                        TextView mGenre = new TextView(MainActivity.this);
+                        mGenre.setText("Thể loại: " + item.genre);
+                        mGenre.setTextColor(Color.parseColor("#A0AEC0"));
+                        mGenre.setTextSize(12);
+                        mGenre.setPadding(0, 4, 0, 10);
+                        infoLayout.addView(mGenre);
+
+                        TextView mActionHint = new TextView(MainActivity.this);
+                        mActionHint.setText("■ BẤM ĐỂ CHỌN NGÀY & ĐẶT VÉ ");
+                        mActionHint.setTextColor(Color.parseColor("#E11D48"));
+                        mActionHint.setTextSize(11);
+                        mActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(mActionHint);
+
+                        cardInner.addView(infoLayout);
+                        card.addView(cardInner);
+
+                        card.setOnClickListener(v -> {
+                            dialog.dismiss();
+                            showShowtimeSelectionDialog(item.title);
+                        });
+
+                        listContainer.addView(card);
+                    } else if (rawItem instanceof ComingSoonMovie) {
+                        final ComingSoonMovie item = (ComingSoonMovie) rawItem;
+
+                        MaterialCardView card = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        cardLp.setMargins(0, 0, 0, 20);
+                        card.setLayoutParams(cardLp);
+                        card.setCardBackgroundColor(Color.parseColor("#131520"));
+                        card.setCardElevation(0);
+                        card.setRadius(24.0f);
+                        card.setStrokeWidth(0);
+
+                        LinearLayout cardInner = new LinearLayout(MainActivity.this);
+                        cardInner.setOrientation(LinearLayout.HORIZONTAL);
+                        cardInner.setPadding(16, 16, 16, 16);
+                        cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                        // Image card on left
+                        MaterialCardView imgCard = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), (int)(100 * getResources().getDisplayMetrics().density));
+                        imgCard.setLayoutParams(imgLp);
+                        imgCard.setRadius((float)(12 * getResources().getDisplayMetrics().density));
+                        imgCard.setStrokeWidth(0);
+                        imgCard.setCardElevation(0);
+
+                        FrameLayout imgBg = new FrameLayout(MainActivity.this);
+                        imgBg.setBackgroundColor(Color.parseColor("#1A1D2D"));
+
+                        ImageView posterImageView = new ImageView(MainActivity.this);
+                        FrameLayout.LayoutParams posterLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+                        posterImageView.setLayoutParams(posterLp);
+                        posterImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+                        String posterUrl = getPosterUrlFlexible(item.title);
+                        if (posterUrl != null && !posterUrl.isEmpty()) {
+                            com.bumptech.glide.Glide.with(MainActivity.this)
+                                .load(posterUrl)
+                                .placeholder(R.drawable.ic_ticket)
+                                .error(R.drawable.ic_ticket)
+                                .into(posterImageView);
+                        } else {
+                            posterImageView.setImageResource(R.drawable.ic_ticket);
+                            posterImageView.setColorFilter(Color.WHITE);
+                            posterImageView.setPadding(32, 32, 32, 32);
+                        }
+
+                        imgBg.addView(posterImageView);
+                        imgCard.addView(imgBg);
+                        cardInner.addView(imgCard);
+
+                        // Text content layout on right
+                        LinearLayout infoLayout = new LinearLayout(MainActivity.this);
+                        infoLayout.setOrientation(LinearLayout.VERTICAL);
+                        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                        infoLp.setMargins((int)(16 * getResources().getDisplayMetrics().density), 0, 0, 0);
+                        infoLayout.setLayoutParams(infoLp);
+
+                        TextView mTitle = new TextView(MainActivity.this);
+                        mTitle.setText(item.title);
+                        mTitle.setTextColor(Color.WHITE);
+                        mTitle.setTextSize(16);
+                        mTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(mTitle);
+
+                        TextView mDateText = new TextView(MainActivity.this);
+                        mDateText.setText("Ra mắt: " + item.releaseDate);
+                        mDateText.setTextColor(Color.parseColor("#F59E0B"));
+                        mDateText.setTextSize(12);
+                        mDateText.setTypeface(null, android.graphics.Typeface.BOLD);
+                        mDateText.setPadding(0, 4, 0, 2);
+                        infoLayout.addView(mDateText);
+
+                        TextView mGenre = new TextView(MainActivity.this);
+                        mGenre.setText("Thể loại: " + item.genre);
+                        mGenre.setTextColor(Color.parseColor("#A0AEC0"));
+                        mGenre.setTextSize(11);
+                        mGenre.setPadding(0, 0, 0, 8);
+                        infoLayout.addView(mGenre);
+
+                        TextView mActionHint = new TextView(MainActivity.this);
+                        mActionHint.setText("■ BẤM ĐỂ XEM CHI TIẾT THÔNG TIN ");
+                        mActionHint.setTextColor(Color.parseColor("#91A3B8"));
+                        mActionHint.setTextSize(11);
+                        mActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(mActionHint);
+
+                        cardInner.addView(infoLayout);
+                        card.addView(cardInner);
+
+                        card.setOnClickListener(v -> {
+                            dialog.dismiss();
+                            showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+                        });
+
+                        listContainer.addView(card);
+                    } else if (rawItem instanceof Promotion) {
+                        final Promotion item = (Promotion) rawItem;
+
+                        MaterialCardView card = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        cardLp.setMargins(0, 0, 0, 20);
+                        card.setLayoutParams(cardLp);
+                        card.setCardBackgroundColor(Color.parseColor("#131520"));
+                        card.setCardElevation(0);
+                        card.setRadius(24.0f);
+                        card.setStrokeWidth(0);
+
+                        LinearLayout cardInner = new LinearLayout(MainActivity.this);
+                        cardInner.setOrientation(LinearLayout.HORIZONTAL);
+                        cardInner.setPadding(16, 16, 16, 16);
+                        cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                        // Image card on left
+                        MaterialCardView imgCard = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), (int)(100 * getResources().getDisplayMetrics().density));
+                        imgCard.setLayoutParams(imgLp);
+                        imgCard.setRadius((float)(12 * getResources().getDisplayMetrics().density));
+                        imgCard.setStrokeWidth(0);
+                        imgCard.setCardElevation(0);
+
+                        FrameLayout imgBg = new FrameLayout(MainActivity.this);
+                        imgBg.setBackgroundColor(Color.parseColor("#7C2D12")); // Orange-red warm bg for gifts
+
+                        ImageView imgIcon = new ImageView(MainActivity.this);
+                        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams((int)(34 * getResources().getDisplayMetrics().density), (int)(34 * getResources().getDisplayMetrics().density));
+                        iconLp.gravity = android.view.Gravity.CENTER;
+                        imgIcon.setLayoutParams(iconLp);
+                        imgIcon.setImageResource(R.drawable.ic_gift);
+                        imgIcon.setColorFilter(Color.WHITE);
+
+                        imgBg.addView(imgIcon);
+                        imgCard.addView(imgBg);
+                        cardInner.addView(imgCard);
+
+                        // Text content layout on right
+                        LinearLayout infoLayout = new LinearLayout(MainActivity.this);
+                        infoLayout.setOrientation(LinearLayout.VERTICAL);
+                        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                        infoLp.setMargins((int)(16 * getResources().getDisplayMetrics().density), 0, 0, 0);
+                        infoLayout.setLayoutParams(infoLp);
+
+                        TextView pTitle = new TextView(MainActivity.this);
+                        pTitle.setText(item.title);
+                        pTitle.setTextColor(Color.WHITE);
+                        pTitle.setTextSize(15);
+                        pTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(pTitle);
+
+                        TextView pSummary = new TextView(MainActivity.this);
+                        pSummary.setText(item.summary);
+                        pSummary.setTextColor(Color.parseColor("#CBD5E0"));
+                        pSummary.setTextSize(12);
+                        pSummary.setPadding(0, 4, 0, 8);
+                        infoLayout.addView(pSummary);
+
+                        TextView pActionHint = new TextView(MainActivity.this);
+                        pActionHint.setText("■ BẤM ĐỂ XEM CHI TIẾT KHUYẾN MÃI");
+                        pActionHint.setTextColor(Color.parseColor("#10B981"));
+                        pActionHint.setTextSize(11);
+                        pActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
+                        infoLayout.addView(pActionHint);
+
+                        cardInner.addView(infoLayout);
+                        card.addView(cardInner);
+
+                        card.setOnClickListener(v -> {
+                            dialog.dismiss();
+                            showPromoDialog(item.title, item.details);
+                        });
+
+                        listContainer.addView(card);
+                    }
+                }
+            }
+        };
+
+        final Runnable updateFilter = new Runnable() {
+            @Override
+            public void run() {
+                currentDisplayList.clear();
+                for (Object item : sourceList) {
+                    if (selectedGenre[0].equals("Tất cả")) {
+                        currentDisplayList.add(item);
+                    } else {
+                        String genreStr = "";
+                        if (item instanceof NowShowingMovie) genreStr = ((NowShowingMovie) item).genre;
+                        else if (item instanceof ComingSoonMovie) genreStr = ((ComingSoonMovie) item).genre;
+                        if (genreStr.toLowerCase().contains(selectedGenre[0].toLowerCase())) {
+                            currentDisplayList.add(item);
+                        }
+                    }
+                }
+                totalItems[0] = currentDisplayList.size();
+                totalPages[0] = (int) Math.ceil((double) totalItems[0] / ITEMS_PER_PAGE);
+                currentPage[0] = 0;
+                renderPage.run();
+            }
+        };
+
+        genreBtn.setOnClickListener(v -> {
+            android.widget.PopupMenu popup = new android.widget.PopupMenu(MainActivity.this, genreBtn);
+            popup.getMenu().add("Tất cả");
+
+            java.util.Set<String> uniqueGenres = new java.util.TreeSet<>();
+            for (Object item : sourceList) {
+                String g = null;
+                if (item instanceof NowShowingMovie) g = ((NowShowingMovie) item).genre;
+                if (item instanceof ComingSoonMovie) g = ((ComingSoonMovie) item).genre;
+                if (g != null) {
+                    for (String part : g.split(",")) {
+                        uniqueGenres.add(part.trim());
+                    }
+                }
+            }
+            for (String g : uniqueGenres) {
+                popup.getMenu().add(g);
+            }
+            popup.setOnMenuItemClickListener(menuItem -> {
+                selectedGenre[0] = menuItem.getTitle().toString();
+                genreBtn.setText(selectedGenre[0] + " ▼");
+                updateFilter.run();
+                return true;
+            });
+            popup.show();
+        });
+
+        prevBtn.setOnClickListener(v -> {
+            if (currentPage[0] > 0) {
+                currentPage[0]--;
+                renderPage.run();
+                scrollView.post(() -> scrollView.fullScroll(android.view.View.FOCUS_UP));
+            }
+        });
+
+        nextBtn.setOnClickListener(v -> {
+            if (currentPage[0] < totalPages[0] - 1) {
+                currentPage[0]++;
+                renderPage.run();
+                scrollView.post(() -> scrollView.fullScroll(android.view.View.FOCUS_UP));
+            }
+        });
+
+        // Run initial render
+        renderPage.run();
+
+        dialog.setContentView(root);
+        dialog.show();
+    }
+
+    private void initDataLists() {
+        if (movieDbHelper == null) {
+            movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
+        }
+
+        // Always clear all movies to guarantee that deleted movies are completely removed
+        movieDbHelper.clearAllMovies();
+        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getWritableDatabase();
+        android.database.Cursor cursor;
+        boolean isEmpty = true;
+
+        if (isEmpty) {
+            android.util.Log.d("MainActivity", "Initializing Movies Database with requested items...");
+            
+            // NOW SHOWING (11 movies)
+            movieDbHelper.insertOrUpdateMovie(
+                "Ma Xó", 
+                "Kinh dị, Thần thoại", 
+                "T18", 
+                "Bộ phim kinh dị tâm linh rùng rợn xoay quanh truyền thuyết về một thế lực tà ác ẩn nấp nơi những góc tối linh thiêng sâu thẳm.",
+                "https://moveek.com/phim/ma-xo/",
+                null,
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Phí Phông: Quỷ Mẫu Rừng Thiêng",
+                "Kinh dị, Giật gân",
+                "T18",
+                "Câu chuyện đáng sợ đầy ám ảnh về Quỷ Mẫu ở vùng rừng thiêng nước độc, gieo rắc nổi ám ảnh cho những ai xâm phạm.",
+                "https://moveek.com/phim/phi-phong-quy-mau-rung-thieng/",
+                null,
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Quỷ nhập tràng 2",
+                "Kinh dị, Hài hước",
+                "T18",
+                "Hồi ký kinh dị kết hợp hài hước tiếp nối phần trước, mang lại những trích đoạn dở khóc dở cười xen lẫn giật gân rợn tóc gáy.",
+                "https://moveek.com/phim/quy-nhap-trang-2/",
+                null,
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển",
+                "Hoạt hình, Phiêu lưu, Gia đình",
+                "P",
+                "Bản làm mới của tác phẩm kinh điển. Nhóm bạn Nobita du hành xuống đáy biển khơi sâu thẳm để khám phá một vương quốc bí ẩn tuyệt diệu.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Ai thương ai mến",
+                "Đồng tính, Tâm lý, Tình cảm",
+                "T16",
+                "Bộ phim tâm lý tình cảm sâu lắng về những mảnh đời và góc khuất khao khát yêu thương trong bối cảnh thanh xuân rực rỡ.",
+                "https://moveek.com/phim/ai-thuong-ai-men/",
+                null,
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Trùm sò",
+                "Hài hước, Gia đình",
+                "P",
+                "Câu chuyện dở khóc dở cười về một phi vụ hoành tráng của trùm sò lừng danh, hứa hẹn mang đến những tiếng cười sảng khoái.",
+                "https://moveek.com/phim/trum-so/",
+                null,
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Thỏ ơi",
+                "Hoạt hình, Hài hước",
+                "P",
+                "Một cuộc hành trình đầy màu sắc của chú thỏ lém lỉnh cùng những người bạn vượt qua nhiều thử thách hài hước trong rừng xanh.",
+                "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
+                "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "MICHAEL",
+                "Tiểu sử, Âm nhạc",
+                "T13",
+                "Tác phẩm điện ảnh tiểu sử về huyền thoại âm nhạc thế giới Michael Jackson, tái hiện cuộc đời thăng trầm của ông vua nhạc Pop.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Your Name",
+                "Hoạt hình, Lãng mạn, Viễn tưởng",
+                "P",
+                "Câu chuyện kỳ diệu kể về hai cô cậu học sinh hoán đổi cơ thể cho nhau, bắt đầu hành trình định mệnh tìm kiếm nhau qua không gian.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "THE AMAZING DIGITAL CIRCUS: HỒI KẾT",
+                "Hoạt hình, Viễn tưởng",
+                "P",
+                "Đại nhạc hội kỹ thuật số kỳ ảo đưa người xem vào một gánh xiếc số ảo diệu, nơi mà lối thoát duy nhất là đối mặt sự thật.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
+                "NOW_SHOWING"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "TẠM BIỆT GOHAN",
+                "Hoạt hình, Hành động, Viễn tưởng",
+                "P",
+                "Trận chiến hào hùng cuối cùng kỷ niệm một phần cốt truyện thiêng liêng rực rỡ của thế giới ngọc rồng bảo vệ Trái Đất.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
+                "NOW_SHOWING"
+            );
+
+            // COMING SOON (11 movies)
+            movieDbHelper.insertOrUpdateMovie(
+                "CÂU CHUYỆN ĐỒ CHƠI 5",
+                "Hoạt hình, Phiêu lưu",
+                "20/06/2026",
+                "Woody và Buzz Lightyear tái hợp hành trình đối mặt thế lực thiết bị số thông minh đang thu hút sự chú ý của cô bé chủ nhân.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "MINIONS & QUÁI VẬT",
+                "Hoạt hình, Hài hước",
+                "03/07/2026",
+                "Chuyến đi quậy phá thế kỷ mới của binh đoàn Minions vàng chóe hợp lực cùng một sinh vật kỳ dị vượt ngục hoàn lương bảo vệ Gru.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_470x700.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_470x700.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "CHÀNG MÈO MANG MŨ",
+                "Hoạt hình, Hài hước, Phiêu lưu",
+                "15/07/2026",
+                "Bức họa 3D sống động về chú mèo mang nón sọc đỏ trắng kỳ diệu mang đến phép thuật khuấy đảo cả gia đình ngày mưa bão.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat-teaser_poster-061126-700x1000.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat-teaser_poster-061126-700x1000.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Lầu chú hỏa",
+                "Kinh dị, Bí ẩn",
+                "30/07/2026",
+                "Một tác phẩm kinh dị liêu trai dựa trên truyền thuyết đô thị Sài Gòn lừng lẫy, khám phá về những tiếng khóc lúc nửa đêm tại dinh thự cổ.",
+                "https://moveek.com/phim/lau-chu-hoa/",
+                null,
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "Nghỉ hè sợ nghỉ hưu",
+                "Hài hước, Gia đình",
+                "15/08/2026",
+                "Kỳ nghỉ hè siêu bất ổn của người bố trung niên cùng đại gia đình lắm chiêu trò, tìm kiếm khoảng thời gian ý nghĩa bên nhau.",
+                "https://cdn.moveek.com/storage/media/cache/tall/69f8387ca1de9923455425.jpg",
+                "https://cdn.moveek.com/storage/media/cache/tall/69f8387ca1de9923455425.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "NGƯỜI NHỆN: KHỞI ĐẦU MỚI",
+                "Hành động, Siêu anh hùng, Viễn tưởng",
+                "28/08/2026",
+                "Kỳ nguyên mới của thế giới đa vũ trụ nhện chính thức bắt đầu, với sự xuất hiện của thủ lĩnh nhện trẻ tuổi đầy nhiệt huyết.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/s/p/spider-man_brand_new_day_poster.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/s/p/spider-man_brand_new_day_poster.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
+                "Hài hước, Tình cảm",
+                "12/09/2026",
+                "Phi vụ trình làng đầy éo le của nàng dâu cá tính trước gia đình chồng tài phiệt khó tính, tạo nên những tràng cười sảng khoái.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/4/7/470x700-fil.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/4/7/470x700-fil.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "BÒ SỮA BAY",
+                "Hoạt hình, Hài hước",
+                "05/10/2026",
+                "Đội bò sữa siêu phàm vô tình có được khả năng bay lượn trên trời dệt nên phi vụ giải cứu nông trại nghịch ngợm hết mức.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/e/teaser_poster_bsb_digital_2.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/e/teaser_poster_bsb_digital_2.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "SUPERGIRL",
+                "Siêu anh hùng, Hành động, Viễn tưởng",
+                "18/11/2026",
+                "Nữ anh hùng Kara Zor-El gánh vác sứ mệnh phòng vệ Trái Đất giải cứu khỏi một hiểm họa diệt vong xuất phát từ thiên hà xa xôi.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/a/main_poster_supergirl_t13_5.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/a/main_poster_supergirl_t13_5.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "CÔ BÉ PONYO",
+                "Hoạt hình, Kỳ ảo, Gia đình",
+                "15/12/2026",
+                "Bản nâng cấp chất lượng cao 4K của kiệt tác Ghibli Ponyo, nàng công chúa cá vàng khao khát hóa thân thành con người.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_kctr_-_c_b_ponyo.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_kctr_-_c_b_ponyo.jpg",
+                "COMING_SOON"
+            );
+            movieDbHelper.insertOrUpdateMovie(
+                "HÀNH TRÌNH CỦA MOANA",
+                "Hoạt hình, Nhạc kịch, Phiêu lưu",
+                "25/12/2026",
+                "Moana dũng cảm trở lại cùng á thần Maui bước vào hành trình phiêu lưu vượt sóng lừng kỳ vĩ trên biển bảo vệ quê hương.",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_hanh_trinh_cua_moana_.jpg",
+                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_hanh_trinh_cua_moana_.jpg",
+                "COMING_SOON"
+            );
+        }
+
+
+
+        // Trigger dynamic URL scraping
+        cursor = db.rawQuery("SELECT " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + ", " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_ORIGINAL_URL + " FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES + " WHERE " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + " IS NULL OR " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + " = ''", null);
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String title = cursor.getString(0);
+                String origUrl = cursor.getString(1);
+                resolveMoviePoster(title, origUrl);
+            }
+            cursor.close();
+        }
+
+        // Populate lists from local DB helper
+        nowShowingMoviesList.clear();
+        nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
+
+        comingSoonMoviesList.clear();
+        comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
+
+        // Hardcode a few extra backup items if lists failed
+        if (nowShowingMoviesList.isEmpty()) {
+            nowShowingMoviesList.add(new NowShowingMovie("Phí Phông: Quỷ Mẫu Rừng Thiêng", "Kinh dị, Giật gân", "m1"));
+            nowShowingMoviesList.add(new NowShowingMovie("Ma Xó", "Kinh dị, Thần thoại", "m3"));
+        }
+
+        // Hardcode backup coming soon
+        if (comingSoonMoviesList.isEmpty()) {
+            comingSoonMoviesList.add(new ComingSoonMovie("Câu Chuyện Đồ Chơi 5", "20/06/2026", "Hoạt hình, Phiêu lưu", ""));
+        }
+
+        // Promos list
+        promotionsList.add(new Promotion("Mã giảm 30k khi thanh toán MoMo/ZaloPay", "Ưu đãi trực tuyến cho vé xem phim", "Nhận ngay voucher trị giá 30.000đ khi thực hiện giao dịch thanh toán vé xem phim trực tuyến qua ví MoMo hoặc ZaloPay.\n■ Mã coupon: MOMO30K\n■ Hạn dùng: 30/06/2026\n■ Điều kiện: Áp dụng cho phòng chiếu 2D toàn hệ thống CineBooking."));
+        promotionsList.add(new Promotion("Bảng giá bắp nước ưu đãi", "Tiết kiệm 20% khi đặt trước combo", "Tiết kiệm tới 20% khi đặt trước combo bắp nước đi kèm cùng vé xem phim:\n■ Combo Đơn (1 Bắp + 1 Nước): 65.000đ\n■ Combo Đôi (1 Bắp + 2 Nước): 85.000đ\n■ Combo Gia Đình (2 Bắp + 3 Nước): 115.000đ\nNhận bỏng bắp ấm giòn tại quầy dịch vụ!"));
+        promotionsList.add(new Promotion("Thứ Hai Vui Vẻ - Đồng giá 50k", "Ưu đãi đặc biệt đầu tuần", "Khởi động tuần mới tràn đầy năng lượng cùng suất chiếu đồng giá cực shock:\n■ Vé 2D đồng giá: 50.000đ/vé.\n■ Ngày áp dụng: Cả ngày Thứ Hai hàng tuần.\n■ Lưu ý: Không áp dụng kèm các chương trình khuyến mãi khác."));
+        promotionsList.add(new Promotion("HSSV Đồng Giá 45k", "Tiết kiệm tối đa cho giới trẻ", "Đặc quyền dành riêng cho học sinh, sinh viên khi đến rạp trải nghiệm:\n■ Vé 2D Standard: 45.000đ/vé.\n■ Điều kiện: Xuất trình thẻ HSSV chính chủ còn hạn dưới 22 tuổi.\n■ Áp dụng: Toàn quốc, từ Thứ Hai đến Thứ Sáu."));
+        promotionsList.add(new Promotion("Birthday Member - Nhận quà miễn phí", "Món quà sinh nhật ý nghĩa", "Cùng CineBooking đón mừng tuổi mới rực rỡ với quà tặng ngọt ngào:\n■ Quà tặng: Miễn phí 1 Combo Đơn (1 bắp + 1 nước ngọt).\n■ Cách nhận: Xuất trình CCCD trùng ngày sinh vào tuần sinh nhật.\n■ Đối tượng: Thành viên có thẻ Vip hoặc Standard tích điểm."));
+        promotionsList.add(new Promotion("Ưu đãi thẻ tín dụng VISA/Mastercard", "Hoàn tiền ngay 10%", "Trải nghiệm thanh toán không tiền mặt tiện lợi, nhận hoàn tiền vô đối:\n■ Ưu đãi: Hoàn tiền 10% (tối đa 50.000đ) tổng hóa đơn.\n■ Quà tặng kèm: Tặng voucher bắp ngọt miễn phí cho lần đặt tiếp theo.\n■ Áp dụng: Khi liên kết và thanh toán bằng thẻ VISA/Mastercard."));
+        promotionsList.add(new Promotion("Ngày hội Độc Thân 11/11", "Mua 1 tặng 1 nước ngọt", "Độc thân không cô đơn, đã có CineBooking đồng hành cùng bạn:\n■ Ưu đãi: Mua 1 vé xem phim bất kỳ tặng ngay 1 ly Pepsi mát lạnh.\n■ Thời gian: Suất chiếu muộn sau 21h00 ngày 11/11.\n■ Phạm vi: Áp dụng trực tiếp tại quầy thanh toán."));
+        promotionsList.add(new Promotion("Mở rạp sáng sớm - Đồng giá 45k", "Suất chiếu sớm tiết kiệm", "Dành cho những mọt phim thích tận hưởng không gian rạp yên tĩnh buổi sớm:\n■ Đồng giá vé: 45.000đ/vé.\n■ Thời gian áp dụng: Các suất chiếu trước 10h00 sáng hàng ngày.\n■ Áp dụng cho: Mọi độ tuổi phòng chiếu tiêu chuẩn 2D."));
+        promotionsList.add(new Promotion("Đại tiệc cuối tháng - Thứ Tư đồng giá", "Săn vé cực rẻ", "Đại tiệc điện ảnh tưng bừng ngày cuối tháng không thể bỏ qua:\n■ Đồng giá vé: 50.000đ cho tất cả suất chiếu.\n■ Thời gian: Ngày Thứ Tư cuối cùng của mỗi tháng lịch dương.\n■ Áp dụng cho: Toàn bộ danh sách phim đang khởi chiếu tại rạp."));
+        promotionsList.add(new Promotion("Combo Gia Đình Family - Giảm 20%", "Trải nghiệm cuối tuần trọn vẹn", "Gắn kết tình cảm gia đình cùng những bộ phim hoạt hình, bom tấn xuất sắc:\n■ Chi tiết combo: Gồm 4 vé xem phim kèm 2 Combo lớn (bắp + nước).\n■ Giảm giá: Chiết khấu trực tiếp 20% trên tổng giá trị hóa đơn gốc.\n■ Thời gian: Áp dụng vào Thứ Bảy và Chủ Nhật."));
+        promotionsList.add(new Promotion("Ưu đãi cuối tuần IMAX - Giảm 50k", "Săn vé IMAX cực cháy", "Đặc quyền tận hưởng trải nghiệm điện ảnh chuẩn đỉnh cao toàn cầu:\n■ Vé IMAX: Giảm trực tiếp 50.000đ/vé.\n■ Ngày áp dụng: Áp dụng cho các suất chiếu IMAX vào Thứ Bảy, Chủ Nhật hàng tuần.\n■ Cách nhận: Nhập mã IMAX50K tại ví voucher của bạn."));
+    }
+
+    private void resolveMoviePoster(final String title, final String originalUrl) {
+        if (originalUrl == null || originalUrl.isEmpty()) return;
+        
+        // If it starts with cdn or is a direct image, pre-save it immediately as resolved
+        if (originalUrl.endsWith(".jpg") || originalUrl.endsWith(".jpeg") || originalUrl.endsWith(".png") || originalUrl.contains("vcdn.cloud") || originalUrl.contains("/cache/")) {
+            movieDbHelper.updateResolvedUrl(title, originalUrl);
+            return;
+        }
+
+        // Run background thread for okhttp scraping
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    okhttp3.OkHttpClient client = new okhttp3.OkHttpClient();
+                    okhttp3.Request request = new okhttp3.Request.Builder()
+                            .url(originalUrl)
+                            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
+                            .build();
+                    try (okhttp3.Response response = client.newCall(request).execute()) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            String html = response.body().string();
+                            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                                "<meta\\s+[^>]*property=[\"']og:image[\"']\\s+[^>]*content=[\"']([^\"']+)[\"']|<meta\\s+[^>]*content=[\"']([^\"']+)[\"']\\s+[^>]*property=[\"']og:image[\"']"
+                            );
+                            java.util.regex.Matcher matcher = pattern.matcher(html);
+                            String resolvedUrl = null;
+                            if (matcher.find()) {
+                                resolvedUrl = matcher.group(1);
+                                if (resolvedUrl == null) {
+                                    resolvedUrl = matcher.group(2);
+                                }
+                            }
+                            
+                            if (resolvedUrl != null && !resolvedUrl.isEmpty()) {
+                                final String finalResolvedUrl = resolvedUrl;
+                                movieDbHelper.updateResolvedUrl(title, finalResolvedUrl);
+                                android.util.Log.d("MainActivity", "Successfully resolved poster for " + title + ": " + finalResolvedUrl);
+                                
+                                // Refresh poster locally if required
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        // Refresh memory arrays
+                                        nowShowingMoviesList.clear();
+                                        nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
+                                        comingSoonMoviesList.clear();
+                                        comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
+                                        loadStaticMoviePosters();
+                                    }
+                                });
+                            } else {
+                                android.util.Log.e("MainActivity", "Could not resolve og:image for movie " + title);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("MainActivity", "Error parsing movie poster for " + title, e);
+                }
+            }
+        }).start();
+    }
+
+    private void setDetailBannerPoster(String title, String defaultHexColor) {
+        if (binding.layoutDetailVisualBg == null) return;
+        binding.layoutDetailVisualBg.removeAllViews();
+        
+        ImageView posterIv = new ImageView(this);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        posterIv.setLayoutParams(lp);
+        posterIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        
+        // Add a dark overlay view on top
+        View overlay = new View(this);
+        overlay.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        overlay.setBackgroundColor(Color.parseColor("#44000000")); // 25% black overlay
+        
+        // Category tag
+        TextView categoryTag = new TextView(this);
+        int margin = (int)(16 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams tagLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        tagLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
+        tagLp.leftMargin = margin;
+        tagLp.bottomMargin = margin;
+        categoryTag.setLayoutParams(tagLp);
+        categoryTag.setId(R.id.tv_detail_category_tag);
+        categoryTag.setPadding((int)(12 * getResources().getDisplayMetrics().density), (int)(5 * getResources().getDisplayMetrics().density), (int)(12 * getResources().getDisplayMetrics().density), (int)(5 * getResources().getDisplayMetrics().density));
+        categoryTag.setTextColor(Color.WHITE);
+        categoryTag.setTextSize(11);
+        categoryTag.setLetterSpacing(0.03f);
+        categoryTag.setTypeface(null, android.graphics.Typeface.BOLD);
+        categoryTag.setBackgroundColor(Color.parseColor(defaultHexColor));
+        
+        binding.layoutDetailVisualBg.addView(posterIv);
+        binding.layoutDetailVisualBg.addView(overlay);
+        binding.layoutDetailVisualBg.addView(categoryTag);
+        
+        String url = getPosterUrlFlexible(title);
+        if (url != null && !url.isEmpty()) {
+            com.bumptech.glide.Glide.with(this)
+                .load(url)
+                .placeholder(R.drawable.ic_ticket)
+                .into(posterIv);
+        } else {
+            String origUrl = movieDbHelper.getOriginalUrlByTitle(title);
+            if (origUrl != null && (origUrl.endsWith(".jpg") || origUrl.endsWith(".png") || origUrl.contains("vcdn.cloud") || origUrl.contains("/cache/"))) {
+                com.bumptech.glide.Glide.with(this)
+                    .load(origUrl)
+                    .placeholder(R.drawable.ic_ticket)
+                    .into(posterIv);
+            } else {
+                posterIv.setImageResource(R.drawable.ic_ticket);
+                posterIv.setColorFilter(Color.WHITE);
+                posterIv.setBackgroundColor(Color.parseColor(defaultHexColor));
+                posterIv.setPadding(120, 40, 120, 40);
+            }
+        }
+    }
+
+    private void showPromoDialog(String title, String details) {
+        if (layoutItemDetail == null) return;
+
+        binding.tvDetailHeaderTitle.setText("CHI TIẾT ƯU ĐÃI & KHUYẾN MÃI");
+        binding.tvDetailCategoryTag.setText("ƯU ĐÃI HOT");
+        binding.tvDetailCategoryTag.setBackgroundColor(Color.parseColor("#F59E0B"));
+        binding.tvDetailTitle.setText(title);
+
+        binding.tvDetailLabelRow1.setText("ĐIỀU KIỆN ÁP DỤNG:");
+        binding.tvDetailValueRow1.setText("Tất cả phòng chiếu CineBooking");
+        binding.tvDetailLabelRow2.setText("ĐIỀU KIỆN SỬ DỤNG:");
+        binding.tvDetailValueRow2.setText("Dành cho tất cả khách hàng / thành viên hệ thống");
+
+        binding.tvDetailSynopsis.setText(details);
+
+        binding.btnDetailAction.setText("LƯU ƯU ĐÃI NÀY VÀO VÍ");
+        binding.btnDetailAction.setOnClickListener(v -> {
+            if (currentUser == null) {
+                Toast.makeText(this, "Yêu cầu đăng nhập: Vui lòng đăng nhập tài khoản trước khi lưu ưu đãi này!", Toast.LENGTH_SHORT).show();
+                switchToScreen(layoutLogin);
+                return;
+            }
+            Toast.makeText(this, "Ưu đãi đã được lưu vào ví thành viên của bạn thành công!", Toast.LENGTH_SHORT).show();
+        });
+
+        if (binding.layoutDetailVisualBg != null) {
+            binding.layoutDetailVisualBg.setBackgroundColor(Color.parseColor("#7C2D12"));
+        }
+
+        switchToScreen(layoutItemDetail);
+    }
+
+    private boolean isTimeSlotPast(java.util.Calendar slotCal, String timeStr) {
+        java.util.Calendar currentCal = java.util.Calendar.getInstance();
+        
+        String[] parts = timeStr.split(":");
+        int hour = Integer.parseInt(parts[0]);
+        int minute = Integer.parseInt(parts[1]);
+        
+        java.util.Calendar checkCal = (java.util.Calendar) slotCal.clone();
+        checkCal.set(java.util.Calendar.HOUR_OF_DAY, hour);
+        checkCal.set(java.util.Calendar.MINUTE, minute);
+        checkCal.set(java.util.Calendar.SECOND, 0);
+        checkCal.set(java.util.Calendar.MILLISECOND, 0);
+        
+        return checkCal.before(currentCal);
+    }
+
+    private void renderDates(final String[] dateLabels, final String[] dateValueStrings, final int[] selectedDateIndex, final String[] selectedTimeStr, final Runnable renderTimes, final java.util.Calendar[] calendars) {
+        binding.layoutShowtimeDatesContainer.removeAllViews();
+        for (int i = 0; i < 5; i++) {
+            final int index = i;
+            MaterialCardView dateCard = new MaterialCardView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                (int) (112 * getResources().getDisplayMetrics().density),
+                (int) (72 * getResources().getDisplayMetrics().density)
+            );
+            lp.setMargins(0, 0, (int) (12 * getResources().getDisplayMetrics().density), 0);
+            dateCard.setLayoutParams(lp);
+            dateCard.setRadius((float) (14 * getResources().getDisplayMetrics().density));
+            dateCard.setStrokeWidth(0);
+            dateCard.setCardElevation(0);
+            
+            if (selectedDateIndex[0] == index) {
+                dateCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
+            } else {
+                dateCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+            }
+            
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.VERTICAL);
+            inner.setGravity(android.view.Gravity.CENTER);
+            inner.setPadding(8, 8, 8, 8);
+            
+            TextView tv = new TextView(this);
+            tv.setText(dateLabels[i]);
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setTextSize(13);
+            tv.setTypeface(null, android.graphics.Typeface.BOLD);
+            tv.setTextColor(Color.WHITE);
+            
+            inner.addView(tv);
+            dateCard.addView(inner);
+            
+            dateCard.setOnClickListener(v -> {
+                selectedDateIndex[0] = index;
+                selectedTimeStr[0] = ""; // Reset time selection on date swap
+                renderDates(dateLabels, dateValueStrings, selectedDateIndex, selectedTimeStr, renderTimes, calendars);
+                renderTimes.run();
+            });
+            
+            binding.layoutShowtimeDatesContainer.addView(dateCard);
+        }
+    }
+
+    private void showShowtimeSelectionDialog(final String movieTitle) {
+        if (layoutShowtimeSelection == null) return;
+        
+        switchToScreen(layoutShowtimeSelection);
+        binding.tvShowtimeMovieTitle.setText(movieTitle.toUpperCase());
+
+        if (binding.imgShowtimeMoviePoster != null) {
+            String posterUrl = getPosterUrlFlexible(movieTitle);
+            if (posterUrl != null && !posterUrl.isEmpty()) {
+                com.bumptech.glide.Glide.with(this)
+                    .load(posterUrl)
+                    .placeholder(R.drawable.ic_ticket)
+                    .error(R.drawable.ic_ticket)
+                    .into(binding.imgShowtimeMoviePoster);
+            } else {
+                binding.imgShowtimeMoviePoster.setImageResource(R.drawable.ic_ticket);
+            }
+        }
+
+        final java.util.Calendar calendar = java.util.Calendar.getInstance();
+        final String[] dateLabels = new String[5];
+        final String[] dateValueStrings = new String[5];
+        final java.util.Calendar[] calendars = new java.util.Calendar[5];
+
+        java.text.SimpleDateFormat dayLabelFormat = new java.text.SimpleDateFormat("dd/MM", new java.util.Locale("vi"));
+        java.text.SimpleDateFormat dayOfWeekFormat = new java.text.SimpleDateFormat("EEEE", new java.util.Locale("vi"));
+        
+        for (int i = 0; i < 5; i++) {
+            calendars[i] = (java.util.Calendar) calendar.clone();
+            calendars[i].add(java.util.Calendar.DAY_OF_YEAR, i);
+            
+            String dayName;
+            if (i == 0) {
+                dayName = "Hôm nay";
+            } else if (i == 1) {
+                dayName = "Ngày mai";
+            } else {
+                dayName = dayOfWeekFormat.format(calendars[i].getTime());
+                if (dayName.length() > 0) {
+                    dayName = Character.toUpperCase(dayName.charAt(0)) + dayName.substring(1);
+                }
+            }
+            dateLabels[i] = dayName + "\n" + dayLabelFormat.format(calendars[i].getTime());
+            
+            java.text.SimpleDateFormat fullDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));
+            dateValueStrings[i] = dayName + " (" + fullDateFormat.format(calendars[i].getTime()) + ")";
+        }
+
+        final int[] selectedDateIndex = { -1 };
+        final String[] selectedTimeStr = { "" };
+
+        final Runnable renderTimes = new Runnable() {
+            @Override
+            public void run() {
+                binding.layoutShowtimeClocksContainer.removeAllViews();
+                
+                if (selectedDateIndex[0] == -1) {
+                    TextView prompt = new TextView(MainActivity.this);
+                    prompt.setText("Cần chọn ngày xem phim trước để xem lịch chiếu tương ứng.");
+                    prompt.setTextColor(Color.parseColor("#718096"));
+                    prompt.setPadding(0, 24, 0, 24);
+                    prompt.setGravity(android.view.Gravity.CENTER);
+                    prompt.setTextSize(14);
+                    binding.layoutShowtimeClocksContainer.addView(prompt);
+                    
+                    binding.btnShowtimeProceed.setEnabled(false);
+                    binding.btnShowtimeProceed.setAlpha(0.5f);
+                    return;
+                }
+                
+                java.util.Calendar selectedCal = calendars[selectedDateIndex[0]];
+                final String[] times = { "08:30", "10:15", "13:00", "15:45", "18:30", "21:00", "23:30" };
+                
+                int columns = 3;
+                int numRows = (int) Math.ceil((double) times.length / columns);
+                
+                for (int row = 0; row < numRows; row++) {
+                    LinearLayout rowLayout = new LinearLayout(MainActivity.this);
+                    rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    );
+                    rowLp.setMargins(0, 0, 0, (int) (12 * getResources().getDisplayMetrics().density));
+                    rowLayout.setLayoutParams(rowLp);
+                    
+                    for (int col = 0; col < columns; col++) {
+                        int timesIndex = row * columns + col;
+                        
+                        if (timesIndex >= times.length) {
+                            View spacer = new View(MainActivity.this);
+                            LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1);
+                            spacerLp.weight = 1.0f;
+                            spacerLp.setMargins(0, 0, (int) (10 * getResources().getDisplayMetrics().density), 0);
+                            spacer.setLayoutParams(spacerLp);
+                            rowLayout.addView(spacer);
+                            continue;
+                        }
+                        
+                        final String timeStr = times[timesIndex];
+                        boolean isPast = isTimeSlotPast(selectedCal, timeStr);
+                        
+                        MaterialCardView timeCard = new MaterialCardView(MainActivity.this);
+                        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, (int) (48 * getResources().getDisplayMetrics().density), 1.0f);
+                        cardLp.setMargins(0, 0, (int) (10 * getResources().getDisplayMetrics().density), 0);
+                        timeCard.setLayoutParams(cardLp);
+                        timeCard.setRadius((float) (10 * getResources().getDisplayMetrics().density));
+                        timeCard.setStrokeWidth(0);
+                        timeCard.setCardElevation(0);
+                        
+                        if (isPast) {
+                            timeCard.setAlpha(0.35f);
+                            timeCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                        } else {
+                            timeCard.setAlpha(1.0f);
+                            if (selectedTimeStr[0].equals(timeStr)) {
+                                timeCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
+                            } else {
+                                timeCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                            }
+                        }
+                        
+                        FrameLayout textFrame = new FrameLayout(MainActivity.this);
+                        TextView tv = new TextView(MainActivity.this);
+                        tv.setText(timeStr);
+                        tv.setTextColor(Color.WHITE);
+                        tv.setTextSize(14);
+                        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+                        FrameLayout.LayoutParams textLp = new FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT
+                        );
+                        textLp.gravity = android.view.Gravity.CENTER;
+                        tv.setLayoutParams(textLp);
+                        textFrame.addView(tv);
+                        timeCard.addView(textFrame);
+                        
+                        if (isPast) {
+                            timeCard.setOnClickListener(null); // Click does nothing for past slots
+                        } else {
+                            timeCard.setOnClickListener(v -> {
+                                selectedTimeStr[0] = timeStr;
+                                run();
+                            });
+                        }
+                        
+                        rowLayout.addView(timeCard);
+                    }
+                    binding.layoutShowtimeClocksContainer.addView(rowLayout);
+                }
+                
+                if (!selectedTimeStr[0].equals("")) {
+                    binding.btnShowtimeProceed.setEnabled(true);
+                    binding.btnShowtimeProceed.setAlpha(1.0f);
+                } else {
+                    binding.btnShowtimeProceed.setEnabled(false);
+                    binding.btnShowtimeProceed.setAlpha(0.5f);
+                }
+            }
+        };
+
+        // Reset state
+        selectedDateIndex[0] = -1;
+        selectedTimeStr[0] = "";
+
+        // Reset state & Render initial
+        renderDates(dateLabels, dateValueStrings, selectedDateIndex, selectedTimeStr, renderTimes, calendars);
+        renderTimes.run();
+
+        // Bind Confirm Action
+        binding.btnShowtimeProceed.setOnClickListener(v -> {
+            if (selectedDateIndex[0] != -1 && !selectedTimeStr[0].equals("")) {
+                String chosenShowtime = dateValueStrings[selectedDateIndex[0]] + " - " + selectedTimeStr[0];
+                initiateBooking(movieTitle, chosenShowtime);
+            }
+        });
+    }
+
+    private void showVouchersDialog() {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("ƯU ĐÃI & KHUYẾN MÃI")
+            .setMessage("■ Thẻ Vip Member: Thành viên Vàng\n■ Điểm tích lũy hiện tại: " + (currentUser == null ? "0" : currentUser.points) + " CP\n\nDanh sách mã ưu đãi của bạn:\n1. MOMO30K - Giảm giá 30.000đ khi thanh toán vé trực tuyến.\n2. CINEPASS10 - Giảm 10% tổng hóa đơn cho phòng chiếu 2D.")
+            .setPositiveButton("Đóng", null)
+            .show();
+    }
+
+    private void showSettingsDialog() {
+        String[] langs = {"Tiếng Việt (Vietnamese)", "English"};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("CÀI ĐẶT ỨNG DỤNG")
+            .setSingleChoiceItems(langs, 0, (dialog, which) -> {
+                Toast.makeText(this, "Đã chuyển đổi ngôn ngữ thành công!", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+            })
+            .setNeutralButton("Đóng", null)
+            .show();
+    }
+
+    private void showSupportDialog() {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("TRỢ GIÚP & HỖ TRỢ")
+            .setMessage("Mọi thắc mắc vui lòng liên hệ:\n■ Đường dây nóng hỗ trợ: 1900 1234 (08:30 - 24:00)\n■ Địa chỉ Email: support@cinebooking.com\n\nCâu hỏi thường gặp FAQ:\n1. Tôi có được hoàn tiền vé nếu không thể tới rạp? -> Vé đã thanh toán không thể trả lại, chỉ có thể hoãn chiếu tối đa 30 phút trước thời điểm chiếu.\n2. Làm sao quét mã ở phòng vé? -> Bạn vào phần 'Vé Của Tôi' để xuất trình mã vạch/QR tương ứng.")
+            .setPositiveButton("Đóng", null)
+            .show();
+    }
+
+    private static class SearchableMovie {
+        String title;
+        String genre;
+        SearchableMovie(String t, String g) {
+            this.title = t;
+            this.genre = g;
+        }
+    }
+
+    private void performLiveSearch(String query) {
+        if (layoutSearchResults == null || layoutSearchResultsList == null) return;
+        
+        if (query.isEmpty()) {
+            layoutSearchResults.setVisibility(View.GONE);
+            return;
+        }
+
+        layoutSearchResultsList.removeAllViews();
+        layoutSearchResults.setVisibility(View.VISIBLE);
+
+        List<SearchableMovie> list = new ArrayList<>();
+        if (movieDbHelper != null) {
+            java.util.List<NowShowingMovie> showing = movieDbHelper.getAllNowShowing();
+            for (NowShowingMovie m : showing) {
+                list.add(new SearchableMovie(m.title, m.genre));
+            }
+            java.util.List<ComingSoonMovie> coming = movieDbHelper.getAllComingSoon();
+            for (ComingSoonMovie m : coming) {
+                list.add(new SearchableMovie(m.title, m.genre));
+            }
+        } else {
+            list.add(new SearchableMovie("Ma Xó", "Kinh dị, Thần thoại"));
+            list.add(new SearchableMovie("Phí Phông: Quỷ Mẫu Rừng Thiêng", "Kinh dị, Giật gân"));
+        }
+
+        boolean foundAny = false;
+        String lowerQuery = query.toLowerCase();
+
+        for (final SearchableMovie movie : list) {
+            if (movie.title.toLowerCase().contains(lowerQuery) || movie.genre.toLowerCase().contains(lowerQuery)) {
+                foundAny = true;
+                
+                // Create item row
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(8, 12, 8, 12);
+                
+                LinearLayout textCol = new LinearLayout(this);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                textCol.setLayoutParams(textLp);
+                
+                TextView titleTv = new TextView(this);
+                titleTv.setText(movie.title);
+                titleTv.setTextColor(Color.WHITE);
+                titleTv.setTextSize(14);
+                titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+                textCol.addView(titleTv);
+                
+                TextView genreTv = new TextView(this);
+                genreTv.setText(movie.genre);
+                genreTv.setTextColor(Color.parseColor("#A0AEC0"));
+                genreTv.setTextSize(12);
+                genreTv.setPadding(0, 4, 0, 0);
+                textCol.addView(genreTv);
+                
+                row.addView(textCol);
+                
+                Button bookBtn = new Button(this);
+                LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (int) (36 * getResources().getDisplayMetrics().density));
+                bookBtn.setLayoutParams(btnLp);
+                bookBtn.setText("ĐẶT VÉ");
+                bookBtn.setTransformationMethod(null);
+                bookBtn.setTextSize(11);
+                bookBtn.setTextColor(Color.WHITE);
+                bookBtn.setBackgroundColor(Color.parseColor("#E11D48"));
+                bookBtn.setPadding(16, 0, 16, 0);
+                
+                boolean isComingSoon = false;
+                String releaseDate = "";
+                String synopsis = "";
+                if (comingSoonMoviesList != null) {
+                    for (ComingSoonMovie cs : comingSoonMoviesList) {
+                        if (cs.title.equalsIgnoreCase(movie.title)) {
+                            isComingSoon = true;
+                            releaseDate = cs.releaseDate;
+                            synopsis = cs.synopsis;
+                            break;
+                        }
+                    }
+                }
+                
+                final boolean fComingSoon = isComingSoon;
+                final String fReleaseDate = releaseDate;
+                final String fSynopsis = synopsis;
+
+                if (fComingSoon) {
+                    bookBtn.setText("SẮP CHIẾU");
+                    bookBtn.setBackgroundColor(Color.parseColor("#4A5568"));
+                    bookBtn.setOnClickListener(v -> {
+                        showComingSoonDialog(movie.title, fReleaseDate != null ? fReleaseDate : "Sắp khởi chiếu", fSynopsis != null ? fSynopsis : "");
+                    });
+                } else {
+                    bookBtn.setOnClickListener(v -> {
+                        etHomeSearch.setText("");
+                        layoutSearchResults.setVisibility(View.GONE);
+                        showShowtimeSelectionDialog(movie.title);
+                    });
+                }
+                
+                row.addView(bookBtn);
+                layoutSearchResultsList.addView(row);
+                
+                // Add separator
+                View sep = new View(this);
+                sep.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
+                sep.setBackgroundColor(Color.parseColor("#2E303A"));
+                layoutSearchResultsList.addView(sep);
+            }
+        }
+
+        if (!foundAny) {
+            TextView noResult = new TextView(this);
+            noResult.setText("Không tìm thấy kết quả nào.");
+            noResult.setTextColor(Color.parseColor("#718096"));
+            noResult.setPadding(8, 16, 8, 16);
+            noResult.setGravity(android.view.Gravity.CENTER);
+            layoutSearchResultsList.addView(noResult);
+        }
+    }
+
+    private void renderCinemas() {
+        if (cinemasList.isEmpty()) {
+            cinemasList.add(new Cinema(
+                "CinePass Landmark 81",
+                "Tầng B1, TTTM Vincom Landmark 81, 772 Điện Biên Phủ, Phường 22, Bình Thạnh, TP. Hồ Chí Minh",
+                "08:30 - Midnight",
+                "1900 1234",
+                "#1E3A8A" // Deep Blue Indigo
+            ));
+            cinemasList.add(new Cinema(
+                "CinePass Vincom Đồng Khởi",
+                "Tầng 3, TTTM Vincom Center Đồng Khởi, 72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+                "09:00 - 23:30",
+                "1900 5678",
+                "#7C2D12" // Sunset Rust Orange-Red
+            ));
+            cinemasList.add(new Cinema(
+                "CinePass Mipec Tây Sơn",
+                "Tầng 5, TTTM Mipec Tower, 229 Tây Sơn, Ngã Tư Sở, Đống Đa, Hà Nội",
+                "08:00 - 23:00",
+                "1900 9999",
+                "#065F46" // Forest Emerald Green
+            ));
+        }
+
+        binding.layoutCinemasListContainer.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+
+        for (final Cinema cinema : cinemasList) {
+            MaterialCardView card = new MaterialCardView(this);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardLp.setMargins(0, 0, 0, (int) (16 * density));
+            card.setLayoutParams(cardLp);
+            card.setRadius(12 * density);
+            card.setStrokeWidth(0);
+            card.setCardElevation(0);
+            card.setCardBackgroundColor(Color.parseColor("#131520"));
+
+            LinearLayout cardInner = new LinearLayout(this);
+            cardInner.setOrientation(LinearLayout.VERTICAL);
+            cardInner.setPadding((int) (18 * density), (int) (18 * density), (int) (18 * density), (int) (18 * density));
+
+            TextView mName = new TextView(this);
+            mName.setText(cinema.name);
+            mName.setTextColor(Color.parseColor("#E11D48"));
+            mName.setTypeface(null, android.graphics.Typeface.BOLD);
+            mName.setTextSize(16);
+            cardInner.addView(mName);
+
+            TextView mAddress = new TextView(this);
+            mAddress.setText(cinema.address);
+            mAddress.setTextColor(Color.parseColor("#CBD5E0"));
+            mAddress.setTextSize(13);
+            mAddress.setPadding(0, (int) (6 * density), 0, 0);
+            cardInner.addView(mAddress);
+
+            TextView mHours = new TextView(this);
+            mHours.setText("Giờ mở cửa: " + cinema.hours);
+            mHours.setTextColor(Color.parseColor("#A0AEC0"));
+            mHours.setTextSize(12);
+            mHours.setPadding(0, (int) (14 * density), 0, 0);
+            cardInner.addView(mHours);
+
+            TextView mPhone = new TextView(this);
+            mPhone.setText("Đường dây nóng: " + cinema.phone);
+            mPhone.setTextColor(Color.parseColor("#A0AEC0"));
+            mPhone.setTextSize(12);
+            mPhone.setPadding(0, (int) (2 * density), 0, 0);
+            cardInner.addView(mPhone);
+
+            TextView mAction = new TextView(this);
+            mAction.setText("■ BẤM XEM CHI TIẾT & HÌNH ẢNH");
+            mAction.setTextColor(Color.parseColor("#E11D48"));
+            mAction.setTextSize(11);
+            mAction.setTypeface(null, android.graphics.Typeface.BOLD);
+            mAction.setPadding(0, (int) (14 * density), 0, 0);
+            cardInner.addView(mAction);
+
+            card.addView(cardInner);
+
+            card.setOnClickListener(v -> showCinemaDetails(cinema));
+
+            binding.layoutCinemasListContainer.addView(card);
+        }
+    }
+
+    private void showCinemaDetails(Cinema cinema) {
+        if (layoutCinemaDetail == null) return;
+
+        switchToScreen(layoutCinemaDetail);
+
+        binding.tvCinemaDetailName.setText(cinema.name);
+        binding.tvCinemaDetailAddress.setText(cinema.address);
+        binding.tvCinemaDetailHours.setText(cinema.hours);
+        binding.tvCinemaDetailPhone.setText(cinema.phone);
+
+        // Customize layout backup graphic visual
+        binding.layoutCinemaVisualBg.setBackgroundColor(Color.parseColor(cinema.accentColor));
+
+        if (cinema.name.contains("Landmark")) {
+            binding.tvCinemaDetailTagline.setText("TRẢI NGHIỆM ĐỈNH CAO CHẠM MÂY METROPOLIS");
+            if (binding.imgCinemaDetailPhoto != null) {
+                binding.imgCinemaDetailPhoto.setImageResource(R.drawable.ic_cinema_landmark);
+            }
+        } else if (cinema.name.contains("Đồng Khởi")) {
+            binding.tvCinemaDetailTagline.setText("KHÔNG GIAN NGHỆ THUẬT GIỮA LÒNG SÀI GÒN");
+            if (binding.imgCinemaDetailPhoto != null) {
+                binding.imgCinemaDetailPhoto.setImageResource(R.drawable.ic_cinema_dong_khoi);
+            }
+        } else {
+            binding.tvCinemaDetailTagline.setText("TINH HOA ĐIỆN ẢNH THỦ ĐÔ KÍCH THƯỚC LỚN");
+            if (binding.imgCinemaDetailPhoto != null) {
+                binding.imgCinemaDetailPhoto.setImageResource(R.drawable.ic_cinema_mipec);
+            }
         }
     }
 }
