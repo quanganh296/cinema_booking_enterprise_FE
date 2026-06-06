@@ -39,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
         public int points;
         public String rank;
         public String password;
+        public String avatarUriString;
 
         public User(String name, String email, String phone, String password) {
             this.name = name;
@@ -47,6 +48,7 @@ public class MainActivity extends AppCompatActivity {
             this.password = password;
             this.points = 120; // Default loyalty points
             this.rank = "Thành viên Vàng";
+            this.avatarUriString = null;
         }
     }
 
@@ -398,8 +400,14 @@ public class MainActivity extends AppCompatActivity {
         if (binding.btnBookM3 != null) {
             binding.btnBookM3.setOnClickListener(v -> showShowtimeSelectionDialog("Ma Xó"));
         }
+        if (binding.btnBookM4 != null) {
+            binding.btnBookM4.setOnClickListener(v -> showShowtimeSelectionDialog("Your Name"));
+        }
+        if (binding.btnBookM5 != null) {
+            binding.btnBookM5.setOnClickListener(v -> showShowtimeSelectionDialog("Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển"));
+        }
 
-        // Coming soon card clicks (CÂU CHUYỆN ĐỒ CHƠI 5 and MINIONS & QUÁI VẬT)
+        // Coming soon card clicks
         if (binding.btnBookSc1 != null) {
             binding.btnBookSc1.setOnClickListener(v -> {
                 if (comingSoonMoviesList.isEmpty()) initDataLists();
@@ -412,6 +420,28 @@ public class MainActivity extends AppCompatActivity {
                 if (comingSoonMoviesList.isEmpty()) initDataLists();
                 ComingSoonMovie item = comingSoonMoviesList.get(1);
                 showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+            });
+        }
+        if (binding.btnBookSc3 != null) {
+            binding.btnBookSc3.setOnClickListener(v -> {
+                if (comingSoonMoviesList.isEmpty()) initDataLists();
+                ComingSoonMovie item = comingSoonMoviesList.size() > 2 ? comingSoonMoviesList.get(2) : null;
+                if (item != null) {
+                    showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+                } else {
+                    showComingSoonDialog("Chàng Mèo Mang Mũ", "15/07/2026", "Tác phẩm 3D sống động về chú mèo mang nón sọc đỏ trắng kỳ diệu.");
+                }
+            });
+        }
+        if (binding.btnBookSc4 != null) {
+            binding.btnBookSc4.setOnClickListener(v -> {
+                if (comingSoonMoviesList.isEmpty()) initDataLists();
+                ComingSoonMovie item = comingSoonMoviesList.size() > 3 ? comingSoonMoviesList.get(3) : null;
+                if (item != null) {
+                    showComingSoonDialog(item.title, item.releaseDate, item.synopsis);
+                } else {
+                    showComingSoonDialog("Cô Bé Ponyo dòng 4K", "15/12/2026", "Bản rực rỡ nâng cấp chất lượng cao 4K của kiệt tác hoạt hình Ghibli Ponyo.");
+                }
             });
         }
 
@@ -428,6 +458,28 @@ public class MainActivity extends AppCompatActivity {
                 if (promotionsList.isEmpty()) initDataLists();
                 Promotion item = promotionsList.get(1);
                 showPromoDialog(item.title, item.details);
+            });
+        }
+        if (binding.btnPromo3 != null) {
+            binding.btnPromo3.setOnClickListener(v -> {
+                if (promotionsList.isEmpty()) initDataLists();
+                Promotion item = promotionsList.size() > 2 ? promotionsList.get(2) : null;
+                if (item != null) {
+                    showPromoDialog(item.title, item.details);
+                } else {
+                    showPromoDialog("Thứ Hai Vui Vẻ - Đồng giá 50k", "Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.");
+                }
+            });
+        }
+        if (binding.btnPromo4 != null) {
+            binding.btnPromo4.setOnClickListener(v -> {
+                if (promotionsList.isEmpty()) initDataLists();
+                Promotion item = promotionsList.size() > 3 ? promotionsList.get(3) : null;
+                if (item != null) {
+                    showPromoDialog(item.title, item.details);
+                } else {
+                    showPromoDialog("HSSV Đồng Giá 45k", "Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.");
+                }
             });
         }
 
@@ -674,13 +726,16 @@ public class MainActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_CODE_PICK_AVATAR && resultCode == RESULT_OK && data != null && data.getData() != null) {
             selectedAvatarUri = data.getData();
+            if (currentUser != null) {
+                currentUser.avatarUriString = selectedAvatarUri.toString();
+            }
             if (imgProfileAvatar != null) {
                 // Clear white tint filter so that custom color photos render properly
                 imgProfileAvatar.clearColorFilter();
                 imgProfileAvatar.setPadding(0, 0, 0, 0); // Clear decorative margins to fit profile image perfectly inside circles
                 imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 imgProfileAvatar.setImageURI(selectedAvatarUri);
-                Toast.makeText(this, "Cập nhật ảnh đại diện từ điện thoại thành công!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Cập nhật ảnh đại diện thành công!", Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -920,6 +975,16 @@ public class MainActivity extends AppCompatActivity {
 
     // Refresh UI display metrics matching logged-in account metadata
     private void loadUserData() {
+        if (currentUser != null) {
+            if (currentUser.avatarUriString != null) {
+                selectedAvatarUri = android.net.Uri.parse(currentUser.avatarUriString);
+            } else {
+                selectedAvatarUri = null;
+            }
+        } else {
+            selectedAvatarUri = null;
+        }
+
         if (currentUser == null) {
             if (tvTopUserGreet != null) {
                 tvTopUserGreet.setText("Chào, Khách!");
@@ -927,26 +992,29 @@ public class MainActivity extends AppCompatActivity {
             
             // Set name text to "Đăng nhập"
             tvProfileName.setText("Đăng nhập");
-            tvProfileName.setOnClickListener(v -> {
+            View.OnClickListener loginRedirectListener = v -> {
                 isBookingPending = false;
                 switchToScreen(layoutLogin);
                 // Also empty fields so it is clean for entry
                 etLoginEmail.setText("");
                 etLoginPassword.setText("");
-            });
+            };
+            tvProfileName.setOnClickListener(loginRedirectListener);
             
             // Set default facebook-like avatar color and redirect click listener
             if (panelProfileAvatarContainer != null) {
                 panelProfileAvatarContainer.setCardBackgroundColor(Color.parseColor("#E4E6EB"));
-                panelProfileAvatarContainer.setOnClickListener(v -> {
-                    isBookingPending = false;
-                    switchToScreen(layoutLogin);
-                    etLoginEmail.setText("");
-                    etLoginPassword.setText("");
-                });
+                panelProfileAvatarContainer.setOnClickListener(loginRedirectListener);
+                panelProfileAvatarContainer.setClickable(true);
             }
             if (imgProfileAvatar != null) {
+                imgProfileAvatar.setOnClickListener(loginRedirectListener);
+                imgProfileAvatar.setClickable(true);
                 imgProfileAvatar.setColorFilter(Color.parseColor("#8A8D91"));
+                imgProfileAvatar.setImageResource(R.drawable.ic_profile);
+                int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
+                imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
+                imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             }
             
             // Hide details and action buttons
@@ -968,17 +1036,21 @@ public class MainActivity extends AppCompatActivity {
             tvProfileName.setOnClickListener(null);
             tvProfileName.setClickable(false);
             
+            View.OnClickListener selectAvatarListener = v -> {
+                Intent selectImageIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                selectImageIntent.setType("image/*");
+                startActivityForResult(Intent.createChooser(selectImageIntent, "Chọn hình ảnh đại diện từ điện thoại"), REQUEST_CODE_PICK_AVATAR);
+            };
+
             // Set logged-in avatar style with CinePass brand red background and upload click listener
             if (panelProfileAvatarContainer != null) {
                 panelProfileAvatarContainer.setCardBackgroundColor(Color.parseColor("#E11D48"));
-                panelProfileAvatarContainer.setOnClickListener(v -> {
-                    Intent selectImageIntent = new Intent(Intent.ACTION_GET_CONTENT);
-                    selectImageIntent.setType("image/*");
-                    startActivityForResult(Intent.createChooser(selectImageIntent, "Chọn hình ảnh đại diện từ điện thoại"), REQUEST_CODE_PICK_AVATAR);
-                });
+                panelProfileAvatarContainer.setOnClickListener(selectAvatarListener);
                 panelProfileAvatarContainer.setClickable(true);
             }
             if (imgProfileAvatar != null) {
+                imgProfileAvatar.setOnClickListener(selectAvatarListener);
+                imgProfileAvatar.setClickable(true);
                 if (selectedAvatarUri != null) {
                     imgProfileAvatar.clearColorFilter();
                     imgProfileAvatar.setPadding(0, 0, 0, 0);
@@ -1571,7 +1643,39 @@ public class MainActivity extends AppCompatActivity {
             binding.cardBigBanner.setOnClickListener(v -> {
                 if (!bannerSlides.isEmpty() && currentBannerIndex >= 0 && currentBannerIndex < bannerSlides.size()) {
                     BannerSlide slide = bannerSlides.get(currentBannerIndex);
-                    showShowtimeSelectionDialog(slide.movieTitleToBook);
+                    
+                    String posterUrl = getPosterUrlFlexible(slide.movieTitleToBook);
+                    String matchedTitle = parseMovieTitleFromUrl(posterUrl);
+                    if (matchedTitle == null) {
+                        matchedTitle = getMovieTitleByPosterUrl(posterUrl);
+                    }
+                    if (matchedTitle == null) {
+                        matchedTitle = slide.movieTitleToBook;
+                    }
+                    
+                    if (comingSoonMoviesList.isEmpty()) {
+                        initDataLists();
+                    }
+                    
+                    boolean isComingSoon = false;
+                    ComingSoonMovie csMovie = null;
+                    if (comingSoonMoviesList != null) {
+                        for (ComingSoonMovie cs : comingSoonMoviesList) {
+                            if (cs.title.equalsIgnoreCase(matchedTitle) || 
+                                cs.title.toLowerCase().contains(matchedTitle.toLowerCase()) || 
+                                matchedTitle.toLowerCase().contains(cs.title.toLowerCase())) {
+                                isComingSoon = true;
+                                csMovie = cs;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (isComingSoon && csMovie != null) {
+                        showComingSoonDialog(csMovie.title, csMovie.releaseDate, csMovie.synopsis);
+                    } else {
+                        showShowtimeSelectionDialog(matchedTitle);
+                    }
                 }
             });
 
@@ -1594,10 +1698,10 @@ public class MainActivity extends AppCompatActivity {
         View d1 = findViewById(R.id.banner_dot1);
         View d2 = findViewById(R.id.banner_dot2);
         View d3 = findViewById(R.id.banner_dot3);
-        if (d0 != null) d0.setOnClickListener(v -> { displayBannerSlide(0); startBannerAutoSlide(); });
-        if (d1 != null) d1.setOnClickListener(v -> { displayBannerSlide(1); startBannerAutoSlide(); });
-        if (d2 != null) d2.setOnClickListener(v -> { displayBannerSlide(2); startBannerAutoSlide(); });
-        if (d3 != null) d3.setOnClickListener(v -> { displayBannerSlide(3); startBannerAutoSlide(); });
+        if (d0 != null) d0.setOnClickListener(v -> { animateBannerTransition(0); startBannerAutoSlide(); });
+        if (d1 != null) d1.setOnClickListener(v -> { animateBannerTransition(1); startBannerAutoSlide(); });
+        if (d2 != null) d2.setOnClickListener(v -> { animateBannerTransition(2); startBannerAutoSlide(); });
+        if (d3 != null) d3.setOnClickListener(v -> { animateBannerTransition(3); startBannerAutoSlide(); });
 
         startBannerAutoSlide();
     }
@@ -1794,16 +1898,39 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
+    private void animateBannerTransition(final int targetIndex) {
+        if (binding == null || binding.cardBigBanner == null) return;
+        final View card = binding.cardBigBanner;
+        
+        card.animate()
+            .scaleX(0.85f)
+            .scaleY(0.85f)
+            .alpha(0.8f)
+            .setDuration(150)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+            .withEndAction(() -> {
+                displayBannerSlide(targetIndex);
+                card.animate()
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .alpha(1.0f)
+                    .setDuration(220)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
+                    .start();
+            })
+            .start();
+    }
+
     private void showNextBannerSlide() {
         if (bannerSlides.isEmpty()) return;
         int nextIndex = (currentBannerIndex + 1) % bannerSlides.size();
-        displayBannerSlide(nextIndex);
+        animateBannerTransition(nextIndex);
     }
 
     private void showPrevBannerSlide() {
         if (bannerSlides.isEmpty()) return;
         int prevIndex = (currentBannerIndex - 1 + bannerSlides.size()) % bannerSlides.size();
-        displayBannerSlide(prevIndex);
+        animateBannerTransition(prevIndex);
     }
 
     private void updateBannerIndicator(int index) {
@@ -1958,6 +2085,24 @@ public class MainActivity extends AppCompatActivity {
                 .error(R.drawable.ic_ticket)
                 .into(binding.imgBookM1);
         }
+
+        String m4Url = getPosterUrlFlexible("Your Name");
+        if (m4Url != null && !m4Url.isEmpty() && binding.imgBookM4 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(m4Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookM4);
+        }
+
+        String m5Url = getPosterUrlFlexible("Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển");
+        if (m5Url != null && !m5Url.isEmpty() && binding.imgBookM5 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(m5Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookM5);
+        }
         
         // COMING SOON
         String sc1Url = getPosterUrlFlexible("CÂU CHUYỆN ĐỒ CHƠI 5");
@@ -1976,6 +2121,24 @@ public class MainActivity extends AppCompatActivity {
                 .placeholder(R.drawable.ic_ticket)
                 .error(R.drawable.ic_ticket)
                 .into(binding.imgBookSc2);
+        }
+
+        String sc3Url = getPosterUrlFlexible("CHÀNG MÈO MANG MŨ");
+        if (sc3Url != null && !sc3Url.isEmpty() && binding.imgBookSc3 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(sc3Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookSc3);
+        }
+
+        String sc4Url = getPosterUrlFlexible("CÔ BÉ PONYO");
+        if (sc4Url != null && !sc4Url.isEmpty() && binding.imgBookSc4 != null) {
+            com.bumptech.glide.Glide.with(this)
+                .load(sc4Url)
+                .placeholder(R.drawable.ic_ticket)
+                .error(R.drawable.ic_ticket)
+                .into(binding.imgBookSc4);
         }
         populateHotMoviesSection();
     }

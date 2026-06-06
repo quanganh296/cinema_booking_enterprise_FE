@@ -876,7 +876,121 @@
                                     android:layout_marginTop="2dp"/>
                             </LinearLayout>
 
+                            <!-- Movie Item 3: Your Name -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_book_m4"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="220dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:id="@+id/img_book_m4"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#1E3A8A"/>
+                                        <View
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:background="#331E3A8A" />
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="YOUR NAME\nP"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="15sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Your Name"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Nhấn để đặt vé ngay"
+                                    android:textColor="#E11D48"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"
+                                    android:layout_marginTop="2dp"/>
+                            </LinearLayout>
 
+                            <!-- Movie Item 4: Doraemon -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_book_m5"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="220dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:id="@+id/img_book_m5"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#2B6CB0"/>
+                                        <View
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:background="#332B6CB0" />
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="DORAEMON\nP"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="15sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Doraemon: Lâu Đài Dưới Đáy Biển"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Nhấn để đặt vé ngay"
+                                    android:textColor="#E11D48"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"
+                                    android:layout_marginTop="2dp"/>
+                            </LinearLayout>
 
                         </LinearLayout>
                     </HorizontalScrollView>
@@ -1032,6 +1146,104 @@
                                     android:gravity="center"/>
                             </LinearLayout>
 
+                            <!-- Movie Item 3: CHÀNG MÈO MANG MŨ -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_book_sc3"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="220dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:id="@+id/img_book_sc3"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#7C2D12"/>
+                                        <View
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:background="#337C2D12" />
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="MÈO MANG MŨ\nP"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="15sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Chàng Mèo Mang Mũ"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"/>
+                            </LinearLayout>
+
+                            <!-- Movie Item 4: CÔ BÉ PONYO -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_book_sc4"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="220dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:id="@+id/img_book_sc4"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#1D4ED8"/>
+                                        <View
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:background="#331D4ED8" />
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="CÔ BÉ PONYO\nP"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="15sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Cô Bé Ponyo dòng 4K"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:gravity="center"/>
+                            </LinearLayout>
+
                         </LinearLayout>
                     </HorizontalScrollView>
 
@@ -1075,32 +1287,33 @@
                             android:clickable="true"
                             android:focusable="true"/>
                     </RelativeLayout>
-
-                    <!-- Promotion items row -->
-                    <LinearLayout
+                                    <!-- Promotion items row -->
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
                         android:layout_marginTop="12dp"
-                        android:layout_marginHorizontal="10dp"
-                        android:weightSum="2">
-
-                        <!-- Promo Card 1 -->
+                        android:scrollbars="none"
+                        android:paddingHorizontal="12dp">
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginHorizontal="6dp">
-                            <com.google.android.material.card.MaterialCardView
-                                android:id="@+id/btn_promo1"
-                                android:layout_width="match_parent"
-                                android:layout_height="120dp"
-                                app:cardCornerRadius="12dp"
-                                app:strokeWidth="0dp"
-                                android:clickable="true"
-                                android:focusable="true">
-                                <FrameLayout
+                            android:orientation="horizontal">
+
+                            <!-- Promo Card 1 -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_promo1"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="120dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
                                         android:layout_width="match_parent"
                                         android:layout_height="match_parent">
                                         <ImageView
@@ -1117,42 +1330,41 @@
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
                                             android:textSize="13sp"/>
-                                </FrameLayout>
-                            </com.google.android.material.card.MaterialCardView>
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:text="12/12/2025"
-                                android:textColor="#718096"
-                                android:textSize="11sp"/>
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="TẶNG VOUCHER 30.000Đ KHI ĐẶT VÉ QUA VÍ..."
-                                android:textColor="#FFFFFF"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                android:maxLines="2"
-                                android:ellipsize="end"/>
-                        </LinearLayout>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="12/12/2025"
+                                    android:textColor="#718096"
+                                    android:textSize="11sp"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Tặng Voucher 30.000đ khi thanh toán MoMo"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:maxLines="2"
+                                    android:ellipsize="end"/>
+                            </LinearLayout>
 
-                        <!-- Promo Card 2 -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginHorizontal="6dp">
-                            <com.google.android.material.card.MaterialCardView
-                                android:id="@+id/btn_promo2"
-                                android:layout_width="match_parent"
-                                android:layout_height="120dp"
-                                app:cardCornerRadius="12dp"
-                                app:strokeWidth="0dp"
-                                android:clickable="true"
-                                android:focusable="true">
-                                <FrameLayout
+                            <!-- Promo Card 2 -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_promo2"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="120dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
                                         android:layout_width="match_parent"
                                         android:layout_height="match_parent">
                                         <ImageView
@@ -1169,27 +1381,130 @@
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
                                             android:textSize="13sp"/>
-                                </FrameLayout>
-                            </com.google.android.material.card.MaterialCardView>
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:text="08/08/2025"
-                                android:textColor="#718096"
-                                android:textSize="11sp"/>
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="BẢNG GIÁ BỎNG NƯỚC MỚI TIẾT KIỆM CHO ĐOÀN..."
-                                android:textColor="#FFFFFF"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                android:maxLines="2"
-                                android:ellipsize="end"/>
-                        </LinearLayout>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="08/08/2025"
+                                    android:textColor="#718096"
+                                    android:textSize="11sp"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:maxLines="2"
+                                    android:ellipsize="end"/>
+                            </LinearLayout>
 
-                    </LinearLayout>
+                            <!-- Promo Card 3 -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_promo3"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="120dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#4C1D95"/>
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="THỨ HAI VUI VẺ\nĐỒNG GIÁ 50K"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="13sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="Hàng Tuần"
+                                    android:textColor="#718096"
+                                    android:textSize="11sp"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:maxLines="2"
+                                    android:ellipsize="end"/>
+                            </LinearLayout>
+
+                            <!-- Promo Card 4 -->
+                            <LinearLayout
+                                android:layout_width="160dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginHorizontal="6dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/btn_promo4"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="120dp"
+                                    app:cardCornerRadius="12dp"
+                                    app:strokeWidth="0dp"
+                                    android:clickable="true"
+                                    android:focusable="true">
+                                    <FrameLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+                                        <ImageView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:background="#B91C1C"/>
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:text="HSSV ĐỒNG GIÁ\n45K MỖI NGÀY"
+                                            android:gravity="center"
+                                            android:textColor="#FFFFFF"
+                                            android:textStyle="bold"
+                                            android:textSize="13sp"/>
+                                    </FrameLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="Ưu đãi giới trẻ"
+                                    android:textColor="#718096"
+                                    android:textSize="11sp"/>
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Đồng Giá Vé 45k cho HS-SV Toàn Quốc"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:maxLines="2"
+                                    android:ellipsize="end"/>
+                            </LinearLayout>
+
+                        </LinearLayout>
+                    </HorizontalScrollView>
 
 
                     <!-- SECTION 4: LARGE PROMOTIONAL EVENTS (Image 4 representation) -->
