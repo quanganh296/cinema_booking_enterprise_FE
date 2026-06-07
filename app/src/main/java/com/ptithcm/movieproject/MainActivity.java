@@ -1126,10 +1126,20 @@ public class MainActivity extends AppCompatActivity {
                 imgProfileAvatar.setOnClickListener(selectAvatarListener);
                 imgProfileAvatar.setClickable(true);
                 if (selectedAvatarUri != null) {
-                    imgProfileAvatar.clearColorFilter();
-                    imgProfileAvatar.setPadding(0, 0, 0, 0);
-                    imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    imgProfileAvatar.setImageURI(selectedAvatarUri);
+                    try {
+                        imgProfileAvatar.clearColorFilter();
+                        imgProfileAvatar.setPadding(0, 0, 0, 0);
+                        imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        imgProfileAvatar.setImageURI(selectedAvatarUri);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        // fallback to default avatar
+                        int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
+                        imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
+                        imgProfileAvatar.setImageResource(R.drawable.ic_profile);
+                        imgProfileAvatar.setColorFilter(Color.parseColor("#FFFFFF"));
+                        imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    }
                 } else {
                     int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
                     imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
@@ -1167,10 +1177,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void saveMockUsersToPrefs() {
-        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-        com.google.gson.Gson gson = new com.google.gson.Gson();
-        String json = gson.toJson(mockUsers);
-        prefs.edit().putString("registered_users", json).apply();
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            String json = gson.toJson(mockUsers);
+            prefs.edit().putString("registered_users", json).apply();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void loadMockUsersFromPrefs() {
