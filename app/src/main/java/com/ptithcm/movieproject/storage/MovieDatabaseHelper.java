@@ -12,7 +12,7 @@ import java.util.List;
 
 public class MovieDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "movies.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
 
     public static final String TABLE_MOVIES = "movies";
     public static final String COLUMN_ID = "id";
@@ -40,11 +40,27 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 COLUMN_RESOLVED_URL + " TEXT, " +
                 COLUMN_TYPE + " TEXT)";
         db.execSQL(createTable);
+
+        String createTicketsTable = "CREATE TABLE tickets (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "user_email TEXT, " +
+                "movie_title TEXT, " +
+                "showtime TEXT, " +
+                "seats TEXT, " +
+                "order_code TEXT UNIQUE, " +
+                "is_paid INTEGER, " +
+                "subtotal_ticket REAL, " +
+                "subtotal_food REAL, " +
+                "discount REAL, " +
+                "total REAL, " +
+                "booking_date TEXT)";
+        db.execSQL(createTicketsTable);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIES);
+        db.execSQL("DROP TABLE IF EXISTS tickets");
         onCreate(db);
     }
 
@@ -136,6 +152,52 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 String genre = cursor.getString(2);
                 String synopsis = cursor.getString(3);
                 list.add(new com.ptithcm.movieproject.MainActivity.ComingSoonMovie(title, releaseDate, genre, synopsis));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    public void insertOrUpdateTicket(com.ptithcm.movieproject.MainActivity.Ticket ticket) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("user_email", ticket.userEmail);
+        values.put("movie_title", ticket.movieTitle);
+        values.put("showtime", ticket.showtime);
+        values.put("seats", ticket.seats);
+        values.put("order_code", ticket.orderCode);
+        values.put("is_paid", ticket.isPaid ? 1 : 0);
+        values.put("subtotal_ticket", ticket.subtotalTicket);
+        values.put("subtotal_food", ticket.subtotalFood);
+        values.put("discount", ticket.discount);
+        values.put("total", ticket.total);
+        values.put("booking_date", ticket.bookingDate);
+
+        db.insertWithOnConflict("tickets", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public List<com.ptithcm.movieproject.MainActivity.Ticket> getAllTickets() {
+        List<com.ptithcm.movieproject.MainActivity.Ticket> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query("tickets", null, null, null, null, null, "id DESC");
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String subEmail = cursor.getString(cursor.getColumnIndexOrThrow("user_email"));
+                String movieTitle = cursor.getString(cursor.getColumnIndexOrThrow("movie_title"));
+                String showtime = cursor.getString(cursor.getColumnIndexOrThrow("showtime"));
+                String seats = cursor.getString(cursor.getColumnIndexOrThrow("seats"));
+                String orderCode = cursor.getString(cursor.getColumnIndexOrThrow("order_code"));
+                boolean isPaid = cursor.getInt(cursor.getColumnIndexOrThrow("is_paid")) == 1;
+                double subTotalTicket = cursor.getDouble(cursor.getColumnIndexOrThrow("subtotal_ticket"));
+                double subTotalFood = cursor.getDouble(cursor.getColumnIndexOrThrow("subtotal_food"));
+                double discount = cursor.getDouble(cursor.getColumnIndexOrThrow("discount"));
+                double total = cursor.getDouble(cursor.getColumnIndexOrThrow("total"));
+                String bDate = cursor.getString(cursor.getColumnIndexOrThrow("booking_date"));
+
+                list.add(new com.ptithcm.movieproject.MainActivity.Ticket(
+                    subEmail, movieTitle, showtime, seats, orderCode, isPaid, 
+                    subTotalTicket, subTotalFood, discount, total, bDate
+                ));
             }
             cursor.close();
         }
