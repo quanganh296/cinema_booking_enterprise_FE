@@ -162,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
     private com.ptithcm.movieproject.storage.MovieDatabaseHelper movieDbHelper;
     private boolean isBookingPending = false;
     private ActivityMainBinding binding;
+    private boolean isEnglishActive = false;
 
     // State parameters
     private View activeMainScreen;
@@ -193,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Password credentials inputs
     private TextInputEditText etLoginEmail, etLoginPassword;
-    private TextInputEditText etRegName, etRegPhone, etRegEmail, etRegPassword;
+    private TextInputEditText etRegName, etRegPhone, etRegEmail, etRegPassword, etRegConfirmPassword;
     private CheckBox cbRegTerms;
 
     // Change Password inputs
@@ -229,8 +230,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         // Initialize user database with mock user references
-        mockUsers.add(new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "123456"));
-        mockUsers.add(new User("CinePass Member", "user@cinepass.com", "0909998887", "password"));
+        mockUsers.add(new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "12345678"));
+        mockUsers.add(new User("CinePass Member", "user@gmail.com", "0909998887", "password"));
 
         // Initialize lists & metadata
         initDataLists();
@@ -249,6 +250,7 @@ public class MainActivity extends AppCompatActivity {
         loadUserData();
         switchToScreen(layoutAppContent);
         switchToTab(viewTabHome);
+        applyLanguage();
     }
 
     private void initUI() {
@@ -302,6 +304,7 @@ public class MainActivity extends AppCompatActivity {
         etRegPhone = binding.etRegPhone;
         etRegEmail = binding.etRegEmail;
         etRegPassword = binding.etRegPassword;
+        etRegConfirmPassword = binding.etRegConfirmPassword;
         cbRegTerms = binding.cbRegTerms;
 
         // Change password inputs
@@ -551,7 +554,7 @@ public class MainActivity extends AppCompatActivity {
         if (menuVouchers != null) {
             menuVouchers.setOnClickListener(v -> {
                 layoutCustomDrawer.setVisibility(View.GONE);
-                showVouchersDialog();
+                showSavedPromotionsPage();
             });
         }
         if (menuSettings != null) {
@@ -605,6 +608,20 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Validate format: gmail ending with @gmail.com and no other special/accented/strange characters
+        String emailLower = email.toLowerCase();
+        boolean isValidGmail = emailLower.matches("^[a-z0-9.]+@gmail\\.com$");
+        if (!isValidGmail) {
+            Toast.makeText(this, "Email không đúng định dạng (@gmail.com) hoặc chứa ký tự đặc biệt!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Validate password length
+        if (password.length() < 8) {
+            Toast.makeText(this, "Mật khẩu phải chứa ít nhất 8 ký tự!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         User found = null;
         for (User u : mockUsers) {
             if (u.email.equalsIgnoreCase(email) && u.password.equals(password)) {
@@ -625,7 +642,7 @@ public class MainActivity extends AppCompatActivity {
                 switchToTab(viewTabHome);
             }
         } else {
-            Toast.makeText(this, "Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Đăng nhập thất bại. Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -649,20 +666,44 @@ public class MainActivity extends AppCompatActivity {
         String phone = etRegPhone.getText().toString().trim();
         String email = etRegEmail.getText().toString().trim();
         String password = etRegPassword.getText().toString();
+        String confirmPassword = etRegConfirmPassword != null ? etRegConfirmPassword.getText().toString() : "";
         boolean termsChecked = cbRegTerms.isChecked();
 
-        if (name.isEmpty() || phone.isEmpty() || email.isEmpty() || password.isEmpty()) {
+        if (name.isEmpty() || phone.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
             Toast.makeText(this, "Vui lòng điền đầy đủ các thông tin!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (password.length() < 6) {
-            Toast.makeText(this, "Mật khẩu tối thiểu có 6 ký tự!", Toast.LENGTH_SHORT).show();
+        // 1. Gmail validation: must end with @gmail.com and contain no special/strange characters other than standard alphanumeric or dots in username.
+        String emailLower = email.toLowerCase();
+        boolean isValidGmail = emailLower.matches("^[a-z0-9.]+@gmail\\.com$");
+        if (!isValidGmail) {
+            Toast.makeText(this, "Email không hợp lệ! Gmail phải đúng định dạng (có đuôi @gmail.com ở sau và không chứa ký tự lạ/đặc biệt).", Toast.LENGTH_LONG).show();
             return;
         }
 
+        // 2. Password validation: must be at least 8 characters
+        if (password.length() < 8) {
+            Toast.makeText(this, "Mật khẩu phải từ 8 ký tự trở lên!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 3. Confirm password validation: password and confirmPassword must match
+        if (!password.equals(confirmPassword)) {
+            Toast.makeText(this, "Mật khẩu và ô xác nhận mật khẩu không trùng khớp!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 4. Phone validation: phone must be at least 10 digits and only containing numbers
+        boolean isValidPhone = phone.length() >= 10 && phone.matches("^[0-9]+$");
+        if (!isValidPhone) {
+            Toast.makeText(this, "Số điện thoại phải bao gồm từ 10 chữ số trở lên và không chứa ký tự khác!", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // 5. Terms agreement checkbox
         if (!termsChecked) {
-            Toast.makeText(this, "Vui lòng chấp nhận điều khoản để đăng ký!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Bạn phải tích vào ô đồng ý với các điều khoản để đăng ký thành công!", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -1581,6 +1622,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tvDetailSynopsis.setText(synopsis);
         
+        binding.btnDetailAction.setVisibility(View.VISIBLE);
         binding.btnDetailAction.setText("ĐÃ HIỂU, ĐĂNG KÝ NHẬN TIN");
         binding.btnDetailAction.setOnClickListener(v -> {
             if (currentUser == null) {
@@ -1611,6 +1653,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tvDetailSynopsis.setText(details);
 
+        binding.btnDetailAction.setVisibility(View.VISIBLE);
         binding.btnDetailAction.setText("XEM LỊCH CHIẾU & ĐẶT VÉ NGAY");
         binding.btnDetailAction.setOnClickListener(v -> {
             showShowtimeSelectionDialog(movieToBook);
@@ -3167,15 +3210,15 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tvDetailSynopsis.setText(details);
 
-        binding.btnDetailAction.setText("LƯU ƯU ĐÃI NÀY VÀO VÍ");
-        binding.btnDetailAction.setOnClickListener(v -> {
-            if (currentUser == null) {
-                Toast.makeText(this, "Yêu cầu đăng nhập: Vui lòng đăng nhập tài khoản trước khi lưu ưu đãi này!", Toast.LENGTH_SHORT).show();
-                switchToScreen(layoutLogin);
-                return;
-            }
-            Toast.makeText(this, "Ưu đãi đã được lưu vào ví thành viên của bạn thành công!", Toast.LENGTH_SHORT).show();
-        });
+        if (currentUser == null) {
+            binding.btnDetailAction.setVisibility(View.GONE);
+        } else {
+            binding.btnDetailAction.setVisibility(View.VISIBLE);
+            binding.btnDetailAction.setText("LƯU ƯU ĐÃI NÀY VÀO VÍ");
+            binding.btnDetailAction.setOnClickListener(v -> {
+                savePromotionToWallet(title);
+            });
+        }
 
         if (binding.layoutDetailVisualBg != null) {
             binding.layoutDetailVisualBg.setBackgroundColor(Color.parseColor("#7C2D12"));
@@ -3435,13 +3478,23 @@ public class MainActivity extends AppCompatActivity {
 
     private void showSettingsDialog() {
         String[] langs = {"Tiếng Việt (Vietnamese)", "English"};
+        int defaultSelected = isEnglishActive ? 1 : 0;
+        
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("CÀI ĐẶT ỨNG DỤNG")
-            .setSingleChoiceItems(langs, 0, (dialog, which) -> {
-                Toast.makeText(this, "Đã chuyển đổi ngôn ngữ thành công!", Toast.LENGTH_SHORT).show();
+            .setTitle(isEnglishActive ? "APP SETTINGS" : "CÀI ĐẶT ỨNG DỤNG")
+            .setSingleChoiceItems(langs, defaultSelected, (dialog, which) -> {
+                boolean newLangEn = (which == 1);
+                getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("is_english", newLangEn)
+                    .apply();
+                isEnglishActive = newLangEn;
+                applyLanguage();
+                
+                Toast.makeText(this, isEnglishActive ? "Language changed successfully!" : "Đã chuyển đổi ngôn ngữ thành công!", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
             })
-            .setNeutralButton("Đóng", null)
+            .setNeutralButton(isEnglishActive ? "Close" : "Đóng", null)
             .show();
     }
 
@@ -3707,6 +3760,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void saveBookedTicketsToPrefs() {
         try {
+            if (movieDbHelper != null) {
+                for (Ticket t : bookedTickets) {
+                    movieDbHelper.insertOrUpdateTicket(t);
+                }
+            }
             android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
             android.content.SharedPreferences.Editor editor = prefs.edit();
             com.google.gson.Gson gson = new com.google.gson.Gson();
@@ -3720,19 +3778,280 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadBookedTicketsFromPrefs() {
         try {
-            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-            String json = prefs.getString("booked_tickets", null);
-            if (json != null) {
-                com.google.gson.Gson gson = new com.google.gson.Gson();
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<Ticket>>(){}.getType();
-                ArrayList<Ticket> loaded = gson.fromJson(json, type);
-                if (loaded != null) {
-                    bookedTickets.clear();
-                    bookedTickets.addAll(loaded);
+            bookedTickets.clear();
+            if (movieDbHelper != null) {
+                List<Ticket> dbTickets = movieDbHelper.getAllTickets();
+                if (dbTickets != null && !dbTickets.isEmpty()) {
+                    bookedTickets.addAll(dbTickets);
+                }
+            }
+            if (bookedTickets.isEmpty()) {
+                android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+                String json = prefs.getString("booked_tickets", null);
+                if (json != null) {
+                    com.google.gson.Gson gson = new com.google.gson.Gson();
+                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<Ticket>>(){}.getType();
+                    ArrayList<Ticket> loaded = gson.fromJson(json, type);
+                    if (loaded != null) {
+                        bookedTickets.addAll(loaded);
+                    }
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private void applyLanguage() {
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        isEnglishActive = prefs.getBoolean("is_english", false);
+
+        if (navTextHome != null) navTextHome.setText(isEnglishActive ? "Home" : "Trang chủ");
+        if (navTextPlaces != null) navTextPlaces.setText(isEnglishActive ? "Cinemas" : "Rạp phim");
+        if (navTextTickets != null) navTextTickets.setText(isEnglishActive ? "My Tickets" : "Vé của tôi");
+        if (navTextProfile != null) navTextProfile.setText(isEnglishActive ? "Profile" : "Tài khoản");
+
+        if (etHomeSearch != null) etHomeSearch.setHint(isEnglishActive ? "Search movies by title or genre..." : "Tìm kiếm phim theo tên hoặc thể loại...");
+
+        if (binding.tvSectionNowShowing != null) {
+            binding.tvSectionNowShowing.setText(isEnglishActive ? "Now Showing" : "Phim đang chiếu");
+        }
+        if (binding.tvSectionComingSoon != null) {
+            binding.tvSectionComingSoon.setText(isEnglishActive ? "Coming Soon" : "Phim sắp chiếu");
+        }
+        if (binding.tvSectionPromotions != null) {
+            binding.tvSectionPromotions.setText(isEnglishActive ? "Offers & Promotions" : "Ưu đãi/ Khuyến mãi");
+        }
+
+        if (binding.btnViewAllNowShowing != null) {
+            binding.btnViewAllNowShowing.setText(isEnglishActive ? "View all →" : "Xem tất cả →");
+        }
+        if (binding.btnViewAllComingSoon != null) {
+            binding.btnViewAllComingSoon.setText(isEnglishActive ? "View all →" : "Xem tất cả →");
+        }
+        if (binding.btnViewAllPromotions != null) {
+            binding.btnViewAllPromotions.setText(isEnglishActive ? "View all →" : "Xem tất cả →");
+        }
+
+        if (binding.tvGoRegister != null) {
+            binding.tvGoRegister.setText(isEnglishActive ? "Register now" : "Đăng ký ngay");
+        }
+        if (binding.tvGoLogin != null) {
+            binding.tvGoLogin.setText(isEnglishActive ? "Login now" : "Đăng nhập ngay");
+        }
+        if (binding.btnLoginSubmit != null) {
+            binding.btnLoginSubmit.setText(isEnglishActive ? "LOGIN" : "ĐĂNG NHẬP");
+        }
+        if (binding.btnRegSubmit != null) {
+            binding.btnRegSubmit.setText(isEnglishActive ? "REGISTER" : "ĐĂNG KÝ");
+        }
+        if (binding.cbRegTerms != null) {
+            binding.cbRegTerms.setText(isEnglishActive ? "I agree to the Terms and Conditions of CinePass" : "Tôi đồng ý với các Điều khoản và Chế độ sử dụng của CinePass");
+        }
+    }
+
+    private void savePromotionToWallet(String promoTitle) {
+        if (currentUser == null) return;
+        String key = "saved_promos_" + currentUser.email;
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        String savedString = prefs.getString(key, "");
+        java.util.Set<String> savedSet = new java.util.LinkedHashSet<>();
+        if (!savedString.isEmpty()) {
+            savedSet.addAll(java.util.Arrays.asList(savedString.split(";;;")));
+        }
+        if (savedSet.contains(promoTitle)) {
+            Toast.makeText(this, isEnglishActive ? "This offer has been saved already!" : "Ưu đãi này đã được lưu vào ví trước đó!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        savedSet.add(promoTitle);
+        StringBuilder sb = new StringBuilder();
+        for (String s : savedSet) {
+            if (sb.length() > 0) sb.append(";;;");
+            sb.append(s);
+        }
+        prefs.edit().putString(key, sb.toString()).apply();
+        Toast.makeText(this, isEnglishActive ? "Offer saved to your wallet successfully!" : "Ưu đãi đã được lưu vào ví thành viên của bạn thành công!", Toast.LENGTH_SHORT).show();
+    }
+
+    private List<String> getSavedPromotions() {
+        List<String> list = new ArrayList<>();
+        if (currentUser == null) return list;
+        String key = "saved_promos_" + currentUser.email;
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        String savedString = prefs.getString(key, "");
+        if (!savedString.isEmpty()) {
+            list.addAll(java.util.Arrays.asList(savedString.split(";;;")));
+        }
+        return list;
+    }
+
+    private void showSavedPromotionsPage() {
+        final android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setCancelable(true);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#0F111E"));
+        root.setPadding(30, 60, 30, 30);
+
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, 30);
+
+        TextView backBtn = new TextView(this);
+        backBtn.setText("←");
+        backBtn.setTextColor(Color.WHITE);
+        backBtn.setTextSize(24);
+        backBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        backBtn.setPadding(10, 10, 30, 10);
+        backBtn.setFocusable(true);
+        backBtn.setClickable(true);
+        backBtn.setOnClickListener(v -> dialog.dismiss());
+        header.addView(backBtn);
+
+        TextView title = new TextView(this);
+        title.setText(isEnglishActive ? "OFFERS & PROMOTIONS" : "ƯU ĐÃI & KHUYẾN MÃI");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        header.addView(title);
+        root.addView(header);
+
+        if (currentUser == null) {
+            // Not logged in -> Show ONLY the requested text: "bạn chưa thêm vé nào"
+            TextView emptyText = new TextView(this);
+            emptyText.setText("bạn chưa thêm vé nào");
+            emptyText.setTextColor(Color.parseColor("#9CA3AF"));
+            emptyText.setTextSize(16);
+            emptyText.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
+            emptyText.setLayoutParams(lp);
+            root.addView(emptyText);
+        } else {
+            // Logged in -> Show list of saved promotions
+            List<String> savedTitles = getSavedPromotions();
+            List<Promotion> savedPromos = new ArrayList<>();
+            for (String t : savedTitles) {
+                for (Promotion p : promotionsList) {
+                    if (p.title.equalsIgnoreCase(t)) {
+                        savedPromos.add(p);
+                        break;
+                    }
+                }
+            }
+
+            if (savedPromos.isEmpty()) {
+                TextView emptyText = new TextView(this);
+                emptyText.setText(isEnglishActive ? "No saved offers yet!" : "Bạn chưa lưu ưu đãi nào!");
+                emptyText.setTextColor(Color.parseColor("#9CA3AF"));
+                emptyText.setTextSize(15);
+                emptyText.setGravity(android.view.Gravity.CENTER);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
+                emptyText.setLayoutParams(lp);
+                root.addView(emptyText);
+            } else {
+                android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+                LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
+                scrollView.setLayoutParams(scrollLp);
+                scrollView.setVerticalScrollBarEnabled(false);
+
+                LinearLayout listContainer = new LinearLayout(this);
+                listContainer.setOrientation(LinearLayout.VERTICAL);
+                listContainer.setPadding(0, 10, 0, 10);
+
+                for (Promotion item : savedPromos) {
+                    MaterialCardView card = new MaterialCardView(this);
+                    LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    cardLp.setMargins(0, 0, 0, 20);
+                    card.setLayoutParams(cardLp);
+                    card.setCardBackgroundColor(Color.parseColor("#131520"));
+                    card.setCardElevation(0);
+                    card.setRadius(24.0f);
+                    card.setStrokeWidth(0);
+
+                    LinearLayout cardInner = new LinearLayout(this);
+                    cardInner.setOrientation(LinearLayout.HORIZONTAL);
+                    cardInner.setPadding(16, 16, 16, 16);
+                    cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                    // Gift icon on left
+                    MaterialCardView imgCard = new MaterialCardView(this);
+                    LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
+                        (int)(80 * getResources().getDisplayMetrics().density), 
+                        (int)(100 * getResources().getDisplayMetrics().density));
+                    imgCard.setLayoutParams(imgLp);
+                    imgCard.setRadius((float)(12 * getResources().getDisplayMetrics().density));
+                    imgCard.setStrokeWidth(0);
+                    imgCard.setCardElevation(0);
+
+                    FrameLayout imgBg = new FrameLayout(this);
+                    imgBg.setBackgroundColor(Color.parseColor("#7C2D12"));
+
+                    ImageView imgIcon = new ImageView(this);
+                    FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
+                        (int)(34 * getResources().getDisplayMetrics().density), 
+                        (int)(34 * getResources().getDisplayMetrics().density));
+                    iconLp.gravity = android.view.Gravity.CENTER;
+                    imgIcon.setLayoutParams(iconLp);
+                    imgIcon.setImageResource(R.drawable.ic_gift);
+                    imgIcon.setColorFilter(Color.WHITE);
+
+                    imgBg.addView(imgIcon);
+                    imgCard.addView(imgBg);
+                    cardInner.addView(imgCard);
+
+                    // Text fields on right
+                    LinearLayout infoLayout = new LinearLayout(this);
+                    infoLayout.setOrientation(LinearLayout.VERTICAL);
+                    LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                    infoLp.setMargins((int)(16 * getResources().getDisplayMetrics().density), 0, 0, 0);
+                    infoLayout.setLayoutParams(infoLp);
+
+                    TextView pTitle = new TextView(this);
+                    pTitle.setText(item.title);
+                    pTitle.setTextColor(Color.WHITE);
+                    pTitle.setTextSize(15);
+                    pTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                    infoLayout.addView(pTitle);
+
+                    TextView pSummary = new TextView(this);
+                    pSummary.setText(item.summary);
+                    pSummary.setTextColor(Color.parseColor("#CBD5E0"));
+                    pSummary.setTextSize(12);
+                    pSummary.setPadding(0, 4, 0, 4);
+                    infoLayout.addView(pSummary);
+
+                    TextView pActionHint = new TextView(this);
+                    pActionHint.setText(isEnglishActive ? "■ TAP TO VIEW DETAILS" : "■ BẤM ĐỂ XEM CHI TIẾT");
+                    pActionHint.setTextColor(Color.parseColor("#10B981"));
+                    pActionHint.setTextSize(11);
+                    pActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
+                    pActionHint.setPadding(0, 4, 0, 0);
+                    infoLayout.addView(pActionHint);
+
+                    cardInner.addView(infoLayout);
+                    card.addView(cardInner);
+
+                    card.setOnClickListener(v -> {
+                        dialog.dismiss();
+                        showPromoDialog(item.title, item.details);
+                    });
+
+                    listContainer.addView(card);
+                }
+                scrollView.addView(listContainer);
+                root.addView(scrollView);
+            }
+        }
+
+        dialog.setContentView(root);
+        dialog.show();
     }
 }
