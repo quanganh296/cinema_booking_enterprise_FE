@@ -117,10 +117,13 @@ public class MainActivity extends AppCompatActivity {
         public String title;
         public String summary;
         public String details;
-        public Promotion(String title, String summary, String details) {
+
+        public String imageResName;
+        public Promotion(String title, String summary, String details, String imageResName) {
             this.title = title;
             this.summary = summary;
             this.details = details;
+            this.imageResName = imageResName;
         }
     }
 
@@ -473,37 +476,27 @@ public class MainActivity extends AppCompatActivity {
         if (binding.btnPromo1 != null) {
             binding.btnPromo1.setOnClickListener(v -> {
                 if (promotionsList.isEmpty()) initDataLists();
-                Promotion item = promotionsList.get(0);
-                showPromoDialog(item.title, item.details);
+                showPromoDialog(promotionsList.get(0));
             });
         }
         if (binding.btnPromo2 != null) {
             binding.btnPromo2.setOnClickListener(v -> {
                 if (promotionsList.isEmpty()) initDataLists();
-                Promotion item = promotionsList.get(1);
-                showPromoDialog(item.title, item.details);
+                showPromoDialog(promotionsList.get(1));
             });
         }
         if (binding.btnPromo3 != null) {
             binding.btnPromo3.setOnClickListener(v -> {
                 if (promotionsList.isEmpty()) initDataLists();
                 Promotion item = promotionsList.size() > 2 ? promotionsList.get(2) : null;
-                if (item != null) {
-                    showPromoDialog(item.title, item.details);
-                } else {
-                    showPromoDialog("Thứ Hai Vui Vẻ - Đồng giá 50k", "Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.");
-                }
+                showPromoDialog(item != null ? item : new Promotion("Thứ Hai Vui Vẻ - Đồng giá 50k", "Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.", "Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.", "screen2"));
             });
         }
         if (binding.btnPromo4 != null) {
             binding.btnPromo4.setOnClickListener(v -> {
                 if (promotionsList.isEmpty()) initDataLists();
                 Promotion item = promotionsList.size() > 3 ? promotionsList.get(3) : null;
-                if (item != null) {
-                    showPromoDialog(item.title, item.details);
-                } else {
-                    showPromoDialog("HSSV Đồng Giá 45k", "Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.");
-                }
+                showPromoDialog(item != null ? item : new Promotion("HSSV Đồng Giá 45k", "Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.", "Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.", "screen3"));
             });
         }
 
@@ -2892,7 +2885,6 @@ public class MainActivity extends AppCompatActivity {
                         cardInner.setPadding(16, 16, 16, 16);
                         cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-                        // Image card on left
                         MaterialCardView imgCard = new MaterialCardView(MainActivity.this);
                         LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), (int)(100 * getResources().getDisplayMetrics().density));
                         imgCard.setLayoutParams(imgLp);
@@ -2901,20 +2893,28 @@ public class MainActivity extends AppCompatActivity {
                         imgCard.setCardElevation(0);
 
                         FrameLayout imgBg = new FrameLayout(MainActivity.this);
-                        imgBg.setBackgroundColor(Color.parseColor("#7C2D12")); // Orange-red warm bg for gifts
+                        imgBg.setBackgroundColor(Color.parseColor("#7C2D12"));
 
                         ImageView imgIcon = new ImageView(MainActivity.this);
-                        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams((int)(34 * getResources().getDisplayMetrics().density), (int)(34 * getResources().getDisplayMetrics().density));
-                        iconLp.gravity = android.view.Gravity.CENTER;
+                        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
                         imgIcon.setLayoutParams(iconLp);
-                        imgIcon.setImageResource(R.drawable.ic_gift);
-                        imgIcon.setColorFilter(Color.WHITE);
+
+                        // Nạp ảnh banner từ thư mục events
+                        int resId = getResources().getIdentifier(item.imageResName, "drawable", getPackageName());
+                        if (resId != 0) {
+                            imgIcon.setImageResource(resId);
+                            imgIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                            imgIcon.setPadding(0, 0, 0, 0);
+                        } else {
+                            imgIcon.setImageResource(R.drawable.ic_gift);
+                            imgIcon.setColorFilter(Color.WHITE);
+                            imgIcon.setPadding(32, 32, 32, 32);
+                        }
 
                         imgBg.addView(imgIcon);
                         imgCard.addView(imgBg);
                         cardInner.addView(imgCard);
 
-                        // Text content layout on right
                         LinearLayout infoLayout = new LinearLayout(MainActivity.this);
                         infoLayout.setOrientation(LinearLayout.VERTICAL);
                         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
@@ -2947,7 +2947,7 @@ public class MainActivity extends AppCompatActivity {
 
                         card.setOnClickListener(v -> {
                             dialog.dismiss();
-                            showPromoDialog(item.title, item.details);
+                            showPromoDialog(item); // Gọi hàm mới truyền đối tượng đầy đủ
                         });
 
                         listContainer.addView(card);
@@ -3263,17 +3263,17 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // Promos list
-        promotionsList.add(new Promotion("Mã giảm 30k khi thanh toán MoMo/ZaloPay", "Ưu đãi trực tuyến cho vé xem phim", "Nhận ngay voucher trị giá 30.000đ khi thực hiện giao dịch thanh toán vé xem phim trực tuyến qua ví MoMo hoặc ZaloPay.\n■ Mã coupon: MOMO30K\n■ Hạn dùng: 30/06/2026\n■ Điều kiện: Áp dụng cho phòng chiếu 2D toàn hệ thống CineBooking."));
-        promotionsList.add(new Promotion("Bảng giá bắp nước ưu đãi", "Tiết kiệm 20% khi đặt trước combo", "Tiết kiệm tới 20% khi đặt trước combo bắp nước đi kèm cùng vé xem phim:\n■ Combo Đơn (1 Bắp + 1 Nước): 65.000đ\n■ Combo Đôi (1 Bắp + 2 Nước): 85.000đ\n■ Combo Gia Đình (2 Bắp + 3 Nước): 115.000đ\nNhận bỏng bắp ấm giòn tại quầy dịch vụ!"));
-        promotionsList.add(new Promotion("Thứ Hai Vui Vẻ - Đồng giá 50k", "Ưu đãi đặc biệt đầu tuần", "Khởi động tuần mới tràn đầy năng lượng cùng suất chiếu đồng giá cực shock:\n■ Vé 2D đồng giá: 50.000đ/vé.\n■ Ngày áp dụng: Cả ngày Thứ Hai hàng tuần.\n■ Lưu ý: Không áp dụng kèm các chương trình khuyến mãi khác."));
-        promotionsList.add(new Promotion("HSSV Đồng Giá 45k", "Tiết kiệm tối đa cho giới trẻ", "Đặc quyền dành riêng cho học sinh, sinh viên khi đến rạp trải nghiệm:\n■ Vé 2D Standard: 45.000đ/vé.\n■ Điều kiện: Xuất trình thẻ HSSV chính chủ còn hạn dưới 22 tuổi.\n■ Áp dụng: Toàn quốc, từ Thứ Hai đến Thứ Sáu."));
-        promotionsList.add(new Promotion("Birthday Member - Nhận quà miễn phí", "Món quà sinh nhật ý nghĩa", "Cùng CineBooking đón mừng tuổi mới rực rỡ với quà tặng ngọt ngào:\n■ Quà tặng: Miễn phí 1 Combo Đơn (1 bắp + 1 nước ngọt).\n■ Cách nhận: Xuất trình CCCD trùng ngày sinh vào tuần sinh nhật.\n■ Đối tượng: Thành viên có thẻ Vip hoặc Standard tích điểm."));
-        promotionsList.add(new Promotion("Ưu đãi thẻ tín dụng VISA/Mastercard", "Hoàn tiền ngay 10%", "Trải nghiệm thanh toán không tiền mặt tiện lợi, nhận hoàn tiền vô đối:\n■ Ưu đãi: Hoàn tiền 10% (tối đa 50.000đ) tổng hóa đơn.\n■ Quà tặng kèm: Tặng voucher bắp ngọt miễn phí cho lần đặt tiếp theo.\n■ Áp dụng: Khi liên kết và thanh toán bằng thẻ VISA/Mastercard."));
-        promotionsList.add(new Promotion("Ngày hội Độc Thân 11/11", "Mua 1 tặng 1 nước ngọt", "Độc thân không cô đơn, đã có CineBooking đồng hành cùng bạn:\n■ Ưu đãi: Mua 1 vé xem phim bất kỳ tặng ngay 1 ly Pepsi mát lạnh.\n■ Thời gian: Suất chiếu muộn sau 21h00 ngày 11/11.\n■ Phạm vi: Áp dụng trực tiếp tại quầy thanh toán."));
-        promotionsList.add(new Promotion("Mở rạp sáng sớm - Đồng giá 45k", "Suất chiếu sớm tiết kiệm", "Dành cho những mọt phim thích tận hưởng không gian rạp yên tĩnh buổi sớm:\n■ Đồng giá vé: 45.000đ/vé.\n■ Thời gian áp dụng: Các suất chiếu trước 10h00 sáng hàng ngày.\n■ Áp dụng cho: Mọi độ tuổi phòng chiếu tiêu chuẩn 2D."));
-        promotionsList.add(new Promotion("Đại tiệc cuối tháng - Thứ Tư đồng giá", "Săn vé cực rẻ", "Đại tiệc điện ảnh tưng bừng ngày cuối tháng không thể bỏ qua:\n■ Đồng giá vé: 50.000đ cho tất cả suất chiếu.\n■ Thời gian: Ngày Thứ Tư cuối cùng của mỗi tháng lịch dương.\n■ Áp dụng cho: Toàn bộ danh sách phim đang khởi chiếu tại rạp."));
-        promotionsList.add(new Promotion("Combo Gia Đình Family - Giảm 20%", "Trải nghiệm cuối tuần trọn vẹn", "Gắn kết tình cảm gia đình cùng những bộ phim hoạt hình, bom tấn xuất sắc:\n■ Chi tiết combo: Gồm 4 vé xem phim kèm 2 Combo lớn (bắp + nước).\n■ Giảm giá: Chiết khấu trực tiếp 20% trên tổng giá trị hóa đơn gốc.\n■ Thời gian: Áp dụng vào Thứ Bảy và Chủ Nhật."));
-        promotionsList.add(new Promotion("Ưu đãi cuối tuần IMAX - Giảm 50k", "Săn vé IMAX cực cháy", "Đặc quyền tận hưởng trải nghiệm điện ảnh chuẩn đỉnh cao toàn cầu:\n■ Vé IMAX: Giảm trực tiếp 50.000đ/vé.\n■ Ngày áp dụng: Áp dụng cho các suất chiếu IMAX vào Thứ Bảy, Chủ Nhật hàng tuần.\n■ Cách nhận: Nhập mã IMAX50K tại ví voucher của bạn."));
+        promotionsList.add(new Promotion("Mã giảm 30k khi thanh toán MoMo/ZaloPay", "Ưu đãi trực tuyến cho vé xem phim", "Nhận ngay voucher trị giá 30.000đ khi thực hiện giao dịch thanh toán vé xem phim trực tuyến qua ví MoMo hoặc ZaloPay.\n■ Mã coupon: MOMO30K\n■ Hạn dùng: 30/06/2026\n■ Điều kiện: Áp dụng cho phòng chiếu 2D toàn hệ thống CineBooking.","screen1"));
+        promotionsList.add(new Promotion("Bảng giá bắp nước ưu đãi", "Tiết kiệm 20% khi đặt trước combo", "Tiết kiệm tới 20% khi đặt trước combo bắp nước đi kèm cùng vé xem phim:\n■ Combo Đơn (1 Bắp + 1 Nước): 65.000đ\n■ Combo Đôi (1 Bắp + 2 Nước): 85.000đ\n■ Combo Gia Đình (2 Bắp + 3 Nước): 115.000đ\nNhận bỏng bắp ấm giòn tại quầy dịch vụ!","screen2"));
+        promotionsList.add(new Promotion("Thứ Hai Vui Vẻ - Đồng giá 50k", "Ưu đãi đặc biệt đầu tuần", "Khởi động tuần mới tràn đầy năng lượng cùng suất chiếu đồng giá cực shock:\n■ Vé 2D đồng giá: 50.000đ/vé.\n■ Ngày áp dụng: Cả ngày Thứ Hai hàng tuần.\n■ Lưu ý: Không áp dụng kèm các chương trình khuyến mãi khác.","screen3"));
+        promotionsList.add(new Promotion("HSSV Đồng Giá 45k", "Tiết kiệm tối đa cho giới trẻ", "Đặc quyền dành riêng cho học sinh, sinh viên khi đến rạp trải nghiệm:\n■ Vé 2D Standard: 45.000đ/vé.\n■ Điều kiện: Xuất trình thẻ HSSV chính chủ còn hạn dưới 22 tuổi.\n■ Áp dụng: Toàn quốc, từ Thứ Hai đến Thứ Sáu.","screen2"));
+        promotionsList.add(new Promotion("Birthday Member - Nhận quà miễn phí", "Món quà sinh nhật ý nghĩa", "Cùng CineBooking đón mừng tuổi mới rực rỡ với quà tặng ngọt ngào:\n■ Quà tặng: Miễn phí 1 Combo Đơn (1 bắp + 1 nước ngọt).\n■ Cách nhận: Xuất trình CCCD trùng ngày sinh vào tuần sinh nhật.\n■ Đối tượng: Thành viên có thẻ Vip hoặc Standard tích điểm.","screen1"));
+        promotionsList.add(new Promotion("Ưu đãi thẻ tín dụng VISA/Mastercard", "Hoàn tiền ngay 10%", "Trải nghiệm thanh toán không tiền mặt tiện lợi, nhận hoàn tiền vô đối:\n■ Ưu đãi: Hoàn tiền 10% (tối đa 50.000đ) tổng hóa đơn.\n■ Quà tặng kèm: Tặng voucher bắp ngọt miễn phí cho lần đặt tiếp theo.\n■ Áp dụng: Khi liên kết và thanh toán bằng thẻ VISA/Mastercard.","screen4"));
+        promotionsList.add(new Promotion("Ngày hội Độc Thân 11/11", "Mua 1 tặng 1 nước ngọt", "Độc thân không cô đơn, đã có CineBooking đồng hành cùng bạn:\n■ Ưu đãi: Mua 1 vé xem phim bất kỳ tặng ngay 1 ly Pepsi mát lạnh.\n■ Thời gian: Suất chiếu muộn sau 21h00 ngày 11/11.\n■ Phạm vi: Áp dụng trực tiếp tại quầy thanh toán.","screen1"));
+        promotionsList.add(new Promotion("Mở rạp sáng sớm - Đồng giá 45k", "Suất chiếu sớm tiết kiệm", "Dành cho những mọt phim thích tận hưởng không gian rạp yên tĩnh buổi sớm:\n■ Đồng giá vé: 45.000đ/vé.\n■ Thời gian áp dụng: Các suất chiếu trước 10h00 sáng hàng ngày.\n■ Áp dụng cho: Mọi độ tuổi phòng chiếu tiêu chuẩn 2D.","screen2"));
+        promotionsList.add(new Promotion("Đại tiệc cuối tháng - Thứ Tư đồng giá", "Săn vé cực rẻ", "Đại tiệc điện ảnh tưng bừng ngày cuối tháng không thể bỏ qua:\n■ Đồng giá vé: 50.000đ cho tất cả suất chiếu.\n■ Thời gian: Ngày Thứ Tư cuối cùng của mỗi tháng lịch dương.\n■ Áp dụng cho: Toàn bộ danh sách phim đang khởi chiếu tại rạp.","screen1"));
+        promotionsList.add(new Promotion("Combo Gia Đình Family - Giảm 20%", "Trải nghiệm cuối tuần trọn vẹn", "Gắn kết tình cảm gia đình cùng những bộ phim hoạt hình, bom tấn xuất sắc:\n■ Chi tiết combo: Gồm 4 vé xem phim kèm 2 Combo lớn (bắp + nước).\n■ Giảm giá: Chiết khấu trực tiếp 20% trên tổng giá trị hóa đơn gốc.\n■ Thời gian: Áp dụng vào Thứ Bảy và Chủ Nhật.","screen3"));
+        promotionsList.add(new Promotion("Ưu đãi cuối tuần IMAX - Giảm 50k", "Săn vé IMAX cực cháy", "Đặc quyền tận hưởng trải nghiệm điện ảnh chuẩn đỉnh cao toàn cầu:\n■ Vé IMAX: Giảm trực tiếp 50.000đ/vé.\n■ Ngày áp dụng: Áp dụng cho các suất chiếu IMAX vào Thứ Bảy, Chủ Nhật hàng tuần.\n■ Cách nhận: Nhập mã IMAX50K tại ví voucher của bạn.","screen1"));
     }
 
     private void resolveMoviePoster(final String title, final String originalUrl) {
@@ -3395,20 +3395,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void showPromoDialog(String title, String details) {
-        if (layoutItemDetail == null) return;
+    private void showPromoDialog(Promotion item) {
+        if (layoutItemDetail == null || item == null) return;
 
         binding.tvDetailHeaderTitle.setText("CHI TIẾT ƯU ĐÃI & KHUYẾN MÃI");
         binding.tvDetailCategoryTag.setText("ƯU ĐÃI HOT");
         binding.tvDetailCategoryTag.setBackgroundColor(Color.parseColor("#F59E0B"));
-        binding.tvDetailTitle.setText(title);
+        binding.tvDetailTitle.setText(item.title);
 
         binding.tvDetailLabelRow1.setText("ĐIỀU KIỆN ÁP DỤNG:");
         binding.tvDetailValueRow1.setText("Tất cả phòng chiếu CineBooking");
         binding.tvDetailLabelRow2.setText("ĐIỀU KIỆN SỬ DỤNG:");
         binding.tvDetailValueRow2.setText("Dành cho tất cả khách hàng / thành viên hệ thống");
 
-        binding.tvDetailSynopsis.setText(details);
+        binding.tvDetailSynopsis.setText(item.details);
 
         if (currentUser == null) {
             binding.btnDetailAction.setVisibility(View.GONE);
@@ -3416,12 +3416,25 @@ public class MainActivity extends AppCompatActivity {
             binding.btnDetailAction.setVisibility(View.VISIBLE);
             binding.btnDetailAction.setText("LƯU ƯU ĐÃI NÀY VÀO VÍ");
             binding.btnDetailAction.setOnClickListener(v -> {
-                savePromotionToWallet(title);
+                savePromotionToWallet(item.title);
             });
         }
 
+        // Hiển thị ảnh banner động dựa trên imageResName
         if (binding.layoutDetailVisualBg != null) {
-            binding.layoutDetailVisualBg.setBackgroundColor(Color.parseColor("#7C2D12"));
+            binding.layoutDetailVisualBg.removeAllViews();
+            ImageView promoIv = new ImageView(this);
+            promoIv.setLayoutParams(new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            promoIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+            int resId = getResources().getIdentifier(item.imageResName, "drawable", getPackageName());
+            if (resId != 0) {
+                promoIv.setImageResource(resId);
+            } else {
+                promoIv.setBackgroundColor(Color.parseColor("#7C2D12"));
+            }
+            binding.layoutDetailVisualBg.addView(promoIv);
         }
 
         switchToScreen(layoutItemDetail);
@@ -4386,10 +4399,11 @@ public class MainActivity extends AppCompatActivity {
                 listContainer.setOrientation(LinearLayout.VERTICAL);
                 listContainer.setPadding(0, 10, 0, 10);
 
+                // Đoạn mã cập nhật vòng lặp for (Promotion item : savedPromos) bên trong phương thức showSavedPromotionsPage()
                 for (Promotion item : savedPromos) {
                     MaterialCardView card = new MaterialCardView(this);
                     LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     cardLp.setMargins(0, 0, 0, 20);
                     card.setLayoutParams(cardLp);
                     card.setCardBackgroundColor(Color.parseColor("#131520"));
@@ -4402,11 +4416,10 @@ public class MainActivity extends AppCompatActivity {
                     cardInner.setPadding(16, 16, 16, 16);
                     cardInner.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-                    // Gift icon on left
                     MaterialCardView imgCard = new MaterialCardView(this);
                     LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
-                        (int)(80 * getResources().getDisplayMetrics().density), 
-                        (int)(100 * getResources().getDisplayMetrics().density));
+                            (int)(80 * getResources().getDisplayMetrics().density),
+                            (int)(100 * getResources().getDisplayMetrics().density));
                     imgCard.setLayoutParams(imgLp);
                     imgCard.setRadius((float)(12 * getResources().getDisplayMetrics().density));
                     imgCard.setStrokeWidth(0);
@@ -4417,22 +4430,29 @@ public class MainActivity extends AppCompatActivity {
 
                     ImageView imgIcon = new ImageView(this);
                     FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
-                        (int)(34 * getResources().getDisplayMetrics().density), 
-                        (int)(34 * getResources().getDisplayMetrics().density));
-                    iconLp.gravity = android.view.Gravity.CENTER;
+                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
                     imgIcon.setLayoutParams(iconLp);
-                    imgIcon.setImageResource(R.drawable.ic_gift);
-                    imgIcon.setColorFilter(Color.WHITE);
+
+                    // Trích xuất hiển thị ảnh động
+                    int resId = getResources().getIdentifier(item.imageResName, "drawable", getPackageName());
+                    if (resId != 0) {
+                        imgIcon.setImageResource(resId);
+                        imgIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        imgIcon.setPadding(0, 0, 0, 0);
+                    } else {
+                        imgIcon.setImageResource(R.drawable.ic_gift);
+                        imgIcon.setColorFilter(Color.WHITE);
+                        imgIcon.setPadding(32, 32, 32, 32);
+                    }
 
                     imgBg.addView(imgIcon);
                     imgCard.addView(imgBg);
                     cardInner.addView(imgCard);
 
-                    // Text fields on right
                     LinearLayout infoLayout = new LinearLayout(this);
                     infoLayout.setOrientation(LinearLayout.VERTICAL);
                     LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
                     infoLp.setMargins((int)(16 * getResources().getDisplayMetrics().density), 0, 0, 0);
                     infoLayout.setLayoutParams(infoLp);
 
@@ -4463,7 +4483,7 @@ public class MainActivity extends AppCompatActivity {
 
                     card.setOnClickListener(v -> {
                         dialog.dismiss();
-                        showPromoDialog(item.title, item.details);
+                        showPromoDialog(item); // Cập nhật sang gọi hàm showPromoDialog mới
                     });
 
                     listContainer.addView(card);
