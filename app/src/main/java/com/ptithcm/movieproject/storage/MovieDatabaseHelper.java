@@ -203,4 +203,9 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         }
         return list;
     }
+
+    public void deleteTicket(String orderCode) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("tickets", "order_code = ?", new String[]{orderCode});
+    }
 }

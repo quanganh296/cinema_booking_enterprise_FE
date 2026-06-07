@@ -35,31 +35,33 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Đăng nhập tài khoản của bạn"
+                android:id="@+id/tv_login_subtitle" android:text="Đăng nhập tài khoản của bạn"
                 android:textColor="#A0AEC0"
                 android:textSize="14sp"/>
 
             <!-- Email Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_login_email"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="40dp"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Email">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_login_email"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Email"
                     android:inputType="textEmailAddress"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Password Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_login_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -68,13 +70,13 @@
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleTint="#A0AEC0"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Mật khẩu">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_login_password"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Mật khẩu"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
@@ -101,7 +103,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chưa có tài khoản? "
+                    android:id="@+id/tv_login_dont_have_acc" android:text="Chưa có tài khoản? "
                     android:textColor="#A0AEC0"/>
                 <TextView
                     android:id="@+id/tv_go_register"
@@ -154,68 +156,72 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Đăng ký tài khoản mới"
+                android:id="@+id/tv_register_subtitle" android:text="Đăng ký tài khoản mới"
                 android:textColor="#A0AEC0"
                 android:textSize="14sp"/>
 
             <!-- Name Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_reg_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Họ và Tên">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Họ và Tên"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Phone Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_reg_phone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Số điện thoại">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_phone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Số điện thoại"
                     android:inputType="phone"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Email Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_reg_email"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Email">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_email"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Email"
                     android:inputType="textEmailAddress"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Password Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_reg_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -224,19 +230,20 @@
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleTint="#A0AEC0"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Mật khẩu">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_password"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Mật khẩu"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Confirm Password Field -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_reg_confirm_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -245,13 +252,13 @@
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleTint="#A0AEC0"
-                android:textColorHint="#718096">
+                android:textColorHint="#718096"
+                android:hint="Xác nhận mật khẩu">
                 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_confirm_password"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Xác nhận mật khẩu"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
@@ -289,7 +296,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Đã có tài khoản? "
+                    android:id="@+id/tv_register_already_have_acc" android:text="Đã có tài khoản? "
                     android:textColor="#A0AEC0"/>
                 <TextView
                     android:id="@+id/tv_go_login"
@@ -331,7 +338,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="THAY ĐỔI MẬT KHẨU"
+                    android:id="@+id/tv_cp_header" android:text="THAY ĐỔI MẬT KHẨU"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold"
@@ -340,6 +347,7 @@
 
             <!-- Old Password -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_cp_old"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
@@ -347,18 +355,19 @@
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
-                app:passwordToggleTint="#A0AEC0">
+                app:passwordToggleTint="#A0AEC0"
+                android:hint="Mật khẩu hiện tại">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_cp_old"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Mật khẩu hiện tại"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- New Password -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_cp_new"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -366,18 +375,19 @@
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
-                app:passwordToggleTint="#A0AEC0">
+                app:passwordToggleTint="#A0AEC0"
+                android:hint="Mật khẩu mới (Tối thiểu 6 ký tự)">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_cp_new"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Mật khẩu mới (Tối thiểu 6 ký tự)"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Confirm New Password -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_cp_confirm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -385,12 +395,12 @@
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
                 app:passwordToggleEnabled="true"
-                app:passwordToggleTint="#A0AEC0">
+                app:passwordToggleTint="#A0AEC0"
+                android:hint="Xác nhận mật khẩu mới">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_cp_confirm"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Xác nhận mật khẩu mới"
                     android:inputType="textPassword"
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
@@ -797,6 +807,7 @@
                                             android:layout_height="match_parent"
                                             android:background="#33E11D48" />
                                         <TextView
+                                            android:id="@+id/tv_overlay_m3"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
@@ -804,7 +815,8 @@
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
-                                            android:textSize="18sp"/>
+                                            android:textSize="18sp"
+                                            android:visibility="gone"/>
                                         <!-- Overlay badge text -->
                                         <TextView
                                             android:layout_width="wrap_content"
@@ -871,7 +883,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="PHÍ PHÔNG:\nQUỶ MẪU"
+                                            android:text="PHÍ PHÔNG:\nQUỶ MẪU" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -929,7 +941,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="YOUR NAME\nP"
+                                            android:text="YOUR NAME\nP" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -987,7 +999,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="DORAEMON\nP"
+                                            android:text="DORAEMON\nP" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -1102,7 +1114,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="SIÊU QUẬY\nMARSUPILAMI"
+                                            android:text="SIÊU QUẬY\nMARSUPILAMI" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#000000"
                                             android:textStyle="bold"
@@ -1113,7 +1125,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
-                                    android:text="SIÊU QUẬY MARSUPILAMI - LỒNG TIẾNG"
+                                    android:text="Câu Chuyện Đồ Chơi 5" android:id="@+id/tv_title_sc1"
                                     android:textColor="#FFFFFF"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
@@ -1151,7 +1163,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="MINIONS &amp;\nQUÁI VẬT"
+                                            android:text="MINIONS &amp;\nQUÁI VẬT" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -1200,7 +1212,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="MÈO MANG MŨ\nP"
+                                            android:text="MÈO MANG MŨ\nP" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -1249,7 +1261,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:layout_gravity="center"
-                                            android:text="CÔ BÉ PONYO\nP"
+                                            android:text="CÔ BÉ PONYO\nP" android:visibility="gone"
                                             android:gravity="center"
                                             android:textColor="#FFFFFF"
                                             android:textStyle="bold"
@@ -1709,7 +1721,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="HỆ THỐNG RẠP CINEPASS"
+                        android:id="@+id/tv_cinemas_header" android:text="HỆ THỐNG RẠP CINEPASS"
                         android:textColor="#FFFFFF"
                         android:textSize="18sp"
                         android:textStyle="bold"
@@ -1934,7 +1946,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="HỒ SƠ CỦA TÔI"
+                        android:id="@+id/tv_profile_header" android:text="HỒ SƠ CỦA TÔI"
                         android:textColor="#FFFFFF"
                         android:textSize="18sp"
                         android:textStyle="bold"
@@ -2188,7 +2200,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="28dp"
                 android:layout_marginTop="24dp"
-                android:text="MÀN CHIẾU PHIM"
+                android:id="@+id/tv_booking_screen_visualizer" android:text="MÀN CHIẾU PHIM"
                 android:textColor="#718096"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -2475,17 +2487,18 @@
 
             <!-- Voucher Box -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_booking_voucher"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
                 app:boxBackgroundColor="#131520"
                 app:boxStrokeColor="#E11D48"
-                android:layout_marginBottom="24dp">
+                android:layout_marginBottom="24dp"
+                android:hint="Voucher giảm giá (VD: CINEPASS10)">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_booking_voucher"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Voucher giảm giá (VD: CINEPASS10)"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"/>
             </com.google.android.material.textfield.TextInputLayout>
@@ -2860,7 +2873,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2D DIGITAL • THUYẾT MINH / PHỤ ĐỀ"
+                            android:id="@+id/tv_showtime_format_info" android:text="2D DIGITAL • THUYẾT MINH / PHỤ ĐỀ"
                             android:textColor="#E11D48"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -2872,7 +2885,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1. CHỌN NGÀY LỊCH CHIẾU:"
+                    android:id="@+id/tv_showtime_date_header" android:text="1. CHỌN NGÀY LỊCH CHIẾU:"
                     android:textColor="#94A3B8"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -2904,7 +2917,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2. CHỌN KHUNG GIỜ CHIẾU:"
+                    android:id="@+id/tv_showtime_clock_header" android:text="2. CHỌN KHUNG GIỜ CHIẾU:"
                     android:textColor="#94A3B8"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -2914,7 +2927,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn."
+                    android:id="@+id/tv_showtime_clock_hint" android:text="* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn."
                     android:textColor="#64748B"
                     android:textSize="11sp"
                     android:layout_marginBottom="16dp"
@@ -2982,7 +2995,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:text="CHI TIẾT RẠP CHIẾU"
+                android:id="@+id/tv_cinema_detail_header" android:text="CHI TIẾT RẠP CHIẾU"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -3227,7 +3240,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TIỆN ÍCH TIÊU CHUẨN RẠP"
+                            android:id="@+id/tv_cinema_detail_amenities_header" android:text="TIỆN ÍCH TIÊU CHUẨN RẠP"
                             android:textColor="#E11D48"
                             android:textSize="13sp"
                             android:textStyle="bold"
@@ -3237,7 +3250,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="■ Hệ thống âm thanh vòm Dolby Atmos đa hướng trung thực\n■ Công nghệ máy chiếu kỹ thuật số Laser RGB sắc nét vượt trội\n■ Ghế ngồi cao cấp, êm ái với không gian để chân rộng rãi\n■ Khu vực quầy bỏng nước đa dạng nhiều hương vị thơm ngon"
+                            android:id="@+id/tv_cinema_detail_amenities_content" android:text="■ Hệ thống âm thanh vòm Dolby Atmos đa hướng trung thực\n■ Công nghệ máy chiếu kỹ thuật số Laser RGB sắc nét vượt trội\n■ Ghế ngồi cao cấp, êm ái với không gian để chân rộng rãi\n■ Khu vực quầy bỏng nước đa dạng nhiều hương vị thơm ngon"
                             android:textColor="#CBD5E0"
                             android:textSize="13sp"
                             android:lineSpacingExtra="5dp"/>
@@ -3294,7 +3307,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:text="CỔNG THANH TOÁN QR"
+                android:id="@+id/tv_payment_header_title" android:text="CỔNG THANH TOÁN QR"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -3663,7 +3676,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Tài khoản &amp; Hồ sơ"
+                    android:id="@+id/tv_menu_profile" android:text="Tài khoản &amp; Hồ sơ"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
@@ -3689,7 +3702,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Lịch sử giao dịch"
+                    android:id="@+id/tv_menu_booking_history" android:text="Lịch sử giao dịch"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
@@ -3715,7 +3728,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Ưu đãi &amp; Khuyến mãi"
+                    android:id="@+id/tv_menu_vouchers" android:text="Ưu đãi &amp; Khuyến mãi"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
@@ -3741,7 +3754,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Cài đặt"
+                    android:id="@+id/tv_menu_settings" android:text="Cài đặt"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
@@ -3767,7 +3780,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Trợ giúp &amp; Hỗ trợ"
+                    android:id="@+id/tv_menu_support" android:text="Trợ giúp &amp; Hỗ trợ"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
