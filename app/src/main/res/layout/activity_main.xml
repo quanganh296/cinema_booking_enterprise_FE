@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:tools="http://tools.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
     tools:context="com.ptithcm.movieproject.MainActivity">
 
-    <!-- 1. LOGIN SCREEN -->
     <ScrollView
         android:id="@+id/layout_login"
         android:layout_width="match_parent"
@@ -39,7 +38,6 @@
                 android:textColor="#A0AEC0"
                 android:textSize="14sp"/>
 
-            <!-- Email Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_login_email"
                 android:layout_width="match_parent"
@@ -50,7 +48,7 @@
                 app:boxStrokeColor="#E11D48"
                 android:textColorHint="#718096"
                 android:hint="Email">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_login_email"
                     android:layout_width="match_parent"
@@ -59,7 +57,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Password Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_login_password"
                 android:layout_width="match_parent"
@@ -72,7 +69,7 @@
                 app:passwordToggleTint="#A0AEC0"
                 android:textColorHint="#718096"
                 android:hint="Mật khẩu">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_login_password"
                     android:layout_width="match_parent"
@@ -81,7 +78,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Login button -->
             <Button
                 android:id="@+id/btn_login_submit"
                 android:layout_width="match_parent"
@@ -94,7 +90,6 @@
                 android:backgroundTint="#E11D48"
                 app:cornerRadius="8dp"/>
 
-            <!-- Join button -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -114,7 +109,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Guest Mode button -->
             <Button
                 android:id="@+id/btn_login_guest"
                 android:layout_width="wrap_content"
@@ -128,7 +122,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 2. REGISTER SCREEN -->
     <ScrollView
         android:id="@+id/layout_register"
         android:layout_width="match_parent"
@@ -160,7 +153,6 @@
                 android:textColor="#A0AEC0"
                 android:textSize="14sp"/>
 
-            <!-- Name Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_reg_name"
                 android:layout_width="match_parent"
@@ -171,7 +163,7 @@
                 app:boxStrokeColor="#E11D48"
                 android:textColorHint="#718096"
                 android:hint="Họ và Tên">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_name"
                     android:layout_width="match_parent"
@@ -179,7 +171,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Phone Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_reg_phone"
                 android:layout_width="match_parent"
@@ -190,7 +181,7 @@
                 app:boxStrokeColor="#E11D48"
                 android:textColorHint="#718096"
                 android:hint="Số điện thoại">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_phone"
                     android:layout_width="match_parent"
@@ -199,7 +190,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Email Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_reg_email"
                 android:layout_width="match_parent"
@@ -210,7 +200,7 @@
                 app:boxStrokeColor="#E11D48"
                 android:textColorHint="#718096"
                 android:hint="Email">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_email"
                     android:layout_width="match_parent"
@@ -219,7 +209,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Password Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_reg_password"
                 android:layout_width="match_parent"
@@ -232,7 +221,7 @@
                 app:passwordToggleTint="#A0AEC0"
                 android:textColorHint="#718096"
                 android:hint="Mật khẩu">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_password"
                     android:layout_width="match_parent"
@@ -241,7 +230,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Confirm Password Field -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_reg_confirm_password"
                 android:layout_width="match_parent"
@@ -254,7 +242,7 @@
                 app:passwordToggleTint="#A0AEC0"
                 android:textColorHint="#718096"
                 android:hint="Xác nhận mật khẩu">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/et_reg_confirm_password"
                     android:layout_width="match_parent"
@@ -263,7 +251,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Accept terms checkbox -->
             <CheckBox
                 android:id="@+id/cb_reg_terms"
                 android:layout_width="match_parent"
@@ -274,7 +261,6 @@
                 android:buttonTint="#E11D48"
                 android:textSize="12sp"/>
 
-            <!-- Register button -->
             <Button
                 android:id="@+id/btn_reg_submit"
                 android:layout_width="match_parent"
@@ -287,7 +273,6 @@
                 android:backgroundTint="#E11D48"
                 app:cornerRadius="8dp"/>
 
-            <!-- Back to login -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -310,7 +295,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 3. CHANGE PASSWORD SCREEN -->
     <ScrollView
         android:id="@+id/layout_change_password"
         android:layout_width="match_parent"
@@ -345,7 +329,6 @@
                     android:layout_centerInParent="true"/>
             </RelativeLayout>
 
-            <!-- Old Password -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_cp_old"
                 android:layout_width="match_parent"
@@ -365,7 +348,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- New Password -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_cp_new"
                 android:layout_width="match_parent"
@@ -385,7 +367,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Confirm New Password -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_cp_confirm"
                 android:layout_width="match_parent"
@@ -405,7 +386,6 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Submit -->
             <Button
                 android:id="@+id/btn_cp_submit"
                 android:layout_width="match_parent"
@@ -419,7 +399,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 4. APP DASHBOARD CONTAINING TABS -->
     <LinearLayout
         android:id="@+id/layout_app_content"
         android:layout_width="match_parent"
@@ -427,7 +406,6 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Top branding bar -->
         <RelativeLayout
             android:id="@+id/branding_bar"
             android:layout_width="match_parent"
@@ -442,7 +420,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- NCC Icon/Logo container -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -459,7 +436,6 @@
                         android:padding="4dp"/>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- NCC Title text -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -483,7 +459,6 @@
 
             </LinearLayout>
 
-            <!-- Circular round hamburger menu drawer button -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btn_open_menu_drawer"
                 android:layout_width="44dp"
@@ -505,14 +480,12 @@
 
         </RelativeLayout>
 
-        <!-- Dynamic screens for active tab -->
         <FrameLayout
             android:id="@+id/tab_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- TAB 0: HOME / MOVIES -->
             <ScrollView
                 android:id="@+id/view_tab_home"
                 android:layout_width="match_parent"
@@ -526,7 +499,6 @@
                     android:orientation="vertical"
                     android:paddingBottom="42dp">
 
-                    <!-- Modern Search Bar (Search by Title or Genre) -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -544,7 +516,6 @@
                             android:gravity="center_vertical"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="4dp">
-                            <!-- search icon -->
                             <ImageView
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
@@ -566,7 +537,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Search Results Area -->
                     <LinearLayout
                         android:id="@+id/layout_search_results"
                         android:layout_width="match_parent"
@@ -577,7 +547,7 @@
                         android:background="#131520"
                         android:padding="12dp"
                         android:visibility="gone">
-                        
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -586,7 +556,7 @@
                             android:textStyle="bold"
                             android:textSize="12sp"
                             android:layout_marginBottom="8dp"/>
-                        
+
                         <LinearLayout
                             android:id="@+id/layout_search_results_list"
                             android:layout_width="match_parent"
@@ -594,7 +564,6 @@
                             android:orientation="vertical"/>
                     </LinearLayout>
 
-                    <!-- Main Lobby Big Banner (Image 1 replica) -->
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="220dp"
@@ -613,7 +582,6 @@
                             <FrameLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent">
-                                <!-- Banner background with dark film tint and high contrast details -->
                                 <ImageView
                                     android:id="@+id/img_banner_sub_bg"
                                     android:layout_width="match_parent"
@@ -622,7 +590,6 @@
                                     android:background="#1A202C"
                                     android:tint="#80000000" />
 
-                                <!-- Text inside banner -->
                                 <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
@@ -664,7 +631,6 @@
                             </FrameLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Left Slide Arrow Button -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btn_banner_prev"
                             android:layout_width="40dp"
@@ -686,7 +652,6 @@
                                 android:tint="#FFFFFF"/>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Right Slide Arrow Button -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btn_banner_next"
                             android:layout_width="40dp"
@@ -700,7 +665,6 @@
                             app:cardElevation="2dp"
                             android:clickable="true"
                             android:focusable="true">
-                            <!-- Rotate Arrow for Next -->
                             <ImageView
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
@@ -712,7 +676,6 @@
 
                     </RelativeLayout>
 
-                    <!-- Indicators slider page control dots -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -726,7 +689,6 @@
                         <View android:id="@+id/banner_dot3" android:layout_width="6dp" android:layout_height="6dp" android:background="#4A5568" android:layout_margin="3dp"/>
                     </LinearLayout>
 
-                    <!-- SECTION 1: PHIM ĐANG CHIẾU (Image 1) -->
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -737,7 +699,6 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical">
-                            <!-- Circular badge preceding -->
                             <View
                                 android:layout_width="12dp"
                                 android:layout_height="12dp"
@@ -767,7 +728,6 @@
                             android:focusable="true"/>
                     </RelativeLayout>
 
-                    <!-- Horizontal lists of Phim Đang Chiếu -->
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -779,7 +739,6 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
-                            <!-- Movie Item 1: MA XÓ -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -817,7 +776,6 @@
                                             android:textStyle="bold"
                                             android:textSize="18sp"
                                             android:visibility="gone"/>
-                                        <!-- Overlay badge text -->
                                         <TextView
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
@@ -852,7 +810,6 @@
                                     android:layout_marginTop="2dp"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 2: Phí Phông: Quỷ Mẫu Rừng Thiêng -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -910,7 +867,6 @@
                                     android:layout_marginTop="2dp"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 3: Your Name -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -968,7 +924,6 @@
                                     android:layout_marginTop="2dp"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 4: Doraemon -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -1030,7 +985,6 @@
                     </HorizontalScrollView>
 
 
-                    <!-- SECTION 2: PHIM SẮP CHIẾU (Image 2) -->
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1041,7 +995,6 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical">
-                            <!-- Circular badge preceding -->
                             <View
                                 android:layout_width="12dp"
                                 android:layout_height="12dp"
@@ -1071,7 +1024,6 @@
                             android:focusable="true"/>
                     </RelativeLayout>
 
-                    <!-- Horizontal lists of Phim Sắp Chiếu -->
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1083,7 +1035,6 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
-                            <!-- Movie Item 1: SIÊU QUẬY MARSUPILAMI -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -1132,7 +1083,6 @@
                                     android:gravity="center"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 2: MINIONS & QUÁI VẬT -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -1181,7 +1131,6 @@
                                     android:gravity="center"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 3: CHÀNG MÈO MANG MŨ -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -1230,7 +1179,6 @@
                                     android:gravity="center"/>
                             </LinearLayout>
 
-                            <!-- Movie Item 4: CÔ BÉ PONYO -->
                             <LinearLayout
                                 android:layout_width="160dp"
                                 android:layout_height="wrap_content"
@@ -1283,7 +1231,6 @@
                     </HorizontalScrollView>
 
 
-                    <!-- SECTION 3: KHUYẾN MÃI (Image 3) -->
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1294,7 +1241,6 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical">
-                            <!-- Circular badge preceding -->
                             <View
                                 android:layout_width="12dp"
                                 android:layout_height="12dp"
@@ -1323,7 +1269,6 @@
                             android:clickable="true"
                             android:focusable="true"/>
                     </RelativeLayout>
-                                    <!-- Promotion items row -->
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1555,7 +1500,6 @@
                     </HorizontalScrollView>
 
 
-                    <!-- SECTION 4: LARGE PROMOTIONAL EVENTS (Image 4 representation) -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -1567,7 +1511,6 @@
                         android:layout_marginTop="28dp"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- Vertical Large Scroll of Custom Event Posters -->
                     <LinearLayout
                         android:id="@+id/ll_hot_section_container"
                         android:layout_width="match_parent"
@@ -1577,7 +1520,6 @@
                     </LinearLayout>
 
 
-                    <!-- SECTION 5: NATIONAL CINEMA CENTER FOOTER (Image 5 representation) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1588,7 +1530,6 @@
                         android:paddingHorizontal="24dp"
                         android:gravity="center_horizontal">
 
-                        <!-- Link lists -->
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -1619,27 +1560,23 @@
                             android:layout_marginBottom="24dp"
                             android:gravity="center"/>
 
-                        <!-- Social Media Mock Badges -->
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="24dp">
-                            <!-- Facebook Circle -->
                             <View
                                 android:layout_width="36dp"
                                 android:layout_height="36dp"
                                 android:background="@drawable/ic_profile"
                                 android:backgroundTint="#3B5998"
                                 android:layout_marginHorizontal="8dp"/>
-                            <!-- Zalo Custom Circle -->
                             <View
                                 android:layout_width="36dp"
                                 android:layout_height="36dp"
                                 android:background="@drawable/ic_profile"
                                 android:backgroundTint="#0084FF"
                                 android:layout_marginHorizontal="8dp"/>
-                            <!-- YouTube Circle -->
                             <View
                                 android:layout_width="36dp"
                                 android:layout_height="36dp"
@@ -1648,14 +1585,12 @@
                                 android:layout_marginHorizontal="8dp"/>
                         </LinearLayout>
 
-                        <!-- Store logos -->
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="24dp"
                             android:gravity="center_vertical">
-                            <!-- GP -->
                             <TextView
                                 android:layout_width="100dp"
                                 android:layout_height="32dp"
@@ -1667,7 +1602,6 @@
                                 android:textStyle="bold"
                                 android:layout_marginHorizontal="6dp"
                                 android:clipToOutline="true"/>
-                            <!-- Apple -->
                             <TextView
                                 android:layout_width="100dp"
                                 android:layout_height="32dp"
@@ -1679,7 +1613,6 @@
                                 android:textStyle="bold"
                                 android:layout_marginHorizontal="6dp"
                                 android:clipToOutline="true"/>
-                            <!-- Bo Cong Thuong -->
                             <TextView
                                 android:layout_width="92dp"
                                 android:layout_height="32dp"
@@ -1693,7 +1626,6 @@
                                 android:clipToOutline="true"/>
                         </LinearLayout>
 
-                        <!-- Detail Legal Corporate info -->
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -1717,7 +1649,6 @@
                 </LinearLayout>
             </ScrollView>
 
-            <!-- TAB 1: CINEMAS -->
             <ScrollView
                 android:id="@+id/view_tab_cinemas"
                 android:layout_width="match_parent"
@@ -1744,13 +1675,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <!-- Dynamic list of cinemas will be populated and rendered here via MainActivity.java code -->
                     </LinearLayout>
 
                 </LinearLayout>
             </ScrollView>
 
-            <!-- TAB 2: MY TICKETS (Dynamic ticket logic) -->
             <FrameLayout
                 android:id="@+id/view_tab_tickets"
                 android:layout_width="match_parent"
@@ -1758,14 +1687,12 @@
                 android:background="@color/background"
                 android:visibility="gone">
 
-                <!-- Case A: Guest (not logged in) - will not show anything at all ("khi chưa đăng nhập sẽ không hiện gì cả") -->
                 <View
                     android:id="@+id/panel_ticket_guest"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:visibility="gone"/>
 
-                <!-- Case B: Empty bookings ("bạn chưa đặt vé nào") -->
                 <FrameLayout
                     android:id="@+id/panel_ticket_empty"
                     android:layout_width="match_parent"
@@ -1781,13 +1708,12 @@
                         android:textStyle="bold"/>
                 </FrameLayout>
 
-                <!-- Case C: Has booked tickets -->
                 <ScrollView
                     android:id="@+id/panel_ticket_list"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:visibility="gone">
-                    
+
                     <LinearLayout
                         android:id="@+id/layout_tickets_list_container"
                         android:layout_width="match_parent"
@@ -1804,7 +1730,6 @@
                             android:textStyle="bold"
                             android:layout_marginBottom="16dp"/>
 
-                        <!-- Perforated ticket card -->
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -1817,7 +1742,6 @@
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical">
 
-                                <!-- Top Half -->
                                 <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
@@ -1827,7 +1751,7 @@
                                     <RelativeLayout
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content">
-                                        
+
                                         <TextView
                                             android:id="@+id/ticket_movie_title"
                                             android:layout_width="wrap_content"
@@ -1898,7 +1822,6 @@
                                         android:textStyle="bold"/>
                                 </LinearLayout>
 
-                                <!-- Perforated line -->
                                 <ImageView
                                     android:layout_width="match_parent"
                                     android:layout_height="2dp"
@@ -1906,7 +1829,6 @@
                                     android:layerType="software"
                                     android:alpha="0.4"/>
 
-                                <!-- Bottom Half with QR -->
                                 <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
@@ -1915,7 +1837,6 @@
                                     android:padding="20dp"
                                     android:gravity="center_horizontal">
 
-                                    <!-- QR Image background simulation -->
                                     <View
                                         android:id="@+id/ticket_qr_code"
                                         android:layout_width="120dp"
@@ -1942,7 +1863,6 @@
 
             </FrameLayout>
 
-            <!-- TAB 3: USER PROFILE -->
             <ScrollView
                 android:id="@+id/view_tab_profile"
                 android:layout_width="match_parent"
@@ -1976,7 +1896,6 @@
                             android:padding="20dp"
                             android:gravity="center_horizontal">
 
-                            <!-- Avatar -->
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/panel_profile_avatar_container"
                                 android:layout_width="80dp"
@@ -2027,7 +1946,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Profile operational actions -->
                     <Button
                         android:id="@+id/btn_profile_change_pass"
                         android:layout_width="match_parent"
@@ -2053,7 +1971,6 @@
 
         </FrameLayout>
 
-        <!-- Dynamic bottom navigation bar panel -->
         <LinearLayout
             android:id="@+id/bottom_nav_panel"
             android:layout_width="match_parent"
@@ -2171,7 +2088,6 @@
 
     </LinearLayout>
 
-    <!-- 5. TICKETS SEAT & COMBO SELECTION FLOW PANEL -->
     <ScrollView
         android:id="@+id/layout_booking"
         android:layout_width="match_parent"
@@ -2185,7 +2101,6 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Title & Back -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -2207,7 +2122,6 @@
                     android:layout_centerInParent="true"/>
             </RelativeLayout>
 
-            <!-- Screen Visualizer -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="28dp"
@@ -2219,7 +2133,6 @@
                 android:gravity="center"
                 android:background="#1B1D2C"/>
 
-            <!-- Seat Selection Grid Simulation -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -2230,7 +2143,6 @@
                 android:textStyle="bold"
                 android:layout_gravity="center_horizontal"/>
 
-            <!-- Screen Curve Indicator -->
             <View
                 android:layout_width="220dp"
                 android:layout_height="4dp"
@@ -2247,7 +2159,6 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="16dp"/>
 
-            <!-- High Fidelity 100+ seats grid wrapper with horizontal & vertical scrolling -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -2267,7 +2178,6 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- Custom legends row 1 (Đã đặt, Ghế bạn chọn, Ghế thường) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -2275,7 +2185,6 @@
                 android:gravity="center"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="10dp">
-                <!-- Booked Legend -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2303,7 +2212,6 @@
                         android:textSize="12sp"
                         android:layout_marginStart="6dp"/>
                 </LinearLayout>
-                <!-- Selected Legend -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2323,7 +2231,6 @@
                         android:textSize="12sp"
                         android:layout_marginStart="6dp"/>
                 </LinearLayout>
-                <!-- Normal Legend -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2345,14 +2252,12 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Custom legends row 2 (Ghế VIP, Ghế đôi) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center"
                 android:layout_marginBottom="24dp">
-                <!-- VIP Legend -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2372,7 +2277,6 @@
                         android:textSize="12sp"
                         android:layout_marginStart="6dp"/>
                 </LinearLayout>
-                <!-- Double Legend -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2394,7 +2298,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Choice details summary panel (Image 6 style) -->
             <TextView
                 android:id="@+id/tv_booking_chosen_seats_label"
                 android:layout_width="match_parent"
@@ -2428,7 +2331,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Concessions check in dialog style -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -2464,7 +2366,6 @@
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Bill detail breakdown drawer info -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -2483,7 +2384,7 @@
                     android:id="@+id/tv_bill_concession_totals"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Đồ ăn uống: 0đ"
+                    android:text="Đồ ăn/nước: 0đ"
                     android:textColor="#CBD5E0"
                     android:textSize="12sp"
                     android:layout_marginTop="2dp"/>
@@ -2497,7 +2398,6 @@
                     android:layout_marginTop="2dp"/>
             </LinearLayout>
 
-            <!-- Voucher Box -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_booking_voucher"
                 android:layout_width="match_parent"
@@ -2515,14 +2415,12 @@
                     android:textSize="13sp"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Bottom Navigation buttons side by side (Image 6 perfectly) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:weightSum="2">
 
-                <!-- Quay lại outline style button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_booking_custom_back"
                     android:layout_width="0dp"
@@ -2536,7 +2434,6 @@
                     app:strokeWidth="1dp"
                     app:cornerRadius="25dp"/>
 
-                <!-- Thanh toán solid button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_booking_confirm_unpaid"
                     android:layout_width="0dp"
@@ -2553,7 +2450,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 5B. DETAILED ITEM VIEWER FULL SCREEN (Movies and Promotions) -->
     <LinearLayout
         android:id="@+id/layout_item_detail"
         android:layout_width="match_parent"
@@ -2564,7 +2460,6 @@
         android:clickable="true"
         android:focusable="true">
 
-        <!-- Top Header Navigation bar -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="64dp"
@@ -2594,7 +2489,6 @@
                 android:letterSpacing="0.05"/>
         </RelativeLayout>
 
-        <!-- Main Body Scroll Content -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -2607,7 +2501,6 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <!-- Colored visual header poster representation -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_detail_visual_banner"
                     android:layout_width="match_parent"
@@ -2616,7 +2509,7 @@
                     app:cardElevation="4dp"
                     app:strokeWidth="0dp"
                     android:layout_marginBottom="24dp">
-                    
+
                     <FrameLayout
                         android:id="@+id/layout_detail_visual_bg"
                         android:layout_width="match_parent"
@@ -2634,8 +2527,7 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_ncc_logo"
                             app:tint="#44FFFFFF"/>
-                        
-                        <!-- Mini Category Ribbon Tag inside poster -->
+
                         <TextView
                             android:id="@+id/tv_detail_category_tag"
                             android:layout_width="wrap_content"
@@ -2653,7 +2545,6 @@
                     </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Detailed Info Block -->
                 <TextView
                     android:id="@+id/tv_detail_title"
                     android:layout_width="wrap_content"
@@ -2664,7 +2555,6 @@
                     android:textStyle="bold"
                     android:layout_marginBottom="16dp"/>
 
-                <!-- Specific details container (Showtimes, dates, tickets etc.) -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -2680,7 +2570,6 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <!-- Detail Row 1: Release/Applicable info -->
                         <LinearLayout
                             android:id="@+id/layout_detail_row1"
                             android:layout_width="match_parent"
@@ -2708,7 +2597,6 @@
                                 android:layout_marginTop="2dp"/>
                         </LinearLayout>
 
-                        <!-- Detail Row 2: Ticket Open / Coupon condition info -->
                         <LinearLayout
                             android:id="@+id/layout_detail_row2"
                             android:layout_width="match_parent"
@@ -2738,7 +2626,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Full Summary/Terms Overview -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2759,7 +2646,6 @@
                     android:lineSpacingExtra="5dp"
                     android:layout_marginBottom="32dp"/>
 
-                <!-- Custom Action Button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_detail_action"
                     android:layout_width="match_parent"
@@ -2776,7 +2662,6 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 5C. SHOWTIME SELECTION FULL SCREEN (Date and Time Selection) -->
     <LinearLayout
         android:id="@+id/layout_showtime_selection"
         android:layout_width="match_parent"
@@ -2787,7 +2672,6 @@
         android:clickable="true"
         android:focusable="true">
 
-        <!-- Top Header Navigation bar -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="64dp"
@@ -2817,7 +2701,6 @@
                 android:letterSpacing="0.05"/>
         </RelativeLayout>
 
-        <!-- Main Body Scroll Content -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -2830,7 +2713,6 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <!-- Movie Poster Banner -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_showtime_movie_banner"
                     android:layout_width="match_parent"
@@ -2856,7 +2738,6 @@
                     </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Movie Heading Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -2865,7 +2746,7 @@
                     app:strokeColor="#2E303A"
                     app:strokeWidth="1dp"
                     android:layout_marginBottom="24dp">
-                    
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -2890,10 +2771,27 @@
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:letterSpacing="0.05"/>
+
+                        <View
+                            android:id="@+id/view_showtime_desc_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#2E303A"
+                            android:layout_marginVertical="12dp"
+                            android:visibility="gone"/>
+
+                        <TextView
+                            android:id="@+id/tv_showtime_movie_description"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="#CBD5E0"
+                            android:textSize="13sp"
+                            android:lineSpacingExtra="5dp"
+                            android:text="Mô tả nội dung chi tiết của bộ phim..."
+                            android:visibility="gone"/>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 1. SELECT DATE SECTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2915,17 +2813,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
-                        <!-- Dates will look like: 
-                             - Today (e.g., Sat 06/06)
-                             - Tomorrow (e.g., Sun 07/06)
-                             - Mon 08/06
-                             - Tue 09/06
-                             - Wed 10/06
-                             populated via Java code -->
                     </LinearLayout>
                 </HorizontalScrollView>
 
-                <!-- 2. SELECT TIME CLOCK SECTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -2945,17 +2835,14 @@
                     android:layout_marginBottom="16dp"
                     android:textStyle="italic"/>
 
-                <!-- Container of showtimes (grid style populate via Java) -->
                 <LinearLayout
                     android:id="@+id/layout_showtime_clocks_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:layout_marginBottom="36dp">
-                    <!-- Rows of hours like: 08:30, 10:15, 13:00, 15:45, 18:30, 21:00, 23:30 -->
                 </LinearLayout>
 
-                <!-- Confirm CTA Action button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_showtime_proceed"
                     android:layout_width="match_parent"
@@ -2974,7 +2861,6 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 5D. CINEMA DETAIL SCREEN (Full Screen representation) -->
     <LinearLayout
         android:id="@+id/layout_cinema_detail"
         android:layout_width="match_parent"
@@ -2985,7 +2871,6 @@
         android:clickable="true"
         android:focusable="true">
 
-        <!-- Top Header Navigation bar -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="64dp"
@@ -3014,7 +2899,6 @@
                 android:letterSpacing="0.05"/>
         </RelativeLayout>
 
-        <!-- Main Body Scroll Content -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -3027,7 +2911,6 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <!-- Cinema Graphical Showcase Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="220dp"
@@ -3035,14 +2918,13 @@
                     app:strokeWidth="0dp"
                     app:cardElevation="0dp"
                     android:layout_marginBottom="24dp">
-                    
+
                     <FrameLayout
                         android:id="@+id/layout_cinema_visual_bg"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#1E3A8A"> 
+                        android:background="#1E3A8A">
 
-                        <!-- Scenic Cinema Illustration Photo/Vector -->
                         <ImageView
                             android:id="@+id/img_cinema_detail_photo"
                             android:layout_width="match_parent"
@@ -3082,7 +2964,6 @@
                     </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Core Information Segment -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3108,7 +2989,6 @@
                             android:layout_marginBottom="16dp"
                             android:letterSpacing="0.05"/>
 
-                        <!-- Address -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -3149,7 +3029,6 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Opening hours -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -3191,7 +3070,6 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Hotline -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -3233,7 +3111,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Facilities card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3269,7 +3146,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Sub action CTA -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_cinema_detail_action"
                     android:layout_width="match_parent"
@@ -3287,7 +3163,6 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 5E. QR PAYMENT SCREEN (Separate Pay View with Countdown Timers) -->
     <LinearLayout
         android:id="@+id/layout_payment_screen"
         android:layout_width="match_parent"
@@ -3298,7 +3173,6 @@
         android:clickable="true"
         android:focusable="true">
 
-        <!-- Header Nav bar -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -3326,7 +3200,6 @@
                 android:letterSpacing="0.05"/>
         </RelativeLayout>
 
-        <!-- Payment Content ScrollView -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -3339,7 +3212,6 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <!-- Countdown Timer Display Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3387,7 +3259,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Banking Beneficiary Info block card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3479,7 +3350,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- QR CODE GRAPHIC SHOWCASE -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3515,7 +3385,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Ticket Particular Details -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3620,7 +3489,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Final Action confirmation CTAs -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_payment_confirm_cta"
                     android:layout_width="match_parent"
@@ -3637,7 +3505,6 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 6. CUSTOM OVERLAY DRAWER MENU -->
     <FrameLayout
         android:id="@+id/layout_custom_drawer"
         android:layout_width="match_parent"
@@ -3657,7 +3524,6 @@
             android:focusable="true"
             android:padding="20dp">
 
-            <!-- Title Header -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -3668,7 +3534,6 @@
                 android:layout_marginBottom="24dp"
                 android:letterSpacing="0.05"/>
 
-            <!-- Item 1: Tài khoản & Hồ sơ -->
             <LinearLayout
                 android:id="@+id/menu_profile"
                 android:layout_width="match_parent"
@@ -3694,7 +3559,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Item 2: Lịch sử giao dịch -->
             <LinearLayout
                 android:id="@+id/menu_booking_history"
                 android:layout_width="match_parent"
@@ -3720,7 +3584,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Item 3: Ưu đãi & Khuyến mãi -->
             <LinearLayout
                 android:id="@+id/menu_vouchers"
                 android:layout_width="match_parent"
@@ -3746,7 +3609,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Item 4: Cài đặt -->
             <LinearLayout
                 android:id="@+id/menu_settings"
                 android:layout_width="match_parent"
@@ -3772,7 +3634,6 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Item 5: Trợ giúp & Hỗ trợ -->
             <LinearLayout
                 android:id="@+id/menu_support"
                 android:layout_width="match_parent"
@@ -3804,7 +3665,6 @@
                 android:background="#2E303A"
                 android:layout_marginVertical="24dp"/>
 
-            <!-- Close Drawer Button in side menu -->
             <Button
                 android:id="@+id/btn_close_custom_drawer"
                 android:layout_width="match_parent"

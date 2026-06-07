@@ -3505,23 +3505,74 @@ public class MainActivity extends AppCompatActivity {
 
     private void showShowtimeSelectionDialog(final String movieTitle) {
         if (layoutShowtimeSelection == null) return;
-        
+
         switchToScreen(layoutShowtimeSelection);
         binding.tvShowtimeMovieTitle.setText(movieTitle.toUpperCase());
 
+        // Đổ ảnh poster của phim lên vùng Banner Top
         if (binding.imgShowtimeMoviePoster != null) {
             String posterUrl = getPosterUrlFlexible(movieTitle);
             if (posterUrl != null && !posterUrl.isEmpty()) {
                 com.bumptech.glide.Glide.with(this)
-                    .load(posterUrl)
-                    .placeholder(R.drawable.ic_ticket)
-                    .error(R.drawable.ic_ticket)
-                    .into(binding.imgShowtimeMoviePoster);
+                        .load(posterUrl)
+                        .placeholder(R.drawable.ic_ticket)
+                        .error(R.drawable.ic_ticket)
+                        .into(binding.imgShowtimeMoviePoster);
             } else {
                 binding.imgShowtimeMoviePoster.setImageResource(R.drawable.ic_ticket);
             }
         }
 
+        // =========================================================================
+        // CODE THÊM MỚI: Truy vấn lấy mô tả chi tiết từ cơ sở dữ liệu SQLite
+        // =========================================================================
+        String movieDescription = "";
+        try {
+            android.database.sqlite.SQLiteDatabase db = movieDbHelper.getReadableDatabase();
+            // Thực hiện tìm kiếm thông tin dòng dữ liệu có tên phim tương ứng trùng khớp
+            android.database.Cursor cursor = db.rawQuery(
+                    "SELECT * FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES +
+                            " WHERE LOWER(" + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + ") = ?",
+                    new String[]{movieTitle.toLowerCase().trim()}
+            );
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    // Tự động dò tìm số chỉ mục vị trí cột mô tả một cách an toàn nhất
+                    int descIdx = cursor.getColumnIndex("description");
+                    if (descIdx == -1) descIdx = cursor.getColumnIndex("synopsis");
+                    if (descIdx == -1) descIdx = cursor.getColumnIndex("movie_description");
+
+                    if (descIdx != -1) {
+                        movieDescription = cursor.getString(descIdx);
+                    }
+                }
+                cursor.close();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // Tiến hành đổ chuỗi mô tả lấy được vào View giao diện
+        if (binding.tvShowtimeMovieDescription != null) {
+            if (movieDescription != null && !movieDescription.isEmpty()) {
+                binding.tvShowtimeMovieDescription.setText(movieDescription);
+                binding.tvShowtimeMovieDescription.setVisibility(View.VISIBLE);
+                if (binding.viewShowtimeDescDivider != null) {
+                    binding.viewShowtimeDescDivider.setVisibility(View.VISIBLE);
+                }
+            } else {
+                // Ẩn vùng hiển thị đi nếu bộ phim này không có nội dung mô tả
+                binding.tvShowtimeMovieDescription.setVisibility(View.GONE);
+                if (binding.viewShowtimeDescDivider != null) {
+                    binding.viewShowtimeDescDivider.setVisibility(View.GONE);
+                }
+            }
+        }
+        // =========================================================================
+        // KẾT THÚC KHỐI CODE TRUY VẤN MÔ TẢ PHIM
+        // =========================================================================
+
+        // Giữ nguyên toàn bộ phần code khởi tạo Calendar và xử lý khung giờ ở phía dưới...
         final java.util.Calendar calendar = java.util.Calendar.getInstance();
         final String[] dateLabels = new String[5];
         final String[] dateValueStrings = new String[5];
