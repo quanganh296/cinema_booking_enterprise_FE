@@ -46,8 +46,8 @@ public class MainActivity extends AppCompatActivity {
             this.email = email;
             this.phone = phone;
             this.password = password;
-            this.points = 120; // Default loyalty points
-            this.rank = "Thành viên Vàng";
+            this.points = 0; // Default loyalty points
+            this.rank = "Thành viên thường";
             this.avatarUriString = null;
         }
     }
@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
         public double discount;
         public double total;
         public String bookingDate;
+        public long bookingTimestamp = System.currentTimeMillis();
 
         public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
                       double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate) {
@@ -78,6 +79,13 @@ public class MainActivity extends AppCompatActivity {
             this.discount = discount;
             this.total = total;
             this.bookingDate = bookingDate;
+            this.bookingTimestamp = System.currentTimeMillis();
+        }
+
+        public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
+                      double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate, long bookingTimestamp) {
+            this(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate);
+            this.bookingTimestamp = bookingTimestamp;
         }
     }
 
@@ -176,6 +184,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQUEST_CODE_PICK_AVATAR = 1001;
     private android.net.Uri selectedAvatarUri = null;
     private android.os.CountDownTimer paymentCountDownTimer = null;
+    private int ticketCurrentPage = 0;
 
     // Layout references
     private View layoutLogin, layoutRegister, layoutChangePassword, layoutAppContent, layoutBooking, layoutItemDetail, layoutShowtimeSelection, layoutCinemaDetail, layoutPaymentScreen;
@@ -229,9 +238,8 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Initialize user database with mock user references
-        mockUsers.add(new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "12345678"));
-        mockUsers.add(new User("CinePass Member", "user@gmail.com", "0909998887", "password"));
+        // Initialize user database with mock or saved user references
+        loadMockUsersFromPrefs();
 
         // Initialize lists & metadata
         initDataLists();
@@ -251,6 +259,16 @@ public class MainActivity extends AppCompatActivity {
         switchToScreen(layoutAppContent);
         switchToTab(viewTabHome);
         applyLanguage();
+        startTicketsPruning();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopTicketsPruning();
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+        super.onDestroy();
     }
 
     private void initUI() {
@@ -604,7 +622,7 @@ public class MainActivity extends AppCompatActivity {
         String password = etLoginPassword.getText().toString();
 
         if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Vui lòng nhập đầy đủ email và mật khẩu!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Please enter complete email and password!" : "Vui lòng nhập đầy đủ email và mật khẩu!", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -612,13 +630,13 @@ public class MainActivity extends AppCompatActivity {
         String emailLower = email.toLowerCase();
         boolean isValidGmail = emailLower.matches("^[a-z0-9.]+@gmail\\.com$");
         if (!isValidGmail) {
-            Toast.makeText(this, "Email không đúng định dạng (@gmail.com) hoặc chứa ký tự đặc biệt!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Email is not correct format (@gmail.com) or contains special characters!" : "Email không đúng định dạng (@gmail.com) hoặc chứa ký tự đặc biệt!", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // Validate password length
         if (password.length() < 8) {
-            Toast.makeText(this, "Mật khẩu phải chứa ít nhất 8 ký tự!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Password must contain at least 8 characters!" : "Mật khẩu phải chứa ít nhất 8 ký tự!", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -632,7 +650,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (found != null) {
             currentUser = found;
-            Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Login successful!" : "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
             loadUserData();
             if (isBookingPending) {
                 isBookingPending = false;
@@ -642,7 +660,7 @@ public class MainActivity extends AppCompatActivity {
                 switchToTab(viewTabHome);
             }
         } else {
-            Toast.makeText(this, "Đăng nhập thất bại. Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Login failed. Incorrect email or password!" : "Đăng nhập thất bại. Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -670,7 +688,7 @@ public class MainActivity extends AppCompatActivity {
         boolean termsChecked = cbRegTerms.isChecked();
 
         if (name.isEmpty() || phone.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
-            Toast.makeText(this, "Vui lòng điền đầy đủ các thông tin!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Please fill in all information fields!" : "Vui lòng điền đầy đủ các thông tin!", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -678,40 +696,41 @@ public class MainActivity extends AppCompatActivity {
         String emailLower = email.toLowerCase();
         boolean isValidGmail = emailLower.matches("^[a-z0-9.]+@gmail\\.com$");
         if (!isValidGmail) {
-            Toast.makeText(this, "Email không hợp lệ! Gmail phải đúng định dạng (có đuôi @gmail.com ở sau và không chứa ký tự lạ/đặc biệt).", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, isEnglishActive ? "Invalid email! Gmail must end with @gmail.com and contain no special characters." : "Email không hợp lệ! Gmail phải đúng định dạng (có đuôi @gmail.com ở sau và không chứa ký tự lạ/đặc biệt).", Toast.LENGTH_LONG).show();
             return;
         }
 
         // 2. Password validation: must be at least 8 characters
         if (password.length() < 8) {
-            Toast.makeText(this, "Mật khẩu phải từ 8 ký tự trở lên!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Password must contain at least 8 characters!" : "Mật khẩu phải từ 8 ký tự trở lên!", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // 3. Confirm password validation: password and confirmPassword must match
         if (!password.equals(confirmPassword)) {
-            Toast.makeText(this, "Mật khẩu và ô xác nhận mật khẩu không trùng khớp!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isEnglishActive ? "Passwords do not match!" : "Mật khẩu và ô xác nhận mật khẩu không trùng khớp!", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // 4. Phone validation: phone must be at least 10 digits and only containing numbers
         boolean isValidPhone = phone.length() >= 10 && phone.matches("^[0-9]+$");
         if (!isValidPhone) {
-            Toast.makeText(this, "Số điện thoại phải bao gồm từ 10 chữ số trở lên và không chứa ký tự khác!", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, isEnglishActive ? "Phone number must be at least 10 digits and contain numbers only!" : "Số điện thoại phải bao gồm từ 10 chữ số trở lên và không chứa ký tự khác!", Toast.LENGTH_LONG).show();
             return;
         }
 
         // 5. Terms agreement checkbox
         if (!termsChecked) {
-            Toast.makeText(this, "Bạn phải tích vào ô đồng ý với các điều khoản để đăng ký thành công!", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, isEnglishActive ? "You must agree to the CinePass terms and conditions!" : "Bạn phải tích vào ô đồng ý với các điều khoản để đăng ký thành công!", Toast.LENGTH_LONG).show();
             return;
         }
 
         // Add new user model reference
         User newUser = new User(name, email, phone, password);
         mockUsers.add(newUser);
+        saveMockUsersToPrefs();
 
-        Toast.makeText(this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, isEnglishActive ? "Registration successful!" : "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
         switchToScreen(layoutLogin);
         etLoginEmail.setText(email);
         etLoginPassword.setText(password);
@@ -749,6 +768,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         currentUser.password = newPass;
+        for (User u : mockUsers) {
+            if (u.email.equalsIgnoreCase(currentUser.email)) {
+                u.password = newPass;
+                break;
+            }
+        }
+        saveMockUsersToPrefs();
         Toast.makeText(this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
         switchToScreen(layoutAppContent);
         switchToTab(viewTabProfile);
@@ -1011,8 +1037,6 @@ public class MainActivity extends AppCompatActivity {
         bookedTickets.add(entry);
         saveBookedTicketsToPrefs();
 
-        // Add loyalty points
-        currentUser.points += 120;
         loadUserData();
 
         Toast.makeText(this, "Đơn đặt vé thành công! Vui lòng hoàn tất thanh toán trong phần vé của tôi.", Toast.LENGTH_LONG).show();
@@ -1025,6 +1049,7 @@ public class MainActivity extends AppCompatActivity {
     // Refresh UI display metrics matching logged-in account metadata
     private void loadUserData() {
         if (currentUser != null) {
+            updateUserMembershipRank(currentUser);
             if (currentUser.avatarUriString != null) {
                 selectedAvatarUri = android.net.Uri.parse(currentUser.avatarUriString);
             } else {
@@ -1130,6 +1155,59 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void updateUserMembershipRank(User user) {
+        if (user == null) return;
+        if (user.points < 50) {
+            user.rank = isEnglishActive ? "Ordinary Member" : "Thành viên thường";
+        } else if (user.points < 120) {
+            user.rank = isEnglishActive ? "Silver Member" : "Thành viên Bạc";
+        } else {
+            user.rank = isEnglishActive ? "Gold Member" : "Thành viên Vàng";
+        }
+    }
+
+    private void saveMockUsersToPrefs() {
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        com.google.gson.Gson gson = new com.google.gson.Gson();
+        String json = gson.toJson(mockUsers);
+        prefs.edit().putString("registered_users", json).apply();
+    }
+
+    private void loadMockUsersFromPrefs() {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+            String json = prefs.getString("registered_users", null);
+            if (json != null) {
+                com.google.gson.Gson gson = new com.google.gson.Gson();
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<User>>(){}.getType();
+                ArrayList<User> loaded = gson.fromJson(json, type);
+                if (loaded != null && !loaded.isEmpty()) {
+                    mockUsers.clear();
+                    mockUsers.addAll(loaded);
+                    for (User u : mockUsers) {
+                        updateUserMembershipRank(u);
+                    }
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (mockUsers.isEmpty()) {
+            User songTung = new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "12345678");
+            songTung.points = 150;
+            updateUserMembershipRank(songTung);
+            mockUsers.add(songTung);
+
+            User guestUser = new User("CinePass Member", "user@gmail.com", "0909998887", "password");
+            guestUser.points = 80;
+            updateUserMembershipRank(guestUser);
+            mockUsers.add(guestUser);
+            
+            saveMockUsersToPrefs();
+        }
+    }
+
     // Smooth UI viewport helper swaps
     private void switchToScreen(View target) {
         layoutLogin.setVisibility(View.GONE);
@@ -1169,6 +1247,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Core business logic dynamic checking
         if (targetTab == viewTabTickets) {
+            ticketCurrentPage = 0;
             refreshTicketsPresentation();
         } else if (targetTab == viewTabCinemas) {
             renderCinemas();
@@ -1244,7 +1323,7 @@ public class MainActivity extends AppCompatActivity {
                 
                 // 1. Add static Title
                 TextView titleHeader = new TextView(this);
-                titleHeader.setText("VÉ ĐIỆN TỬ CỦA TÔI");
+                titleHeader.setText(isEnglishActive ? "MY DIGITAL TICKETS" : "VÉ ĐIỆN TỬ CỦA TÔI");
                 titleHeader.setTextColor(Color.WHITE);
                 titleHeader.setTextSize(18);
                 titleHeader.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1253,17 +1332,37 @@ public class MainActivity extends AppCompatActivity {
                 
                 // 2. Add ticket count summary (mở rộng theo request: "số lượng vé đã đặt")
                 TextView subtitleHeader = new TextView(this);
-                subtitleHeader.setText("Số lượng vé đã đặt: " + userTickets.size());
+                subtitleHeader.setText(isEnglishActive ? ("Total tickets booked: " + userTickets.size()) : ("Số lượng vé đã đặt: " + userTickets.size()));
                 subtitleHeader.setTextColor(Color.parseColor("#A0AEC0"));
                 subtitleHeader.setTextSize(13);
                 subtitleHeader.setPadding(0, 0, 0, 20);
                 listContainer.addView(subtitleHeader);
 
+                List<Ticket> reversedTickets = new ArrayList<>();
+                for (int i = userTickets.size() - 1; i >= 0; i--) {
+                    reversedTickets.add(userTickets.get(i));
+                }
+
+                final int TICKETS_PER_PAGE = 6;
+                int totalItems = reversedTickets.size();
+                int totalPages = (int) Math.ceil((double) totalItems / TICKETS_PER_PAGE);
+                if (totalPages == 0) totalPages = 1;
+
+                if (ticketCurrentPage >= totalPages) {
+                    ticketCurrentPage = totalPages - 1;
+                }
+                if (ticketCurrentPage < 0) {
+                    ticketCurrentPage = 0;
+                }
+
+                int start = ticketCurrentPage * TICKETS_PER_PAGE;
+                int end = Math.min(start + TICKETS_PER_PAGE, totalItems);
+
                 DecimalFormat df = new DecimalFormat("#,###");
 
                 // 3. Render each ticket card
-                for (int i = userTickets.size() - 1; i >= 0; i--) {
-                    final Ticket ticket = userTickets.get(i);
+                for (int i = start; i < end; i++) {
+                    final Ticket ticket = reversedTickets.get(i);
                     
                     // Create custom Card for each ticket
                     MaterialCardView card = new MaterialCardView(this);
@@ -1345,7 +1444,16 @@ public class MainActivity extends AppCompatActivity {
                     titleRow.addView(titleTv);
 
                     TextView badgeTv = new TextView(this);
-                    badgeTv.setText(ticket.isPaid ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN");
+                    if (ticket.isPaid) {
+                        badgeTv.setText(isEnglishActive ? "PAID" : "ĐÃ THANH TOÁN");
+                    } else {
+                        long elapsed = System.currentTimeMillis() - ticket.bookingTimestamp;
+                        long left = (10 * 60 * 1000) - elapsed;
+                        if (left < 0) left = 0;
+                        long min = (left / 1000) / 60;
+                        long sec = (left / 1000) % 60;
+                        badgeTv.setText((isEnglishActive ? "WAITING PAYMENT (" : "CHỜ THANH TOÁN (") + String.format(java.util.Locale.US, "%02d:%02d", min, sec) + ")");
+                    }
                     badgeTv.setTextSize(10);
                     badgeTv.setTypeface(null, android.graphics.Typeface.BOLD);
                     badgeTv.setPadding(10, 4, 10, 4);
@@ -1361,7 +1469,7 @@ public class MainActivity extends AppCompatActivity {
 
                     // Showtime Text
                     TextView timeTv = new TextView(this);
-                    timeTv.setText("Lịch chiếu: " + ticket.showtime);
+                    timeTv.setText((isEnglishActive ? "Showtime: " : "Lịch chiếu: ") + ticket.showtime);
                     timeTv.setTextColor(Color.parseColor("#CBD5E0"));
                     timeTv.setTextSize(13);
                     timeTv.setPadding(0, 10, 0, 4);
@@ -1369,7 +1477,7 @@ public class MainActivity extends AppCompatActivity {
 
                     // Seats Text
                     TextView seatsTv = new TextView(this);
-                    seatsTv.setText("Vị trí ghế: " + ticket.seats);
+                    seatsTv.setText((isEnglishActive ? "Seats: " : "Vị trí ghế: ") + ticket.seats);
                     seatsTv.setTextColor(Color.parseColor("#CBD5E0"));
                     seatsTv.setTextSize(13);
                     seatsTv.setPadding(0, 0, 0, 4);
@@ -1377,7 +1485,7 @@ public class MainActivity extends AppCompatActivity {
 
                     // Subtotal Price Text
                     TextView priceTv = new TextView(this);
-                    priceTv.setText("Tổng tiền: " + df.format(ticket.total) + "đ");
+                    priceTv.setText((isEnglishActive ? "Total cost: " : "Tổng tiền: ") + df.format(ticket.total) + "đ");
                     priceTv.setTextColor(Color.parseColor("#E11D48"));
                     priceTv.setTextSize(13);
                     priceTv.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1389,7 +1497,9 @@ public class MainActivity extends AppCompatActivity {
 
                     // Footer Hint line
                     TextView footerHint = new TextView(this);
-                    footerHint.setText(ticket.isPaid ? "ẤN ĐỂ XEM CHI TIẾT & MÃ VÉ QR" : "ẤN ĐỂ THANH TOÁN NGAY");
+                    footerHint.setText(ticket.isPaid ? 
+                        (isEnglishActive ? "TAP TO VIEW DETAILS & TICKET QR" : "ẤN ĐỂ XEM CHI TIẾT & MÃ VÉ QR") : 
+                        (isEnglishActive ? "TAP TO PROCESS PAYMENT NOW" : "ẤN ĐỂ THANH TOÁN NGAY"));
                     footerHint.setTextColor(Color.parseColor("#718096"));
                     footerHint.setTextSize(11);
                     footerHint.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
@@ -1410,6 +1520,54 @@ public class MainActivity extends AppCompatActivity {
                     card.setOnClickListener(v -> showTicketDetailsDialog(ticket));
                     
                     listContainer.addView(card);
+                }
+
+                if (totalPages > 1) {
+                    LinearLayout paginationLayout = new LinearLayout(this);
+                    paginationLayout.setOrientation(LinearLayout.HORIZONTAL);
+                    paginationLayout.setGravity(android.view.Gravity.CENTER);
+                    paginationLayout.setPadding(0, 24, 0, 24);
+
+                    Button prevBtn = new Button(this);
+                    prevBtn.setText(isEnglishActive ? "Prev" : "Trang trước");
+                    prevBtn.setTransformationMethod(null);
+                    prevBtn.setTextColor(Color.WHITE);
+                    prevBtn.setBackgroundColor(Color.parseColor("#1B1D2C"));
+                    prevBtn.setTextSize(12);
+                    prevBtn.setEnabled(ticketCurrentPage > 0);
+                    prevBtn.setAlpha(ticketCurrentPage > 0 ? 1.0f : 0.4f);
+
+                    TextView pageIndicatorText = new TextView(this);
+                    pageIndicatorText.setTextColor(Color.WHITE);
+                    pageIndicatorText.setTextSize(14);
+                    pageIndicatorText.setTypeface(null, android.graphics.Typeface.BOLD);
+                    pageIndicatorText.setPadding(32, 0, 32, 0);
+                    pageIndicatorText.setText((isEnglishActive ? "Page " : "Trang ") + (ticketCurrentPage + 1) + " / " + totalPages);
+
+                    Button nextBtn = new Button(this);
+                    nextBtn.setText(isEnglishActive ? "Next" : "Trang tiếp");
+                    nextBtn.setTransformationMethod(null);
+                    nextBtn.setTextColor(Color.WHITE);
+                    nextBtn.setBackgroundColor(Color.parseColor("#1B1D2C"));
+                    nextBtn.setTextSize(12);
+                    nextBtn.setEnabled(ticketCurrentPage < totalPages - 1);
+                    nextBtn.setAlpha(ticketCurrentPage < totalPages - 1 ? 1.0f : 0.4f);
+
+                    prevBtn.setOnClickListener(v -> {
+                        ticketCurrentPage--;
+                        refreshTicketsPresentation();
+                    });
+
+                    nextBtn.setOnClickListener(v -> {
+                        ticketCurrentPage++;
+                        refreshTicketsPresentation();
+                    });
+
+                    paginationLayout.addView(prevBtn);
+                    paginationLayout.addView(pageIndicatorText);
+                    paginationLayout.addView(nextBtn);
+
+                    listContainer.addView(paginationLayout);
                 }
             }
         }
@@ -1435,28 +1593,37 @@ public class MainActivity extends AppCompatActivity {
         binding.tvPaymentTotalPrice.setText(df.format(ticket.total) + "đ");
         binding.tvPaymentBankMemo.setText("CP" + (ticket.orderCode != null ? ticket.orderCode.replace("CP-", "") : ""));
         
-        // Compute 1 day overall payment deadline (booking date + 1 day)
+        // Compute 10 minutes hold payment deadline
         try {
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
-            java.util.Date bDate = (ticket.bookingDate != null) ? sdf.parse(ticket.bookingDate) : new java.util.Date();
-            java.util.Calendar cal = java.util.Calendar.getInstance();
-            cal.setTime(bDate);
-            cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
-            String deadlineStr = sdf.format(cal.getTime());
-            binding.tvPaymentOverallDeadline.setText("Hạn thanh toán vé (1 ngày): " + deadlineStr);
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss", new java.util.Locale("vi"));
+            java.util.Date deadlineDate = new java.util.Date(ticket.bookingTimestamp + 10 * 60 * 1000);
+            String deadlineStr = sdf.format(deadlineDate);
+            binding.tvPaymentOverallDeadline.setText(isEnglishActive ? ("Payment Deadline (10 min): " + deadlineStr) : ("Hạn thanh toán vé (10 phút): " + deadlineStr));
         } catch (Exception e) {
-            binding.tvPaymentOverallDeadline.setText("Hạn thanh toán vé (1 ngày): 24 giờ kể từ khi đặt");
+            binding.tvPaymentOverallDeadline.setText(isEnglishActive ? "Payment Deadline: 10 minutes from booking" : "Hạn thanh toán vé: 10 phút kể từ khi đặt");
         }
         
-        // Start 30-minute countdown timer specifically for QR payment session
+        // Start remaining time of the 10-minute countdown timer
         if (paymentCountDownTimer != null) {
             paymentCountDownTimer.cancel();
         }
         
+        long timeElapsed = System.currentTimeMillis() - ticket.bookingTimestamp;
+        long timeRemaining = (10 * 60 * 1000) - timeElapsed;
+        if (timeRemaining <= 0) {
+            Toast.makeText(MainActivity.this, 
+                isEnglishActive ? "Payment time has expired! Redirecting to My Tickets..." : "Đã hết giờ thanh toán! Đang chuyển hướng về mục Vé của tôi...", 
+                Toast.LENGTH_LONG).show();
+            checkAndPruneExpiredTickets();
+            switchToScreen(layoutAppContent);
+            switchToTab(viewTabTickets);
+            return;
+        }
+
         binding.btnPaymentConfirmCta.setEnabled(true);
         binding.btnPaymentConfirmCta.setAlpha(1.0f);
         
-        paymentCountDownTimer = new android.os.CountDownTimer(30 * 60 * 1000, 1000) {
+        paymentCountDownTimer = new android.os.CountDownTimer(timeRemaining, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 long minutes = (millisUntilFinished / 1000) / 60;
@@ -1467,10 +1634,16 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onFinish() {
-                binding.tvPaymentQrCountdown.setText("00:00 (MÃ QR HẾT HẠN)");
+                binding.tvPaymentQrCountdown.setText(isEnglishActive ? "00:00 (EXPIRED)" : "00:00 (HẾT HẠN)");
                 binding.btnPaymentConfirmCta.setEnabled(false);
                 binding.btnPaymentConfirmCta.setAlpha(0.5f);
-                Toast.makeText(MainActivity.this, "Mã chuyển khoản QR đã hết hạn thụ hưởng! Vui lòng quay lại đặt lại.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, 
+                    isEnglishActive ? "Payment time has expired! Redirecting to My Tickets..." : "Đã hết giờ thanh toán! Đang chuyển hướng về mục Vé của tôi...", 
+                    Toast.LENGTH_LONG).show();
+                
+                checkAndPruneExpiredTickets();
+                switchToScreen(layoutAppContent);
+                switchToTab(viewTabTickets);
             }
         };
         paymentCountDownTimer.start();
@@ -1484,17 +1657,45 @@ public class MainActivity extends AppCompatActivity {
             // Mark as paid
             ticket.isPaid = true;
             saveBookedTicketsToPrefs();
+
+            // Calculate points earned (10 CP points for each ticket/seat)
+            int ticketsBought = 1;
+            if (ticket.seats != null && !ticket.seats.isEmpty()) {
+                ticketsBought = ticket.seats.split(",").length;
+            }
+            int pointsEarned = ticketsBought * 10;
+            
+            if (currentUser != null) {
+                currentUser.points += pointsEarned;
+                updateUserMembershipRank(currentUser);
+                saveMockUsersToPrefs();
+                loadUserData();
+            }
             
             // Show custom Success Dialog, plus notification chime alert ringtone
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
-                .setTitle("THANH TOÁN THÀNH CÔNG 🎉")
-                .setMessage("Cảm ơn quý khách! Đơn hàng " + ticket.orderCode + " đã được thanh toán trực tuyến qua mã QR thành công.\n\n"
+            String dialogMsg;
+            if (isEnglishActive) {
+                dialogMsg = "Thank you! Order " + ticket.orderCode + " has been successfully paid online via QR code.\n"
+                    + (currentUser != null ? ("You earned +" + pointsEarned + " CP loyalty points! (Current points: " + currentUser.points + " CP, Rank: " + currentUser.rank + ")\n\n") : "\n")
+                    + "■ Movie: " + ticket.movieTitle + "\n"
+                    + "■ Showtime: " + ticket.showtime + "\n"
+                    + "■ Seats: " + ticket.seats + "\n"
+                    + "■ Status: TICKET CONFIRMED\n\n"
+                    + "Your entrance QR ticket has been activated in My Tickets.";
+            } else {
+                dialogMsg = "Cảm ơn quý khách! Đơn hàng " + ticket.orderCode + " đã được thanh toán trực tuyến qua mã QR thành công.\n"
+                    + (currentUser != null ? ("Bạn tích lũy thêm +" + pointsEarned + " điểm CP! (Tổng điểm hiện tại: " + currentUser.points + " CP, Hạng: " + currentUser.rank + ")\n\n") : "\n")
                     + "■ Phim: " + ticket.movieTitle + "\n"
                     + "■ Suất chiếu: " + ticket.showtime + "\n"
                     + "■ Số ghế: " + ticket.seats + "\n"
                     + "■ Trạng thái: ĐÃ XÁC NHẬN VÉ\n\n"
-                    + "Mã vé QR vào phòng chiếu đã được kích hoạt thành công trong phần lịch sử vé của bạn.")
-                .setPositiveButton("Xem vé của tôi", (dialog, which) -> {
+                    + "Mã vé QR vào phòng chiếu đã được kích hoạt thành công trong phần lịch sử vé của bạn.";
+            }
+
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
+                .setTitle(isEnglishActive ? "PAYMENT SUCCESSFUL 🎉" : "THANH TOÁN THÀNH CÔNG 🎉")
+                .setMessage(dialogMsg)
+                .setPositiveButton(isEnglishActive ? "View My Tickets" : "Xem vé của tôi", (dialog, which) -> {
                     switchToScreen(layoutAppContent);
                     switchToTab(viewTabTickets);
                 })
@@ -1512,7 +1713,7 @@ public class MainActivity extends AppCompatActivity {
                 ex.printStackTrace();
             }
             
-            Toast.makeText(MainActivity.this, "THÔNG BÁO: Đơn hàng " + ticket.orderCode + " đã thanh toán xuất sắc!", Toast.LENGTH_LONG).show();
+            Toast.makeText(MainActivity.this, isEnglishActive ? "NOTIFICATION: Order " + ticket.orderCode + " paid successfully!" : "THÔNG BÁO: Đơn hàng " + ticket.orderCode + " đã thanh toán xuất sắc!", Toast.LENGTH_LONG).show();
             refreshTicketsPresentation();
         });
         
@@ -1964,19 +2165,19 @@ public class MainActivity extends AppCompatActivity {
         final View card = binding.cardBigBanner;
         
         card.animate()
-            .scaleX(0.85f)
-            .scaleY(0.85f)
-            .alpha(0.8f)
-            .setDuration(150)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+            .scaleX(0.96f)
+            .scaleY(0.96f)
+            .alpha(0.6f)
+            .setDuration(80)
+            .setInterpolator(new android.view.animation.AccelerateInterpolator())
             .withEndAction(() -> {
                 displayBannerSlide(targetIndex);
                 card.animate()
                     .scaleX(1.0f)
                     .scaleY(1.0f)
                     .alpha(1.0f)
-                    .setDuration(220)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
+                    .setDuration(120)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
             })
             .start();
@@ -2543,14 +2744,14 @@ public class MainActivity extends AppCompatActivity {
                         infoLayout.addView(mTitle);
 
                         TextView mGenre = new TextView(MainActivity.this);
-                        mGenre.setText("Thể loại: " + item.genre);
+                        mGenre.setText(isEnglishActive ? ("Genre: " + item.genre) : ("Thể loại: " + item.genre));
                         mGenre.setTextColor(Color.parseColor("#A0AEC0"));
                         mGenre.setTextSize(12);
                         mGenre.setPadding(0, 4, 0, 10);
                         infoLayout.addView(mGenre);
 
                         TextView mActionHint = new TextView(MainActivity.this);
-                        mActionHint.setText("■ BẤM ĐỂ CHỌN NGÀY & ĐẶT VÉ ");
+                        mActionHint.setText(isEnglishActive ? "■ TAP TO SELECT SHOWTIME & BOOK" : "■ BẤM ĐỂ CHỌN NGÀY & ĐẶT VÉ ");
                         mActionHint.setTextColor(Color.parseColor("#E11D48"));
                         mActionHint.setTextSize(11);
                         mActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -2630,7 +2831,7 @@ public class MainActivity extends AppCompatActivity {
                         infoLayout.addView(mTitle);
 
                         TextView mDateText = new TextView(MainActivity.this);
-                        mDateText.setText("Ra mắt: " + item.releaseDate);
+                        mDateText.setText(isEnglishActive ? ("Release: " + item.releaseDate) : ("Ra mắt: " + item.releaseDate));
                         mDateText.setTextColor(Color.parseColor("#F59E0B"));
                         mDateText.setTextSize(12);
                         mDateText.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -2638,14 +2839,14 @@ public class MainActivity extends AppCompatActivity {
                         infoLayout.addView(mDateText);
 
                         TextView mGenre = new TextView(MainActivity.this);
-                        mGenre.setText("Thể loại: " + item.genre);
+                        mGenre.setText(isEnglishActive ? ("Genre: " + item.genre) : ("Thể loại: " + item.genre));
                         mGenre.setTextColor(Color.parseColor("#A0AEC0"));
                         mGenre.setTextSize(11);
                         mGenre.setPadding(0, 0, 0, 8);
                         infoLayout.addView(mGenre);
 
                         TextView mActionHint = new TextView(MainActivity.this);
-                        mActionHint.setText("■ BẤM ĐỂ XEM CHI TIẾT THÔNG TIN ");
+                        mActionHint.setText(isEnglishActive ? "■ TAP TO VIEW SYSTEM SYNOPSIS" : "■ BẤM ĐỂ XEM CHI TIẾT THÔNG TIN ");
                         mActionHint.setTextColor(Color.parseColor("#91A3B8"));
                         mActionHint.setTextSize(11);
                         mActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -3469,10 +3670,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showVouchersDialog() {
+        if (currentUser != null) {
+            updateUserMembershipRank(currentUser);
+        }
+        String currentRankStr = (currentUser == null) ? (isEnglishActive ? "Guest" : "Khách") : currentUser.rank;
+        String currentPointsStr = (currentUser == null) ? "0" : String.valueOf(currentUser.points);
+
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("ƯU ĐÃI & KHUYẾN MÃI")
-            .setMessage("■ Thẻ Vip Member: Thành viên Vàng\n■ Điểm tích lũy hiện tại: " + (currentUser == null ? "0" : currentUser.points) + " CP\n\nDanh sách mã ưu đãi của bạn:\n1. MOMO30K - Giảm giá 30.000đ khi thanh toán vé trực tuyến.\n2. CINEPASS10 - Giảm 10% tổng hóa đơn cho phòng chiếu 2D.")
-            .setPositiveButton("Đóng", null)
+            .setTitle(isEnglishActive ? "OFFERS & PROMOTIONS" : "ƯU ĐÃI & KHUYẾN MÃI")
+            .setMessage(isEnglishActive ? 
+                ("■ Vip Member Card: " + currentRankStr + "\n■ Current loyalty points: " + currentPointsStr + " CP\n\nYour saved voucher code list:\n1. MOMO30K - Flat 30,000 VND discount on online bookings.\n2. CINEPASS10 - 10% discount on 2D tickets.") : 
+                ("■ Thẻ Vip Member: " + currentRankStr + "\n■ Điểm tích lũy hiện tại: " + currentPointsStr + " CP\n\nDanh sách mã ưu đãi của bạn:\n1. MOMO30K - Giảm giá 30.000đ khi thanh toán vé trực tuyến.\n2. CINEPASS10 - Giảm 10% tổng hóa đơn cho phòng chiếu 2D."))
+            .setPositiveButton(isEnglishActive ? "Close" : "Đóng", null)
             .show();
     }
 
@@ -3500,9 +3709,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void showSupportDialog() {
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("TRỢ GIÚP & HỖ TRỢ")
-            .setMessage("Mọi thắc mắc vui lòng liên hệ:\n■ Đường dây nóng hỗ trợ: 1900 1234 (08:30 - 24:00)\n■ Địa chỉ Email: support@cinebooking.com\n\nCâu hỏi thường gặp FAQ:\n1. Tôi có được hoàn tiền vé nếu không thể tới rạp? -> Vé đã thanh toán không thể trả lại, chỉ có thể hoãn chiếu tối đa 30 phút trước thời điểm chiếu.\n2. Làm sao quét mã ở phòng vé? -> Bạn vào phần 'Vé Của Tôi' để xuất trình mã vạch/QR tương ứng.")
-            .setPositiveButton("Đóng", null)
+            .setTitle(isEnglishActive ? "HELP & SUPPORT" : "TRỢ GIÚP & HỖ TRỢ")
+            .setMessage(isEnglishActive ? 
+                ("For any questions, please contact:\n■ Support Hotline: 1900 1234 (08:30 - Midnight)\n■ Email: support@cinebooking.com\n\nFAQ Frequently Asked Questions:\n1. Can I get a ticket refund if I can't attend? -> Paid tickets are non-refundable, rescheduling is allowed up to 30 minutes before showtime.\n2. How to scan ticket at cinema? -> Go to 'My Tickets' section to show your QR ticket code.") : 
+                ("Mọi thắc mắc vui lòng liên hệ:\n■ Đường dây nóng hỗ trợ: 1900 1234 (08:30 - 24:00)\n■ Địa chỉ Email: support@cinebooking.com\n\nCâu hỏi thường gặp FAQ:\n1. Tôi có được hoàn tiền vé nếu không thể tới rạp? -> Vé đã thanh toán không thể trả lại, chỉ có thể hoãn chiếu tối đa 30 phút trước thời điểm chiếu.\n2. Làm sao quét mã ở phòng vé? -> Bạn vào phần 'Vé Của Tôi' để xuất trình mã vạch/QR tương ứng."))
+            .setPositiveButton(isEnglishActive ? "Close" : "Đóng", null)
             .show();
     }
 
@@ -3762,17 +3973,96 @@ public class MainActivity extends AppCompatActivity {
         try {
             if (movieDbHelper != null) {
                 for (Ticket t : bookedTickets) {
-                    movieDbHelper.insertOrUpdateTicket(t);
+                    if (t.isPaid) {
+                        movieDbHelper.insertOrUpdateTicket(t);
+                    }
                 }
             }
             android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
             android.content.SharedPreferences.Editor editor = prefs.edit();
             com.google.gson.Gson gson = new com.google.gson.Gson();
-            String json = gson.toJson(bookedTickets);
+            
+            // Only serialize paid tickets
+            List<Ticket> paidTicketsOnly = new ArrayList<>();
+            for (Ticket t : bookedTickets) {
+                if (t.isPaid) {
+                    paidTicketsOnly.add(t);
+                }
+            }
+            String json = gson.toJson(paidTicketsOnly);
             editor.putString("booked_tickets", json);
             editor.apply();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private final android.os.Handler ticketPruneHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable ticketPruneRunnable = new Runnable() {
+        @Override
+        public void run() {
+            checkAndPruneExpiredTickets();
+            ticketPruneHandler.postDelayed(this, 1000);
+        }
+    };
+
+    private void startTicketsPruning() {
+        ticketPruneHandler.post(ticketPruneRunnable);
+    }
+
+    private void stopTicketsPruning() {
+        ticketPruneHandler.removeCallbacks(ticketPruneRunnable);
+    }
+
+    private void checkAndPruneExpiredTickets() {
+        boolean changed = false;
+        long now = System.currentTimeMillis();
+        java.util.Iterator<Ticket> iterator = bookedTickets.iterator();
+        while (iterator.hasNext()) {
+            Ticket t = iterator.next();
+            if (!t.isPaid) {
+                long elapsed = now - t.bookingTimestamp;
+                if (elapsed >= 10 * 60 * 1000) { // 10 minutes limit
+                    iterator.remove();
+                    changed = true;
+                    if (movieDbHelper != null) {
+                        movieDbHelper.deleteTicket(t.orderCode);
+                    }
+                    
+                    // If this ticket is currently active in payment screen, go back to tickets list
+                    if (layoutPaymentScreen != null && layoutPaymentScreen.getVisibility() == View.VISIBLE) {
+                        if (binding.tvPaymentBankMemo != null) {
+                            String currentMemo = binding.tvPaymentBankMemo.getText().toString();
+                            String expiredPromoCodeMatch = "CP" + (t.orderCode != null ? t.orderCode.replace("CP-", "") : "");
+                            if (currentMemo.equals(expiredPromoCodeMatch)) {
+                                if (paymentCountDownTimer != null) {
+                                    paymentCountDownTimer.cancel();
+                                }
+                                switchToScreen(layoutAppContent);
+                                switchToTab(viewTabTickets);
+                                Toast.makeText(MainActivity.this, isEnglishActive ? "Ticket payment hold has expired!" : "Thời gian giữ vé đã hết hạn!", Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        if (changed) {
+            saveBookedTicketsToPrefs();
+            refreshTicketsPresentation();
+        } else {
+            // If we have unpaid tickets and the tickets list tab is currently visible, refresh to tick down live
+            boolean hasUnpaid = false;
+            for (Ticket t : bookedTickets) {
+                if (!t.isPaid) {
+                    hasUnpaid = true;
+                    break;
+                }
+            }
+            if (hasUnpaid && viewTabTickets != null && viewTabTickets.getVisibility() == View.VISIBLE) {
+                refreshTicketsPresentation();
+            }
         }
     }
 
@@ -3848,6 +4138,139 @@ public class MainActivity extends AppCompatActivity {
         if (binding.cbRegTerms != null) {
             binding.cbRegTerms.setText(isEnglishActive ? "I agree to the Terms and Conditions of CinePass" : "Tôi đồng ý với các Điều khoản và Chế độ sử dụng của CinePass");
         }
+
+        // Translate profile headers and labels
+        if (binding.tvProfileHeader != null) {
+            binding.tvProfileHeader.setText(isEnglishActive ? "MY PROFILE" : "HỒ SƠ CỦA TÔI");
+        }
+        if (binding.tvCinemasHeader != null) {
+            binding.tvCinemasHeader.setText(isEnglishActive ? "CINEPASS THEATRES" : "HỆ THỐNG RẠP CINEPASS");
+        }
+        if (binding.tvCinemaDetailHeader != null) {
+            binding.tvCinemaDetailHeader.setText(isEnglishActive ? "CINEMA DETAILS" : "CHI TIẾT RẠP CHIẾU");
+        }
+        if (binding.tvCinemaDetailAmenitiesHeader != null) {
+            binding.tvCinemaDetailAmenitiesHeader.setText(isEnglishActive ? "STANDARD CINEMA AMENITIES" : "TIỆN ÍCH TIÊU CHUẨN RẠP");
+        }
+        if (binding.tvCinemaDetailAmenitiesContent != null) {
+            binding.tvCinemaDetailAmenitiesContent.setText(isEnglishActive ? 
+                "■ Immersive multi-directional Dolby Atmos surround sound system\n■ Crisp in-picture RGB Laser digital screen projections\n■ Luxurious high-grade plush chairs with spacious legroom\n■ Dynamic concessions food counters with tasty flavored popcorn" : 
+                "■ Hệ thống âm thanh vòm Dolby Atmos đa hướng trung thực\n■ Công nghệ máy chiếu kỹ thuật số Laser RGB sắc nét vượt trội\n■ Ghế ngồi cao cấp, êm ái với không gian để chân rộng rãi\n■ Khu vực quầy bỏng nước đa dạng nhiều hương vị thơm ngon");
+        }
+        if (binding.btnCinemaDetailAction != null) {
+            binding.btnCinemaDetailAction.setText(isEnglishActive ? "BOOK TICKETS NOW" : "ĐẶT VÉ NGAY BÂY GIỜ");
+        }
+        if (binding.tvCpHeader != null) {
+            binding.tvCpHeader.setText(isEnglishActive ? "CHANGE PASSWORD" : "THAY ĐỔI MẬT KHẨU");
+        }
+        if (binding.btnProfileChangePass != null) {
+            binding.btnProfileChangePass.setText(isEnglishActive ? "Change Password" : "Thay Đổi Mật Khẩu");
+        }
+        if (binding.btnCpSubmit != null) {
+            binding.btnCpSubmit.setText(isEnglishActive ? "SAVE CHANGES" : "LƯU THAY ĐỔI");
+        }
+
+        if (binding.tilCpOld != null) {
+            binding.tilCpOld.setHint(isEnglishActive ? "Current password" : "Mật khẩu hiện tại");
+        }
+        if (binding.tilCpNew != null) {
+            binding.tilCpNew.setHint(isEnglishActive ? "New password (Minimum 6 characters)" : "Mật khẩu mới (Tối thiểu 6 ký tự)");
+        }
+        if (binding.tilCpConfirm != null) {
+            binding.tilCpConfirm.setHint(isEnglishActive ? "Confirm new password" : "Xác nhận mật khẩu mới");
+        }
+
+        if (binding.tvBookingScreenVisualizer != null) {
+            binding.tvBookingScreenVisualizer.setText(isEnglishActive ? "MOVIE SCREEN" : "MÀN CHIẾU PHIM");
+        }
+        if (binding.tilBookingVoucher != null) {
+            binding.tilBookingVoucher.setHint(isEnglishActive ? "Coupon Code (e.g. CINEPASS10)" : "Voucher giảm giá (VD: CINEPASS10)");
+        }
+        if (binding.btnBookingCustomBack != null) {
+            binding.btnBookingCustomBack.setText(isEnglishActive ? "Back" : "Quay lại");
+        }
+
+        if (binding.tvShowtimeHeaderTitle != null) {
+            binding.tvShowtimeHeaderTitle.setText(isEnglishActive ? "SELECT SHOWTIME" : "CHỌN SUẤT CHIẾU");
+        }
+        if (binding.tvShowtimeFormatInfo != null) {
+            binding.tvShowtimeFormatInfo.setText(isEnglishActive ? "2D DIGITAL • SUBTITLES & DUBBING" : "2D DIGITAL • THUYẾT MINH / PHỤ ĐỀ");
+        }
+        if (binding.tvShowtimeDateHeader != null) {
+            binding.tvShowtimeDateHeader.setText(isEnglishActive ? "1. CHOOSE DATE OF SHOWTIME:" : "1. CHỌN NGÀY LỊCH CHIẾU:");
+        }
+        if (binding.tvShowtimeClockHeader != null) {
+            binding.tvShowtimeClockHeader.setText(isEnglishActive ? "2. CHOOSE TIME OF SHOWTIME:" : "2. CHỌN KHUNG GIỜ CHIẾU:");
+        }
+        if (binding.tvShowtimeClockHint != null) {
+            binding.tvShowtimeClockHint.setText(isEnglishActive ? "* Past showtime slots of the day will be disabled." : "* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn.");
+        }
+        if (binding.btnShowtimeProceed != null) {
+            binding.btnShowtimeProceed.setText(isEnglishActive ? "CONFIRM SELECTED SHOWTIME" : "XÁC NHẬN CHỌN SUẤT CHIẾU");
+        }
+
+        if (binding.tvPaymentHeaderTitle != null) {
+            binding.tvPaymentHeaderTitle.setText(isEnglishActive ? "QR PAYMENT GATEWAY" : "CỔNG THANH TOÁN QR");
+        }
+
+        if (binding.tvLoginSubtitle != null) {
+            binding.tvLoginSubtitle.setText(isEnglishActive ? "Log in to your account" : "Đăng nhập tài khoản của bạn");
+        }
+        if (binding.tilLoginEmail != null) {
+            binding.tilLoginEmail.setHint(isEnglishActive ? "Email" : "Email");
+        }
+        if (binding.tilLoginPassword != null) {
+            binding.tilLoginPassword.setHint(isEnglishActive ? "Password" : "Mật khẩu");
+        }
+        if (binding.tvLoginDontHaveAcc != null) {
+            binding.tvLoginDontHaveAcc.setText(isEnglishActive ? "Don't have an account? " : "Chưa có tài khoản? ");
+        }
+        if (binding.btnLoginGuest != null) {
+            binding.btnLoginGuest.setText(isEnglishActive ? "Continue as Guest" : "Trải nghiệm trước với tư cách Khách");
+        }
+
+        if (binding.tvRegisterSubtitle != null) {
+            binding.tvRegisterSubtitle.setText(isEnglishActive ? "Register new account" : "Đăng ký tài khoản mới");
+        }
+        if (binding.tilRegName != null) {
+            binding.tilRegName.setHint(isEnglishActive ? "Full Name" : "Họ và Tên");
+        }
+        if (binding.tilRegPhone != null) {
+            binding.tilRegPhone.setHint(isEnglishActive ? "Phone Number" : "Số điện thoại");
+        }
+        if (binding.tilRegEmail != null) {
+            binding.tilRegEmail.setHint(isEnglishActive ? "Email" : "Email");
+        }
+        if (binding.tilRegPassword != null) {
+            binding.tilRegPassword.setHint(isEnglishActive ? "Password" : "Mật khẩu");
+        }
+        if (binding.tilRegConfirmPassword != null) {
+            binding.tilRegConfirmPassword.setHint(isEnglishActive ? "Confirm password" : "Xác nhận mật khẩu");
+        }
+        if (binding.tvRegisterAlreadyHaveAcc != null) {
+            binding.tvRegisterAlreadyHaveAcc.setText(isEnglishActive ? "Already have an account? " : "Đã có tài khoản? ");
+        }
+
+        if (binding.tvMenuProfile != null) {
+            binding.tvMenuProfile.setText(isEnglishActive ? "Account & Profile" : "Tài khoản & Hồ sơ");
+        }
+        if (binding.tvMenuBookingHistory != null) {
+            binding.tvMenuBookingHistory.setText(isEnglishActive ? "Transaction History" : "Lịch sử giao dịch");
+        }
+        if (binding.tvMenuVouchers != null) {
+            binding.tvMenuVouchers.setText(isEnglishActive ? "Offers & Promotions" : "Ưu đãi & Khuyến mãi");
+        }
+        if (binding.tvMenuSettings != null) {
+            binding.tvMenuSettings.setText(isEnglishActive ? "Settings" : "Cài đặt");
+        }
+        if (binding.tvMenuSupport != null) {
+            binding.tvMenuSupport.setText(isEnglishActive ? "Help & Support" : "Trợ giúp & Hỗ trợ");
+        }
+
+        // Refresh dynamic UI elements
+        loadUserData();
+        refreshTicketsPresentation();
+        recalculatePricing();
     }
 
     private void savePromotionToWallet(String promoTitle) {
