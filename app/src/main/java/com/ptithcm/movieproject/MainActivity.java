@@ -3070,8 +3070,7 @@ public class MainActivity extends AppCompatActivity {
                 "Quỷ nhập tràng 2",
                 "Kinh dị, Hài hước",
                 "T18",
-                "Hồi ký kinh dị kết hợp hài hước tiếp nối phần trước, mang lại những trích đoạn dở khóc dở cười xen lẫn giật gân rợn tóc gáy.",
-                "https://moveek.com/phim/quy-nhap-trang-2/",
+                    "Tiếp nối câu chuyện kinh hoàng từ phần đầu, bộ phim theo chân Phong — một thanh niên vô tình bị hồn ma nhập vào người sau chuyến thăm nghĩa địa vùng ven đô. Lần này, vong hồn mạnh hơn, ranh mãnh hơn và nguy hiểm hơn gấp bội. Gia đình Phong tìm đến thầy pháp nổi tiếng nhưng nghi lễ trục xuất lại vô tình mở ra cánh cổng dẫn đến thế giới âm phần. Xen giữa những pha kinh dị rợn người là những tình huống dở khóc dở cười khi hồn ma cố gắng thích nghi với cuộc sống hiện đại. Bộ phim khai thác sâu hơn về nguồn gốc của lời nguyền và hé lộ bí ẩn chưa từng được tiết lộ trong phần trước.",                "https://moveek.com/phim/quy-nhap-trang-2/",
                 null,
                 "NOW_SHOWING"
             );
@@ -3079,8 +3078,7 @@ public class MainActivity extends AppCompatActivity {
                 "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển",
                 "Hoạt hình, Phiêu lưu, Gia đình",
                 "P",
-                "Bản làm mới của tác phẩm kinh điển. Nhóm bạn Nobita du hành xuống đáy biển khơi sâu thẳm để khám phá một vương quốc bí ẩn tuyệt diệu.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
+                    "Bản làm mới hoành tráng của tác phẩm kinh điển được hàng triệu khán giả yêu mến. Nhóm bạn Nobita, Doraemon, Shizuka, Suneo và Jaian bắt đầu hành trình phiêu lưu xuống đáy đại dương sâu thẳm sau khi phát hiện tín hiệu bí ẩn phát ra từ lòng biển. Dưới đó, họ tìm thấy một vương quốc nguy nga tráng lệ với kiến trúc kỳ vĩ vượt xa trí tưởng tượng của con người. Thế nhưng, vương quốc này lại đang đứng trước nguy cơ diệt vong vì một hiểm họa rình rập từ bên trong. Nobita và những người bạn phải dùng hết tài trí cùng những bảo bối thần kỳ của Doraemon để cứu lấy nền văn minh dưới đáy biển khỏi sự sụp đổ.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
                 "NOW_SHOWING"
             );
@@ -3088,8 +3086,7 @@ public class MainActivity extends AppCompatActivity {
                 "Ai thương ai mến",
                 "Đồng tính, Tâm lý, Tình cảm",
                 "T16",
-                "Bộ phim tâm lý tình cảm sâu lắng về những mảnh đời và góc khuất khao khát yêu thương trong bối cảnh thanh xuân rực rỡ.",
-                "https://moveek.com/phim/ai-thuong-ai-men/",
+                    "Bộ phim tâm lý tình cảm sâu lắng kể về Minh — một chàng trai trẻ đang phải giấu kín tình cảm của mình trước áp lực của gia đình và xã hội. Cuộc sống của anh thay đổi hoàn toàn khi gặp Khoa, một nhiếp ảnh gia tự do với tâm hồn tự do và phóng khoáng. Giữa những khoảnh khắc chạm nhau tưởng như tình cờ, cả hai dần nhận ra rằng họ đang cùng nhau lấp đầy những khoảng trống mà bấy lâu nay không ai hiểu được. Phim khéo léo đặt câu hỏi về định nghĩa của tình yêu, sự dũng cảm khi sống thật với chính mình và cái giá của hạnh phúc trong một xã hội đầy định kiến.",                "https://moveek.com/phim/ai-thuong-ai-men/",
                 null,
                 "NOW_SHOWING"
             );
@@ -3097,8 +3094,7 @@ public class MainActivity extends AppCompatActivity {
                 "Trùm sò",
                 "Hài hước, Gia đình",
                 "P",
-                "Câu chuyện dở khóc dở cười về một phi vụ hoành tráng của trùm sò lừng danh, hứa hẹn mang đến những tiếng cười sảng khoái.",
-                "https://moveek.com/phim/trum-so/",
+                    "Sò — biệt danh của một tay chợ trời nổi tiếng khắp vùng với tài buôn bán và... chặt chém không ai bằng. Mọi chuyện bắt đầu rối tung khi Sò vô tình nhận một kiện hàng không rõ nguồn gốc chứa bên trong thứ mà cả băng đảng lẫn cảnh sát đều đang truy tìm ráo riết. Từ đó, cuộc sống yên bình của anh chàng này trở thành chuỗi ngày chạy trốn đầy hài hước và éo le. Phim pha trộn khéo léo giữa yếu tố hành động và hài hước dân gian đặc trưng, mang đến những tràng cười sảng khoái xen lẫn những tình huống căng thẳng không kém phần hấp dẫn.",                "https://moveek.com/phim/trum-so/",
                 null,
                 "NOW_SHOWING"
             );
@@ -3106,8 +3102,7 @@ public class MainActivity extends AppCompatActivity {
                 "Thỏ ơi",
                 "Hoạt hình, Hài hước",
                 "P",
-                "Một cuộc hành trình đầy màu sắc của chú thỏ lém lỉnh cùng những người bạn vượt qua nhiều thử thách hài hước trong rừng xanh.",
-                "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
+                    "Bạch Thỏ — chú thỏ trắng tinh nghịch sống trong khu rừng màu sắc rực rỡ cùng những người bạn thú vị — một ngày nọ phát hiện ra con đường dẫn đến Vùng Đất Bị Lãng Quên, nơi những giấc mơ của mọi loài vật bị cất giữ. Hành trình tìm lại giấc mơ của mình đưa Bạch Thỏ qua nhiều thử thách hài hước và cảm động. Dọc đường, chú kết bạn với Nhím Gai khó tính, Cáo Cửu ranh mãnh và Rùa Già chậm chạp nhưng đầy khôn ngoan. Bộ phim hoạt hình sống động dành cho cả gia đình với thông điệp ý nghĩa về tình bạn, lòng dũng cảm và giá trị của ước mơ.",                "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
                 "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
                 "NOW_SHOWING"
             );
@@ -3115,8 +3110,7 @@ public class MainActivity extends AppCompatActivity {
                 "MICHAEL",
                 "Tiểu sử, Âm nhạc",
                 "T13",
-                "Tác phẩm điện ảnh tiểu sử về huyền thoại âm nhạc thế giới Michael Jackson, tái hiện cuộc đời thăng trầm của ông vua nhạc Pop.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
+                    "Tác phẩm điện ảnh tiểu sử quy mô lớn tái hiện toàn bộ cuộc đời đầy thăng trầm của Michael Jackson — ông vua nhạc Pop vĩ đại nhất mọi thời đại. Từ tuổi thơ bị bao phủ bởi bóng tối của người cha khắc nghiệt, những ngày tháng tỏa sáng rực rỡ cùng The Jackson 5, cho đến hành trình chinh phục thế giới đơn độc với những album huyền thoại như Thriller và Bad. Bộ phim không né tránh những mảng tối trong cuộc đời ông — những tranh cãi, những vụ kiện và nỗi cô đơn của một thiên tài bị cả thế giới soi xét. Đây là câu chuyện về một con người, một huyền thoại và di sản âm nhạc bất tử mà ông để lại cho nhân loại.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
                 "NOW_SHOWING"
             );
@@ -3124,8 +3118,7 @@ public class MainActivity extends AppCompatActivity {
                 "Your Name",
                 "Hoạt hình, Lãng mạn, Viễn tưởng",
                 "P",
-                "Câu chuyện kỳ diệu kể về hai cô cậu học sinh hoán đổi cơ thể cho nhau, bắt đầu hành trình định mệnh tìm kiếm nhau qua không gian.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
+                    "Mitsuha — một cô gái sống ở thị trấn nhỏ miền núi — luôn mơ ước được sống ở thành phố Tokyo tấp nập. Taki — một chàng trai Tokyo — cũng thỉnh thoảng mơ thấy mình sống cuộc đời của một cô gái ở vùng quê yên tĩnh. Kỳ lạ thay, đây không phải giấc mơ bình thường — họ đang thực sự hoán đổi cơ thể cho nhau theo những buổi sáng ngẫu nhiên. Khi cả hai nhận ra điều đang xảy ra và bắt đầu để lại tin nhắn cho nhau, sợi dây kết nối vô hình dần hình thành. Nhưng khi Taki cố tìm Mitsuha trong thực tế, anh phát hiện ra sự thật choáng váng thay đổi mọi thứ. Một tác phẩm hoạt hình Nhật Bản lay động trái tim hàng triệu người trên toàn thế giới.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
                 "NOW_SHOWING"
             );
@@ -3133,8 +3126,7 @@ public class MainActivity extends AppCompatActivity {
                 "THE AMAZING DIGITAL CIRCUS: HỒI KẾT",
                 "Hoạt hình, Viễn tưởng",
                 "P",
-                "Đại nhạc hội kỹ thuật số kỳ ảo đưa người xem vào một gánh xiếc số ảo diệu, nơi mà lối thoát duy nhất là đối mặt sự thật.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
+                    "Pomni — một cô gái trẻ — đột nhiên tỉnh dậy trong một gánh xiếc kỹ thuật số kỳ ảo mà không nhớ gì về bản thân hay cách mình đến đây. Xung quanh cô là những nhân vật kỳ dị đã bị mắc kẹt ở đây từ lâu, dần mất đi ký ức về thế giới thực. Kẻ cai quản xiếc — Caine, AI hình chú hề đầy bí ẩn — tuyên bố không có lối thoát. Nhưng khi những sự kiện kỳ lạ bắt đầu xảy ra và cấu trúc của thế giới số bắt đầu lung lay, Pomni nhận ra có thể tồn tại một sự thật mà Caine đã giấu kín từ đầu. Phần cuối của series hiện tượng được hàng chục triệu người theo dõi trên toàn cầu.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
                 "NOW_SHOWING"
             );
@@ -3142,7 +3134,7 @@ public class MainActivity extends AppCompatActivity {
                 "TẠM BIỆT GOHAN",
                 "Hoạt hình, Hành động, Viễn tưởng",
                 "P",
-                "Trận chiến hào hùng cuối cùng kỷ niệm một phần cốt truyện thiêng liêng rực rỡ của thế giới ngọc rồng bảo vệ Trái Đất.",
+                "Suốt mười năm đằng đẵng, chú chó hoang lông trắng với chiếc mũi đỏ mang tên 'GOHAN' cứ thế phiêu dạt giữa cuộc đời, ôm trọn những ký ức chẳng thể phai nhòa. Đó là sự ấm áp bình lặng bên người chủ đầu tiên – một kỹ sư ô tô người Nhật sắp sửa nghỉ hưu. Là những ngày tháng rộn ràng bên người chủ thứ hai – cô giúp việc trẻ người Miến Điện làm việc tại trạm cứu hộ thú cưng. Và cuối cùng, là những bài học thầm lặng chú dạy cho người chủ hiện tại – một sinh viên mỹ thuật, người lần đầu tiên trong đời học cách định nghĩa thế nào là tình yêu. Một câu chuyện về thời gian, về những cuộc hội ngộ và chia ly, và về một chú chó ghi nhớ tất cả",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
                 "NOW_SHOWING"
@@ -3153,8 +3145,7 @@ public class MainActivity extends AppCompatActivity {
                 "CÂU CHUYỆN ĐỒ CHƠI 5",
                 "Hoạt hình, Phiêu lưu",
                 "20/06/2026",
-                "Woody và Buzz Lightyear tái hợp hành trình đối mặt thế lực thiết bị số thông minh đang thu hút sự chú ý của cô bé chủ nhân.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
+                    "Woody, Buzz Lightyear và những người bạn đồ chơi thân quen trở lại trong hành trình xúc động và hồi hộp nhất từ trước đến nay. Bonnie — cô chủ nhỏ — ngày càng lớn lên và thế giới công nghệ số bắt đầu thu hút sự chú ý của cô bé nhiều hơn những món đồ chơi truyền thống. Khi một trợ lý AI thông minh xuất hiện và dần chiếm lấy vị trí trong trái tim Bonnie, Woody phải đặt câu hỏi về ý nghĩa của sự tồn tại và tình yêu thương thực sự là gì. Phần thứ năm của series hoạt hình kinh điển hứa hẹn sẽ vừa mang đến tiếng cười vừa khiến khán giả rơi nước mắt — như những người bạn cũ gặp lại nhau sau bao năm xa cách.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
                 "COMING_SOON"
             );
@@ -3162,8 +3153,7 @@ public class MainActivity extends AppCompatActivity {
                 "MINIONS & QUÁI VẬT",
                 "Hoạt hình, Hài hước",
                 "03/07/2026",
-                "Chuyến đi quậy phá thế kỷ mới của binh đoàn Minions vàng chóe hợp lực cùng một sinh vật kỳ dị vượt ngục hoàn lương bảo vệ Gru.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_470x700.jpg",
+                    "Đội quân Minions vàng chóe huyên náo trở lại với cuộc phiêu lưu điên rồ và hài hước nhất từ trước đến nay! Lần này, tình cờ trong một phi vụ thất bại ngoạn mục, các Minions vô tình thả tự do cho Gorgo — một sinh vật khổng lồ đáng sợ từng bị giam cầm dưới lòng đất hàng trăm năm. Nhưng thay vì hung dữ như truyền thuyết, Gorgo lại tỏ ra... vô cùng ngây thơ và cô đơn. Gru phải đối mặt với bài toán nan giải: giải thích với cả thế giới về con quái vật đang ngủ ngon trong phòng khách nhà mình. Tràng cười sảng khoái đảm bảo cho mọi lứa tuổi!",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_470x700.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_470x700.jpg",
                 "COMING_SOON"
             );
@@ -3171,8 +3161,7 @@ public class MainActivity extends AppCompatActivity {
                 "CHÀNG MÈO MANG MŨ",
                 "Hoạt hình, Hài hước, Phiêu lưu",
                 "15/07/2026",
-                "Bức họa 3D sống động về chú mèo mang nón sọc đỏ trắng kỳ diệu mang đến phép thuật khuấy đảo cả gia đình ngày mưa bão.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat-teaser_poster-061126-700x1000.jpg",
+                    "Vào một buổi chiều mưa tầm tã khi hai anh em nhỏ đang chán ngắt ở nhà một mình, một chú mèo cao lớn đội chiếc mũ sọc đỏ trắng kỳ lạ bất ngờ xuất hiện trước cửa. Chú mèo này không chỉ biết nói chuyện mà còn mang theo cả một chiếc hành lý đầy những trò chơi và phép màu kỳ diệu. Trong vài giờ ngắn ngủi, cả căn nhà biến thành một thế giới phiêu lưu không tưởng. Nhưng khi mẹ sắp về, liệu mọi thứ có trở về đúng chỗ cũ kịp không? Bộ phim hoạt hình 3D rực rỡ sắc màu dựa trên truyện tranh kinh điển của Dr. Seuss, mang đến trải nghiệm điện ảnh sôi động cho cả gia đình.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat-teaser_poster-061126-700x1000.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat-teaser_poster-061126-700x1000.jpg",
                 "COMING_SOON"
             );
@@ -3180,8 +3169,7 @@ public class MainActivity extends AppCompatActivity {
                 "Lầu chú hỏa",
                 "Kinh dị, Bí ẩn",
                 "30/07/2026",
-                "Một tác phẩm kinh dị liêu trai dựa trên truyền thuyết đô thị Sài Gòn lừng lẫy, khám phá về những tiếng khóc lúc nửa đêm tại dinh thự cổ.",
-                "https://moveek.com/phim/lau-chu-hoa/",
+                    "Giữa lòng Sài Gòn hoa lệ, dinh thự họ Hứa — hay còn gọi là Lầu Chú Hỏa — từ lâu đã trở thành một trong những địa danh bí ẩn nhất thành phố. Tương truyền rằng mỗi khi nửa đêm về, tiếng khóc của một người phụ nữ vọng ra từ tầng cao nhất của ngôi nhà cổ. Khi nhóm sinh viên ngành kiến trúc đến khảo sát ngôi nhà để làm luận văn, họ phát hiện ra hệ thống căn phòng ẩn bị bịt kín từ hàng chục năm trước. Bên trong chứa đựng bí mật của một bi kịch gia đình rợn người mà không ai dám nhắc đến. Bộ phim kinh dị liêu trai khai thác truyền thuyết đô thị Sài Gòn nổi tiếng nhất.",                "https://moveek.com/phim/lau-chu-hoa/",
                 null,
                 "COMING_SOON"
             );
@@ -3189,8 +3177,7 @@ public class MainActivity extends AppCompatActivity {
                 "Nghỉ hè sợ nghỉ hưu",
                 "Hài hước, Gia đình",
                 "15/08/2026",
-                "Kỳ nghỉ hè siêu bất ổn của người bố trung niên cùng đại gia đình lắm chiêu trò, tìm kiếm khoảng thời gian ý nghĩa bên nhau.",
-                "https://cdn.moveek.com/storage/media/cache/tall/69f8387ca1de9923455425.jpg",
+                    "Ông Tám — một kế toán trưởng nghiêm túc sắp về hưu — quyết tâm tổ chức một kỳ nghỉ hè hoàn hảo để gắn kết cả đại gia đình trước khi 'chính thức già'. Kế hoạch chi tiết đến từng phút của ông sụp đổ ngay từ ngày đầu tiên khi con cái, con rể, con dâu, cháu nội cháu ngoại... mỗi người một ý kiến riêng. Từ resort sang chảnh đến bãi biển bình dân, từ thức dậy sớm tập yoga đến cả nhà ngủ nướng đến trưa — mọi thứ đều không theo đúng 'lịch trình của bố'. Bộ phim hài gia đình ấm áp về tình yêu thương qua những xung đột thế hệ đáng yêu.",                "https://cdn.moveek.com/storage/media/cache/tall/69f8387ca1de9923455425.jpg",
                 "https://cdn.moveek.com/storage/media/cache/tall/69f8387ca1de9923455425.jpg",
                 "COMING_SOON"
             );
@@ -3198,8 +3185,7 @@ public class MainActivity extends AppCompatActivity {
                 "NGƯỜI NHỆN: KHỞI ĐẦU MỚI",
                 "Hành động, Siêu anh hùng, Viễn tưởng",
                 "28/08/2026",
-                "Kỳ nguyên mới của thế giới đa vũ trụ nhện chính thức bắt đầu, với sự xuất hiện của thủ lĩnh nhện trẻ tuổi đầy nhiệt huyết.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/s/p/spider-man_brand_new_day_poster.jpg",
+                    "Vũ trụ Người Nhện bước sang kỷ nguyên mới với sự xuất hiện của Miles Morales — một chàng trai trẻ từ Brooklyn đang vật lộn giữa trách nhiệm của một siêu anh hùng và cuộc sống bình thường của một học sinh cấp ba. Khi một hiểm họa từ đa vũ trụ đe dọa xóa sổ toàn bộ thực tại, Miles phải đối mặt với những phiên bản Người Nhện từ các chiều không gian song song — mỗi người mang một bi kịch và triết lý sống khác nhau. Bộ phim không chỉ là bom tấn hành động mãn nhãn mà còn là câu chuyện sâu sắc về việc định nghĩa bản thân khi mang trên vai sứ mệnh quá lớn.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/s/p/spider-man_brand_new_day_poster.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/s/p/spider-man_brand_new_day_poster.jpg",
                 "COMING_SOON"
             );
@@ -3207,8 +3193,7 @@ public class MainActivity extends AppCompatActivity {
                 "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
                 "Hài hước, Tình cảm",
                 "12/09/2026",
-                "Phi vụ trình làng đầy éo le của nàng dâu cá tính trước gia đình chồng tài phiệt khó tính, tạo nên những tràng cười sảng khoái.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/4/7/470x700-fil.jpg",
+                    "Linh — cô gái cá tính, thẳng thắn và không ngại nói lên suy nghĩ — chuẩn bị lần đầu tiên ra mắt nhà bạn trai với gia đình tài phiệt nổi tiếng khắp vùng. Bố mẹ chồng tương lai: một doanh nhân lạnh lùng và bà mẹ chồng khó tính theo đúng nghĩa đen của từ này. Linh quyết tâm gây ấn tượng nhưng chỉ sau vài tiếng đồng hồ, mọi thứ bắt đầu trật bánh theo cách hài hước không thể tưởng tượng được. Bộ phim hài tình cảm dựa trên những va chạm văn hóa và thế hệ đặc trưng người Việt, hứa hẹn mang đến những tràng cười đồng cảm cho bất kỳ ai đã từng trải qua cảnh ra mắt nhà người yêu.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/4/7/470x700-fil.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/4/7/470x700-fil.jpg",
                 "COMING_SOON"
             );
@@ -3216,8 +3201,7 @@ public class MainActivity extends AppCompatActivity {
                 "BÒ SỮA BAY",
                 "Hoạt hình, Hài hước",
                 "05/10/2026",
-                "Đội bò sữa siêu phàm vô tình có được khả năng bay lượn trên trời dệt nên phi vụ giải cứu nông trại nghịch ngợm hết mức.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/e/teaser_poster_bsb_digital_2.jpg",
+                    "Bessie, Clarabelle và đàn bò sữa ở trang trại Meadowbrook vốn chỉ quen với việc gặm cỏ và cho sữa mỗi sáng. Mọi chuyện thay đổi khi một tia sét kỳ lạ đánh trúng chuồng bò vào đêm bão, và sáng hôm sau... cả đàn bò có thể bay! Niềm vui bay lượn trên trời chưa được bao lâu thì trang trại đối diện với nguy cơ bị tập đoàn thực phẩm khổng lồ thôn tính. Đàn bò phải dùng khả năng siêu phàm mới có của mình để bảo vệ ngôi nhà thân yêu. Bộ phim hoạt hình đầy tiếng cười với thông điệp ý nghĩa về tình đoàn kết và bảo vệ môi trường sống.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/e/teaser_poster_bsb_digital_2.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/e/teaser_poster_bsb_digital_2.jpg",
                 "COMING_SOON"
             );
@@ -3225,8 +3209,7 @@ public class MainActivity extends AppCompatActivity {
                 "SUPERGIRL",
                 "Siêu anh hùng, Hành động, Viễn tưởng",
                 "18/11/2026",
-                "Nữ anh hùng Kara Zor-El gánh vác sứ mệnh phòng vệ Trái Đất giải cứu khỏi một hiểm họa diệt vong xuất phát từ thiên hà xa xôi.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/a/main_poster_supergirl_t13_5.jpg",
+                    "Kara Zor-El — em họ của Superman — đã sống ẩn mình nhiều năm ở Trái Đất, cố gắng hòa nhập vào cuộc sống con người bình thường. Nhưng khi một đội quân từ thiên hà Phantom Zone thoát ra với sức mạnh đủ để xóa sổ cả hệ mặt trời, Kara không còn sự lựa chọn nào khác ngoài việc khoác lên mình bộ giáp đỏ-xanh huyền thoại. Hành trình của cô không chỉ là chiến đấu với kẻ thù bên ngoài mà còn là cuộc đối mặt với quá khứ đau thương của hành tinh Krypton đã mất. Bộ phim siêu anh hùng DCU với nữ chính mạnh mẽ, cảm xúc và đầy tính nhân văn.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/a/main_poster_supergirl_t13_5.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/a/main_poster_supergirl_t13_5.jpg",
                 "COMING_SOON"
             );
@@ -3234,8 +3217,7 @@ public class MainActivity extends AppCompatActivity {
                 "CÔ BÉ PONYO",
                 "Hoạt hình, Kỳ ảo, Gia đình",
                 "15/12/2026",
-                "Bản nâng cấp chất lượng cao 4K của kiệt tác Ghibli Ponyo, nàng công chúa cá vàng khao khát hóa thân thành con người.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_kctr_-_c_b_ponyo.jpg",
+                    "Ponyo — cô bé cá vàng con gái của vị thần biển cả — bị mê hoặc bởi thế giới con người sau khi được cậu bé Sosuke cứu thoát khỏi lưỡi câu. Khao khát trở thành người để ở bên Sosuke, Ponyo đã dùng phép thuật biến mình thành bé gái — nhưng điều này làm mất cân bằng tự nhiên và khiến biển cả nổi giận dữ dội. Bản nâng cấp 4K rực rỡ của kiệt tác Studio Ghibli do đạo diễn huyền thoại Hayao Miyazaki thực hiện, với màu sắc được tái hiện tươi sáng và sống động hơn bao giờ hết. Một bài thơ hoạt hình về tình bạn thuần khiết và tình yêu thiên nhiên dành cho khán giả mọi lứa tuổi.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_kctr_-_c_b_ponyo.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_kctr_-_c_b_ponyo.jpg",
                 "COMING_SOON"
             );
@@ -3243,8 +3225,7 @@ public class MainActivity extends AppCompatActivity {
                 "HÀNH TRÌNH CỦA MOANA",
                 "Hoạt hình, Nhạc kịch, Phiêu lưu",
                 "25/12/2026",
-                "Moana dũng cảm trở lại cùng á thần Maui bước vào hành trình phiêu lưu vượt sóng lừng kỳ vĩ trên biển bảo vệ quê hương.",
-                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_hanh_trinh_cua_moana_.jpg",
+                    "Moana — người lãnh đạo trẻ tuổi của đảo Motunui — một lần nữa nghe tiếng gọi của đại dương. Lần này, những ngôi sao dẫn đường cô đến một hòn đảo huyền thoại bị ẩn trong sương mù từ hàng ngàn năm trước — nơi tổ tiên của người Polynesia đã bắt đầu hành trình khám phá đại dương. Cùng với vị á thần Maui và thủy thủ đoàn mới, Moana phải đối mặt với những thế lực cổ đại đang ngăn cản sự đoàn tụ của các bộ tộc Thái Bình Dương. Bộ phim nhạc kịch hoạt hình với những bản nhạc mới đầy cảm xúc, hình ảnh mãn nhãn và thông điệp về cội nguồn văn hóa Polynesia đặc sắc.",                "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_hanh_trinh_cua_moana_.jpg",
                 "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_hanh_trinh_cua_moana_.jpg",
                 "COMING_SOON"
             );
