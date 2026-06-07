@@ -3048,7 +3048,9 @@ public class MainActivity extends AppCompatActivity {
                 "Ma Xó", 
                 "Kinh dị, Thần thoại", 
                 "T18", 
-                "Bộ phim kinh dị tâm linh rùng rợn xoay quanh truyền thuyết về một thế lực tà ác ẩn nấp nơi những góc tối linh thiêng sâu thẳm.",
+                "Trong cái nghèo cùng cực và nỗi sợ mất con sau một lần sảy thai, cuộc sống của vợ chồng Phú và Thảo (đang mang thai) trở nên tăm tối hơn bao giờ hết khi bà Thuận (mẹ Phú) qua đời vì không có tiền chữa bệnh. Giữa lúc tuyệt vọng, Thảo nghe lời bà Tánh – một người hàng xóm làm nghề cúng – quyết định thực hiện nghi thức thỉnh “vong cô hồn” về làm ma xó để trấn giữ ngôi nhà và bảo vệ thai nhi. Khi thực thể trong xó nhà bắt đầu \"đòi nợ\", Thảo mới bàng hoàng nhận ra: thứ cô rước về để bảo vệ gia đình, thực chất là một cơn ác mộng không có đường lui.\n" +
+                        "\n" +
+                        "Xem thêm tại: https://www.galaxycine.vn/dat-ve/ma-xo/",
                 "https://moveek.com/phim/ma-xo/",
                 null,
                 "NOW_SHOWING"
@@ -3057,7 +3059,9 @@ public class MainActivity extends AppCompatActivity {
                 "Phí Phông: Quỷ Mẫu Rừng Thiêng",
                 "Kinh dị, Giật gân",
                 "T18",
-                "Câu chuyện đáng sợ đầy ám ảnh về Quỷ Mẫu ở vùng rừng thiêng nước độc, gieo rắc nổi ám ảnh cho những ai xâm phạm.",
+                "Chuyện phim theo chân hai anh em Còn (Kiều Minh Tuấn) và Dương (Đoàn Minh Anh) - hai pháp sự tập sự lên núi cứu người mẹ đang bị lời nguyền “Phí Phông” đánh gục. Cùng lúc đó, trong bản sâu cũng xảy ra nhiều cái chết ghê rợn. Mọi nghi ngờ đổ dồn về hai mẹ con Mon (Diệp Bảo Ngọc) và Lua (Nina Nutthacha Padovan), những người mang đặc tính y hệt “Phí Phông”: xinh đẹp, làn da trắng và chỉ di truyền từ mẹ sang con. Thế nhưng, vẫn còn những bí mật động trời bị chôn vùi trong chốn rừng thiêng nước độc, cuốn hai anh em Còn và Dương vào cuộc truy lùng “Phí Phông” không hồi kết.\n" +
+                        "\n" +
+                        "Xem thêm tại: https://www.galaxycine.vn/phim/phi-phong-quy-mau-rung-thieng/",
                 "https://moveek.com/phim/phi-phong-quy-mau-rung-thieng/",
                 null,
                 "NOW_SHOWING"
