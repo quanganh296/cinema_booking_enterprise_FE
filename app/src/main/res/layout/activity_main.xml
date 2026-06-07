@@ -235,6 +235,27 @@
                     android:textColor="#FFFFFF"/>
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- Confirm Password Field -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                style="@style/Widget.Material3.TextInputLayout.FilledBox"
+                app:boxBackgroundColor="#131520"
+                app:boxStrokeColor="#E11D48"
+                app:passwordToggleEnabled="true"
+                app:passwordToggleTint="#A0AEC0"
+                android:textColorHint="#718096">
+                
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/et_reg_confirm_password"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Xác nhận mật khẩu"
+                    android:inputType="textPassword"
+                    android:textColor="#FFFFFF"/>
+            </com.google.android.material.textfield.TextInputLayout>
+
             <!-- Accept terms checkbox -->
             <CheckBox
                 android:id="@+id/cb_reg_terms"
@@ -712,6 +733,7 @@
                                 android:layout_height="12dp"
                                 android:background="#E11D48"/>
                             <TextView
+                                android:id="@+id/tv_section_now_showing"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Phim đang chiếu"
@@ -1013,6 +1035,7 @@
                                 android:layout_height="12dp"
                                 android:background="#E11D48"/>
                             <TextView
+                                android:id="@+id/tv_section_coming_soon"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Phim sắp chiếu"
@@ -1265,6 +1288,7 @@
                                 android:layout_height="12dp"
                                 android:background="#E11D48"/>
                             <TextView
+                                android:id="@+id/tv_section_promotions"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Ưu đãi/ Khuyến mãi"
