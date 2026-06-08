@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://tools.android.com/tools"
+        android:id="@+id/layout_showtime_selection"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="#131520"
+            android:paddingHorizontal="16dp">
+
+            <ImageButton
+                android:id="@+id/btn_showtime_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:src="@drawable/ic_arrow_back"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                app:tint="#FFFFFF"
+                android:contentDescription="Quay lại"/>
+
+            <TextView
+                android:id="@+id/tv_showtime_header_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:text="CHỌN SUẤT CHIẾU"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05"/>
+        </RelativeLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_showtime_movie_banner"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardBackgroundColor="#131520"
+                    app:strokeWidth="0dp"
+                    android:layout_marginBottom="16dp">
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+                        <ImageView
+                            android:id="@+id/img_showtime_movie_poster"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:background="#1B1D2C"
+                            android:contentDescription="Poster phim" />
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#44000000" />
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="16dp"
+                    app:cardBackgroundColor="#1B1D2C"
+                    app:strokeColor="#2E303A"
+                    app:strokeWidth="1dp"
+                    android:layout_marginBottom="24dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:id="@+id/tv_showtime_movie_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TÊN PHIM ĐANG CHỌN"
+                            android:textColor="#FFFFFF"
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="4dp"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/tv_showtime_format_info" android:text="2D DIGITAL • THUYẾT MINH / PHỤ ĐỀ"
+                            android:textColor="#E11D48"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.05"/>
+
+                        <View
+                            android:id="@+id/view_showtime_desc_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#2E303A"
+                            android:layout_marginVertical="12dp"
+                            android:visibility="gone"/>
+
+                        <TextView
+                            android:id="@+id/tv_showtime_movie_description"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="#CBD5E0"
+                            android:textSize="13sp"
+                            android:lineSpacingExtra="5dp"
+                            android:text="Mô tả nội dung chi tiết của bộ phim..."
+                            android:visibility="gone"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/tv_showtime_date_header" android:text="1. CHỌN NGÀY LỊCH CHIẾU:"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="12dp"
+                    android:letterSpacing="0.03"/>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:layout_marginBottom="28dp">
+
+                    <LinearLayout
+                        android:id="@+id/layout_showtime_dates_container"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/tv_showtime_clock_header" android:text="2. CHỌN KHUNG GIỜ CHIẾU:"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="4dp"
+                    android:letterSpacing="0.03"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/tv_showtime_clock_hint" android:text="* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn."
+                    android:textColor="#64748B"
+                    android:textSize="11sp"
+                    android:layout_marginBottom="16dp"
+                    android:textStyle="italic"/>
+
+                <LinearLayout
+                    android:id="@+id/layout_showtime_clocks_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="36dp">
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_showtime_proceed"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="XÁC NHẬN CHỌN SUẤT CHIẾU"
+                    android:textColor="#FFFFFF"
+                    app:backgroundTint="#E11D48"
+                    app:cornerRadius="26dp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
+                    android:layout_marginBottom="24dp"
+                    android:enabled="false"
+                    android:alpha="0.5"/>
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
