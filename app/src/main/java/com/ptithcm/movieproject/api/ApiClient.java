@@ -16,11 +16,23 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    private static final String BASE_URL = "http://localhost:8080/api/v1/"; // As fallback, or configurable
+    private static String BASE_URL = "http://10.0.2.2:8080/api/v1/"; // loopback to host PC for Android emulator
     private static ApiClient instance;
     private Retrofit retrofit;
     private MovieBookingApi movieBookingApi;
     private String authToken = "";
+
+    private static Context appContext;
+
+    public static void initialize(Context context) {
+        if (context != null) {
+            appContext = context.getApplicationContext();
+        }
+        String savedUrl = context.getSharedPreferences("CinePass_Prefs", Context.MODE_PRIVATE)
+                .getString("backend_base_url", "http://10.0.2.2:8080/api/v1/");
+        BASE_URL = savedUrl;
+        instance = new ApiClient();
+    }
 
     private ApiClient() {
         HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
@@ -40,18 +52,44 @@ public class ApiClient {
             }
         };
 
+        Interceptor connectionCheckInterceptor = new Interceptor() {
+            @Override
+            public Response intercept(Chain chain) throws IOException {
+                try {
+                    return chain.proceed(chain.request());
+                } catch (IOException e) {
+                    if (com.ptithcm.movieproject.MainActivity.isServerOnline) {
+                        com.ptithcm.movieproject.MainActivity.isServerOnline = false;
+                        if (appContext != null) {
+                            try {
+                                android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                appContext.startActivity(intent);
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
+                        }
+                    }
+                    throw e;
+                }
+            }
+        };
+
         OkHttpClient okHttpClient = new OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
+                .connectTimeout(5, TimeUnit.SECONDS) // lower connection timeout so it detects offline faster
+                .readTimeout(10, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
                 .addInterceptor(loggingInterceptor)
                 .addInterceptor(authInterceptor)
+                .addInterceptor(connectionCheckInterceptor)
                 .build();
+
+        com.google.gson.Gson gson = new com.google.gson.Gson();
 
         retrofit = new Retrofit.Builder()
                 .baseUrl(BASE_URL)
                 .client(okHttpClient)
-                .addConverterFactory(GsonConverterFactory.create())
+                .addConverterFactory(GsonConverterFactory.create(gson))
                 .build();
 
         movieBookingApi = retrofit.create(MovieBookingApi.class);
@@ -62,6 +100,22 @@ public class ApiClient {
             instance = new ApiClient();
         }
         return instance;
+    }
+
+    public static void updateBaseUrl(Context context, String newUrl) {
+        if (!newUrl.endsWith("/")) {
+            newUrl = newUrl + "/";
+        }
+        BASE_URL = newUrl;
+        context.getSharedPreferences("CinePass_Prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("backend_base_url", newUrl)
+                .apply();
+        instance = new ApiClient();
+    }
+
+    public static String getBaseUrl() {
+        return BASE_URL;
     }
 
     public MovieBookingApi getApi() {

@@ -12,7 +12,7 @@ public class Ticket {
     public double discount;
     public double total;
     public String bookingDate;
-    public long bookingTimestamp;
+    public long bookingTimestamp = System.currentTimeMillis();
     public boolean synced = false;
 
     public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
@@ -29,11 +29,18 @@ public class Ticket {
         this.total = total;
         this.bookingDate = bookingDate;
         this.bookingTimestamp = System.currentTimeMillis();
+        this.synced = false;
     }
 
     public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
                   double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate, long bookingTimestamp) {
         this(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate);
         this.bookingTimestamp = bookingTimestamp;
+    }
+
+    public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
+                  double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate, long bookingTimestamp, boolean synced) {
+        this(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate, bookingTimestamp);
+        this.synced = synced;
     }
 }

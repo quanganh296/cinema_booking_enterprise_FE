@@ -174,6 +174,9 @@ public interface MovieBookingApi {
     // ==========================================
     // PROMOTIONS
     // ==========================================
+    @GET("promotions")
+    Call<ApiResponse<List<com.ptithcm.movieproject.response.PromotionResponse>>> getAllPromotions();
+
     @POST("promotions/apply")
     Call<ApiResponse<Void>> applyPromotion(
             @Query("bookingId") Long bookingId,
@@ -212,4 +215,22 @@ public interface MovieBookingApi {
             @Query("qrCode") String qrCode,
             @Query("staffId") Long staffId
     );
+
+    // ==========================================
+    // NEWS & REVIEWS & CONFIGS & NOTIFICATIONS (DB Matched)
+    // ==========================================
+    @GET("news-posts")
+    Call<ApiResponse<List<NewsPostResponse>>> getAllNewsPosts();
+
+    @GET("price-configs")
+    Call<ApiResponse<List<PriceConfigResponse>>> getAllPriceConfigs();
+
+    @GET("reviews/movie/{movieId}")
+    Call<ApiResponse<List<ReviewResponse>>> getReviewsByMovie(@Path("movieId") Long movieId);
+
+    @GET("notifications/user/{userId}")
+    Call<ApiResponse<List<NotificationResponse>>> getNotificationsByUser(@Path("userId") Long userId);
+
+    @GET("admin/audit-logs")
+    Call<ApiResponse<List<AuditLogResponse>>> getAuditLogs();
 }

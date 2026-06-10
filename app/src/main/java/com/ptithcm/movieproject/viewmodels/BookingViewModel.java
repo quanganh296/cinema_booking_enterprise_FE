@@ -25,6 +25,9 @@ public class BookingViewModel extends ViewModel {
     private final MutableLiveData<String> _paymentUrl = new MutableLiveData<>();
     public LiveData<String> getPaymentUrl() { return _paymentUrl; }
 
+    private final MutableLiveData<List<BookingResponse>> _userBookings = new MutableLiveData<>();
+    public LiveData<List<BookingResponse>> getUserBookings() { return _userBookings; }
+
     private final MutableLiveData<String> _errorState = new MutableLiveData<>();
     public LiveData<String> getErrorState() { return _errorState; }
 
@@ -33,6 +36,23 @@ public class BookingViewModel extends ViewModel {
 
     public BookingViewModel() {
         this.bookingRepository = new BookingRepository();
+    }
+
+    public void fetchUserBookings(Long userId) {
+        _loadingState.setValue(true);
+        bookingRepository.getBookingsByUser(userId, new RepositoryCallback<List<BookingResponse>>() {
+            @Override
+            public void onSuccess(List<BookingResponse> result) {
+                _loadingState.setValue(false);
+                _userBookings.setValue(result);
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                _loadingState.setValue(false);
+                _errorState.setValue(errorMessage);
+            }
+        });
     }
 
     public void loadSeatMap(Long showtimeId) {
