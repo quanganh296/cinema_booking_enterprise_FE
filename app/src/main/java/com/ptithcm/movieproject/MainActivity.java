@@ -1263,6 +1263,115 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < limit; i++) {
             selectedHotMovieTitles.add(temp.get(i).title);
         }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                populateHotMoviesSection();
+            }
+        });
+    }
+
+    public void populateHotMoviesSection() {
+        if (binding == null || binding.llHotSectionContainer == null) return;
+        binding.llHotSectionContainer.removeAllViews();
+
+        if (nowShowingMoviesList.isEmpty()) {
+            TextView emptyText = new TextView(this);
+            emptyText.setText(isEnglishActive ? "Loading movies..." : "Đang tải danh sách phim...");
+            emptyText.setTextColor(Color.GRAY);
+            emptyText.setPadding(16, 16, 16, 16);
+            binding.llHotSectionContainer.addView(emptyText);
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+
+        for (NowShowingMovie item : nowShowingMoviesList) {
+            com.google.android.material.card.MaterialCardView card = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardLp.setMargins(0, 0, 0, (int)(16 * density));
+            card.setLayoutParams(cardLp);
+            card.setCardBackgroundColor(Color.parseColor("#1A1D2D"));
+            card.setRadius(12 * density);
+            card.setStrokeWidth(0);
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            LinearLayout cardInner = new LinearLayout(this);
+            cardInner.setOrientation(LinearLayout.HORIZONTAL);
+            cardInner.setPadding((int)(12 * density), (int)(12 * density), (int)(12 * density), (int)(12 * density));
+            cardInner.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            com.google.android.material.card.MaterialCardView imgCard = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams imgCardLp = new LinearLayout.LayoutParams(
+                    (int)(80 * density), (int)(110 * density));
+            imgCard.setLayoutParams(imgCardLp);
+            imgCard.setRadius(8 * density);
+            imgCard.setStrokeWidth(0);
+
+            ImageView posterImageView = new ImageView(this);
+            posterImageView.setLayoutParams(new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            posterImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+            String posterUrl = getPosterUrlFlexible(item.title);
+            if (posterUrl != null && !posterUrl.isEmpty()) {
+                com.bumptech.glide.Glide.with(this)
+                        .load(posterUrl)
+                        .placeholder(R.drawable.ic_ticket)
+                        .error(R.drawable.ic_ticket)
+                        .into(posterImageView);
+            } else {
+                posterImageView.setImageResource(R.drawable.ic_ticket);
+            }
+
+            imgCard.addView(posterImageView);
+            cardInner.addView(imgCard);
+
+            LinearLayout infoLayout = new LinearLayout(this);
+            infoLayout.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+            infoLp.setMargins((int)(16 * density), 0, 0, 0);
+            infoLayout.setLayoutParams(infoLp);
+
+            TextView mTitle = new TextView(this);
+            mTitle.setText(item.title);
+            mTitle.setTextColor(Color.WHITE);
+            mTitle.setTextSize(15);
+            mTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            infoLayout.addView(mTitle);
+
+            TextView mGenre = new TextView(this);
+            mGenre.setText(item.genre);
+            mGenre.setTextColor(Color.parseColor("#94A3B8"));
+            mGenre.setTextSize(12);
+            mGenre.setPadding(0, 4, 0, 4);
+            infoLayout.addView(mGenre);
+
+            TextView mActionHint = new TextView(this);
+            mActionHint.setText(isEnglishActive ? "■ BOOK TICKETS NOW" : "■ ĐẶT VÉ NGAY CỰC HOT");
+            mActionHint.setTextColor(Color.parseColor("#F59E0B"));
+            mActionHint.setTextSize(11);
+            mActionHint.setTypeface(null, android.graphics.Typeface.BOLD);
+            mActionHint.setPadding(0, 8, 0, 0);
+            infoLayout.addView(mActionHint);
+
+            cardInner.addView(infoLayout);
+            card.addView(cardInner);
+
+            card.setOnClickListener(v -> {
+                com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                Bundle bundle = new Bundle();
+                bundle.putString("movie_title", item.title);
+                showtimeFrag.setArguments(bundle);
+                navigateTo(showtimeFrag, false);
+            });
+
+            binding.llHotSectionContainer.addView(card);
+        }
     }
 
     private void initDataLists() {

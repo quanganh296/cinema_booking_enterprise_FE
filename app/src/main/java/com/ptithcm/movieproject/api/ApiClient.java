@@ -55,19 +55,43 @@ public class ApiClient {
         Interceptor connectionCheckInterceptor = new Interceptor() {
             @Override
             public Response intercept(Chain chain) throws IOException {
+                if (appContext != null) {
+                    android.net.ConnectivityManager cm = (android.net.ConnectivityManager) appContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+                    boolean isConnected = false;
+                    if (cm != null) {
+                        android.net.NetworkInfo activeNetworkInfo = cm.getActiveNetworkInfo();
+                        isConnected = activeNetworkInfo != null && activeNetworkInfo.isConnected();
+                    }
+                    if (!isConnected) {
+                        if (com.ptithcm.movieproject.MainActivity.isServerOnline) {
+                            com.ptithcm.movieproject.MainActivity.isServerOnline = false;
+                        }
+                        try {
+                            android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                            intent.putExtra("no_internet", true);
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            appContext.startActivity(intent);
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                        }
+                        throw new IOException("No connection to database: Internet disconnected immediately!");
+                    }
+                }
+
                 try {
                     return chain.proceed(chain.request());
                 } catch (IOException e) {
                     if (com.ptithcm.movieproject.MainActivity.isServerOnline) {
                         com.ptithcm.movieproject.MainActivity.isServerOnline = false;
-                        if (appContext != null) {
-                            try {
-                                android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
-                                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                appContext.startActivity(intent);
-                            } catch (Exception ex) {
-                                ex.printStackTrace();
-                            }
+                    }
+                    if (appContext != null) {
+                        try {
+                            android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                            intent.putExtra("no_internet", false);
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            appContext.startActivity(intent);
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
                         }
                     }
                     throw e;
@@ -76,7 +100,7 @@ public class ApiClient {
         };
 
         OkHttpClient okHttpClient = new OkHttpClient.Builder()
-                .connectTimeout(5, TimeUnit.SECONDS) // lower connection timeout so it detects offline faster
+                .connectTimeout(800, TimeUnit.MILLISECONDS) // lower connection timeout so it detects offline faster
                 .readTimeout(10, TimeUnit.SECONDS)
                 .writeTimeout(10, TimeUnit.SECONDS)
                 .addInterceptor(loggingInterceptor)

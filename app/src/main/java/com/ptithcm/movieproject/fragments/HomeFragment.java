@@ -48,6 +48,8 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         if (activity == null) return;
 
+        activity.populateHotMoviesSection();
+
         // 1. Dynamic Banner Sliding & Page Indicator Dots using bannerSlides
         final int[] activeBannerIndex = {0};
         final View cardBigBanner = view.findViewById(R.id.card_big_banner);

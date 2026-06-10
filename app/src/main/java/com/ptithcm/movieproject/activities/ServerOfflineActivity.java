@@ -70,9 +70,14 @@ public class ServerOfflineActivity extends AppCompatActivity {
         }
         mainLayout.addView(warningIcon);
 
+        boolean noInternet = getIntent().getBooleanExtra("no_internet", false);
+        if (!isNetworkAvailable()) {
+            noInternet = true;
+        }
+
         // Title
         TextView tvTitle = new TextView(this);
-        tvTitle.setText("KẾT NỐI SERVER THẤT BẠI");
+        tvTitle.setText(noInternet ? "MẤT KẾT NỐI INTERNET" : "KẾT NỐI SERVER THẤT BẠI");
         tvTitle.setTextColor(Color.WHITE);
         tvTitle.setTextSize(22);
         tvTitle.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
@@ -87,7 +92,7 @@ public class ServerOfflineActivity extends AppCompatActivity {
 
         // English Secondary Title
         TextView tvSubTitle = new TextView(this);
-        tvSubTitle.setText("CONNECTION ERROR / SERVER OFFLINE");
+        tvSubTitle.setText(noInternet ? "NO INTERNET CONNECTION" : "CONNECTION ERROR / SERVER OFFLINE");
         tvSubTitle.setTextColor(Color.parseColor("#E11D48"));
         tvSubTitle.setTextSize(14);
         tvSubTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
@@ -102,7 +107,9 @@ public class ServerOfflineActivity extends AppCompatActivity {
 
         // Description
         tvStatusDesc = new TextView(this);
-        tvStatusDesc.setText("Ứng dụng CinePass chỉ hoạt động trực tuyến với cơ sở dữ liệu khi Server IntelliJ đang chạy. Vui lòng mở và chạy Backend Spring Boot / MySQL trước khi tiếp tục.");
+        tvStatusDesc.setText(noInternet ?
+                "Ứng dụng CinePass yêu cầu kết nối Wifi hoặc 3G/4G/5G để có thể hoạt động. Vui lòng kiểm tra lại kết nối mạng trên thiết bị của bạn và bấm Thử lại." :
+                "Ứng dụng CinePass chỉ hoạt động trực tuyến với cơ sở dữ liệu khi Server IntelliJ đang chạy. Vui lòng mở và chạy Backend Spring Boot / MySQL trước khi tiếp tục.");
         tvStatusDesc.setTextColor(Color.parseColor("#94A3B8"));
         tvStatusDesc.setTextSize(14);
         tvStatusDesc.setGravity(Gravity.CENTER);
@@ -168,6 +175,16 @@ public class ServerOfflineActivity extends AppCompatActivity {
         btnConfig.setEnabled(false);
         progressBar.setVisibility(View.VISIBLE);
         tvStatusDesc.setText("Đang kiểm tra kết nối tới Server...");
+
+        if (!isNetworkAvailable()) {
+            isChecking = false;
+            btnRetry.setEnabled(true);
+            btnConfig.setEnabled(true);
+            progressBar.setVisibility(View.GONE);
+            tvStatusDesc.setText("Mất kết nối mạng. Vui lòng bật Wi-Fi hoặc mạng di động để tiếp tục.");
+            Toast.makeText(ServerOfflineActivity.this, "Không có kết nối Internet!", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         MovieBookingApi api = ApiClient.getInstance().getApi();
         if (api == null) {
@@ -240,5 +257,12 @@ public class ServerOfflineActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private boolean isNetworkAvailable() {
+        android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return false;
+        android.net.NetworkInfo activeNetworkInfo = cm.getActiveNetworkInfo();
+        return activeNetworkInfo != null && activeNetworkInfo.isConnected();
     }
 }

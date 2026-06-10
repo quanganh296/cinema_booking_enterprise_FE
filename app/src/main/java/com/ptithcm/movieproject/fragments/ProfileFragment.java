@@ -38,6 +38,7 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        view.setVisibility(View.VISIBLE);
         if (activity == null) return;
 
         View layoutLoggedIn = view.findViewById(R.id.layout_profile_logged_in);
@@ -52,12 +53,12 @@ public class ProfileFragment extends Fragment {
             Button btnGuestLogin = view.findViewById(R.id.btn_profile_guest_login);
 
             if (tvGuestTitle != null) {
-                tvGuestTitle.setText(activity.isEnglishActive ? "CinePass Guest" : "Khách hàng CinePass");
+                tvGuestTitle.setText(activity.isEnglishActive ? "Login" : "Đăng nhập");
             }
             if (tvGuestMsg != null) {
                 tvGuestMsg.setText(activity.isEnglishActive ? 
-                    "You are not logged in. Log in now to earn CinePass loyalty points, save your booking history, and enjoy full cinematic experiences!" : 
-                    "Bạn chưa đăng nhập vào hệ thống. Bản sắc của khách hàng cần thiết để tích lũy điểm thưởng CinePass, lưu lịch sử thanh toán vé, và hưởng trọn vẹn đặc quyền điện ảnh.");
+                    "Log in is required to view your profile." : 
+                    "Yêu cầu đăng nhập để xem hồ sơ.");
             }
             if (btnGuestLogin != null) {
                 btnGuestLogin.setText(activity.isEnglishActive ? "LOG IN NOW" : "ĐĂNG NHẬP NGAY");
