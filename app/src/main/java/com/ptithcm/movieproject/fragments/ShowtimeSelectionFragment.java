@@ -5,7 +5,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -13,338 +14,268 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.ptithcm.movieproject.MainActivity;
 import com.ptithcm.movieproject.R;
-import com.google.android.material.card.MaterialCardView;
-import com.ptithcm.movieproject.databinding.FragmentShowtimeSelectionBinding;
-
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Locale;
 
 public class ShowtimeSelectionFragment extends Fragment {
 
-    private FragmentShowtimeSelectionBinding binding;
-
-    public ShowtimeSelectionFragment() {}
+    private MainActivity activity;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        binding = FragmentShowtimeSelectionBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+        activity = (MainActivity) getActivity();
+        if (activity != null) {
+            View view = activity.getTabShowtimeSelectionView();
+            if (view != null) {
+                if (view.getParent() != null) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                }
+                return view;
+            }
+        }
+        return new View(getContext());
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setVisibility(View.VISIBLE);
-        MainActivity activity = (MainActivity) getActivity();
         if (activity == null) return;
 
         Bundle args = getArguments();
+        view.setVisibility(View.VISIBLE);
+        
         String movieTitle = args != null ? args.getString("movie_title", "") : "";
-
-        applyLanguage(activity.isEnglishActive);
-
-        binding.tvShowtimeMovieTitle.setText(movieTitle.toUpperCase());
-
-        // Load poster image
-        String posterUrl = activity.getPosterUrlFlexible(movieTitle);
-        if (posterUrl != null && !posterUrl.isEmpty()) {
-            com.bumptech.glide.Glide.with(this)
+        if (movieTitle.isEmpty()) {
+            movieTitle = activity.bookingMovieTitle;
+        } else {
+            activity.bookingMovieTitle = movieTitle;
+        }
+        
+        TextView movieTitleTv = view.findViewById(R.id.tv_showtime_movie_title);
+        if (movieTitleTv != null) movieTitleTv.setText(movieTitle);
+        
+        ImageView posterImg = view.findViewById(R.id.img_showtime_movie_poster);
+        if (posterImg != null) {
+            String posterUrl = activity.getPosterUrlFlexible(movieTitle);
+            if (posterUrl != null && !posterUrl.isEmpty()) {
+                com.bumptech.glide.Glide.with(this)
                     .load(posterUrl)
                     .placeholder(R.drawable.ic_ticket)
                     .error(R.drawable.ic_ticket)
-                    .into(binding.imgShowtimeMoviePoster);
-        } else {
-            binding.imgShowtimeMoviePoster.setImageResource(R.drawable.ic_ticket);
-        }
-
-        // Query description from SQLite
-        String movieDescription = "";
-        try {
-            android.database.sqlite.SQLiteDatabase db = activity.getMovieDbHelper().getReadableDatabase();
-            android.database.Cursor cursor = db.rawQuery(
-                    "SELECT * FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES +
-                            " WHERE LOWER(" + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + ") = ?",
-                    new String[]{movieTitle.toLowerCase().trim()}
-            );
-            if (cursor != null) {
-                if (cursor.moveToFirst()) {
-                    int descIdx = cursor.getColumnIndex("description");
-                    if (descIdx == -1) descIdx = cursor.getColumnIndex("synopsis");
-                    if (descIdx == -1) descIdx = cursor.getColumnIndex("movie_description");
-
-                    if (descIdx != -1) {
-                        movieDescription = cursor.getString(descIdx);
-                    }
-                }
-                cursor.close();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        if (movieDescription != null && !movieDescription.isEmpty()) {
-            binding.tvShowtimeMovieDescription.setText(movieDescription);
-            binding.tvShowtimeMovieDescription.setVisibility(View.VISIBLE);
-            binding.viewShowtimeDescDivider.setVisibility(View.VISIBLE);
-        } else {
-            binding.tvShowtimeMovieDescription.setVisibility(View.GONE);
-            binding.viewShowtimeDescDivider.setVisibility(View.GONE);
-        }
-
-        // Set up calendars (5 days)
-        final Calendar calendar = Calendar.getInstance();
-        final String[] dateLabels = new String[5];
-        final String[] dateValueStrings = new String[5];
-        final Calendar[] calendars = new Calendar[5];
-
-        SimpleDateFormat dayLabelFormat = new SimpleDateFormat("dd/MM", new Locale("vi"));
-        SimpleDateFormat dayOfWeekFormat = new SimpleDateFormat("EEEE", new Locale("vi"));
-        
-        for (int i = 0; i < 5; i++) {
-            calendars[i] = (Calendar) calendar.clone();
-            calendars[i].add(Calendar.DAY_OF_YEAR, i);
-            
-            String dayName;
-            if (i == 0) {
-                dayName = activity.isEnglishActive ? "Today" : "Hôm nay";
-            } else if (i == 1) {
-                dayName = activity.isEnglishActive ? "Tomorrow" : "Ngày mai";
+                    .into(posterImg);
             } else {
-                dayName = dayOfWeekFormat.format(calendars[i].getTime());
-                if (dayName.length() > 0) {
-                    dayName = Character.toUpperCase(dayName.charAt(0)) + dayName.substring(1);
-                }
+                posterImg.setImageResource(R.drawable.ic_ticket);
             }
-            dateLabels[i] = dayName + "\n" + dayLabelFormat.format(calendars[i].getTime());
-            
-            SimpleDateFormat fullDateFormat = new SimpleDateFormat("dd/MM/yyyy", new Locale("vi"));
-            dateValueStrings[i] = dayName + " (" + fullDateFormat.format(calendars[i].getTime()) + ")";
         }
-
-        final int[] selectedDateIndex = { -1 };
-        final String[] selectedTimeStr = { "" };
-
-        final Runnable renderTimes = new Runnable() {
-            @Override
-            public void run() {
-                binding.layoutShowtimeClocksContainer.removeAllViews();
+        
+        android.widget.ImageButton backBtn = view.findViewById(R.id.btn_showtime_back);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> {
+                activity.navigateTo(new com.ptithcm.movieproject.fragments.HomeFragment(), true);
+            });
+        }
+        
+        LinearLayout datesContainer = view.findViewById(R.id.layout_showtime_dates_container);
+        if (datesContainer != null) {
+            datesContainer.removeAllViews();
+            
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            final String[] selectedDateStr = {""};
+            final String[] selectedTimeStr = {""};
+            
+            MaterialButton proceedBtn = view.findViewById(R.id.btn_showtime_proceed);
+            if (proceedBtn != null) {
+                proceedBtn.setEnabled(false);
+                proceedBtn.setAlpha(0.5f);
+            }
+            
+            LinearLayout clocksContainer = view.findViewById(R.id.layout_showtime_clocks_container);
+            
+            for (int i = 0; i < 7; i++) {
+                final int dayOffset = i;
+                java.util.Date date = cal.getTime();
                 
-                if (selectedDateIndex[0] == -1) {
-                    TextView prompt = new TextView(getContext());
-                    prompt.setText(activity.isEnglishActive ? 
-                        "Choose a screening date first to view available times." : 
-                        "Cần chọn ngày xem phim trước để xem lịch chiếu tương ứng.");
-                    prompt.setTextColor(Color.parseColor("#718096"));
-                    prompt.setPadding(0, 24, 0, 24);
-                    prompt.setGravity(android.view.Gravity.CENTER);
-                    prompt.setTextSize(14);
-                    binding.layoutShowtimeClocksContainer.addView(prompt);
-                    
-                    binding.btnShowtimeProceed.setEnabled(false);
-                    binding.btnShowtimeProceed.setAlpha(0.5f);
-                    return;
+                java.text.SimpleDateFormat dayFormat = new java.text.SimpleDateFormat("EEE", new java.util.Locale("vi"));
+                java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd/MM", new java.util.Locale("vi"));
+                java.text.SimpleDateFormat fullDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));
+                
+                String dayName = dayFormat.format(date);
+                String dateStr = dateFormat.format(date);
+                final String fullDateString = fullDateFormat.format(date);
+                
+                if (dayName.length() > 0) {
+                    dayName = dayName.substring(0, 1).toUpperCase() + dayName.substring(1);
+                }
+                if (dayOffset == 0) {
+                    dayName = activity.isEnglishActive ? "Today" : "Hôm nay";
+                } else if (dayOffset == 1) {
+                    dayName = activity.isEnglishActive ? "Tomorrow" : "Ngày mai";
                 }
                 
-                Calendar selectedCal = calendars[selectedDateIndex[0]];
-                final String[] times = { "08:30", "10:15", "13:00", "15:45", "18:30", "21:00", "23:30" };
+                MaterialCardView dateCard = new MaterialCardView(getContext());
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    (int) (90 * getResources().getDisplayMetrics().density),
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                lp.setMargins(0, 0, (int) (12 * getResources().getDisplayMetrics().density), 0);
+                dateCard.setLayoutParams(lp);
+                dateCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                dateCard.setStrokeColor(Color.parseColor("#2E303A"));
+                dateCard.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
+                dateCard.setRadius((float) (12 * getResources().getDisplayMetrics().density));
+                dateCard.setClickable(true);
+                dateCard.setFocusable(true);
                 
-                int columns = 3;
-                int numRows = (int) Math.ceil((double) times.length / columns);
-                float density = getResources().getDisplayMetrics().density;
+                LinearLayout cardInner = new LinearLayout(getContext());
+                cardInner.setOrientation(LinearLayout.VERTICAL);
+                cardInner.setGravity(android.view.Gravity.CENTER);
+                cardInner.setPadding(12, 16, 12, 16);
                 
-                for (int row = 0; row < numRows; row++) {
-                    LinearLayout rowLayout = new LinearLayout(getContext());
-                    rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-                    LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    );
-                    rowLp.setMargins(0, 0, 0, (int) (12 * density));
-                    rowLayout.setLayoutParams(rowLp);
-                    
-                    for (int col = 0; col < columns; col++) {
-                        int timesIndex = row * columns + col;
-                        
-                        if (timesIndex >= times.length) {
-                            View spacer = new View(getContext());
-                            LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 1);
-                            spacerLp.weight = 1.0f;
-                            spacerLp.setMargins(0, 0, (int) (10 * density), 0);
-                            spacer.setLayoutParams(spacerLp);
-                            rowLayout.addView(spacer);
-                            continue;
+                TextView tvDay = new TextView(getContext());
+                tvDay.setText(dayName);
+                tvDay.setTextColor(Color.parseColor("#94A3B8"));
+                tvDay.setTextSize(11);
+                tvDay.setTypeface(null, android.graphics.Typeface.BOLD);
+                
+                TextView tvDate = new TextView(getContext());
+                tvDate.setText(dateStr);
+                tvDate.setTextColor(Color.WHITE);
+                tvDate.setTextSize(16);
+                tvDate.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvDate.setPadding(0, 4, 0, 0);
+                
+                cardInner.addView(tvDay);
+                cardInner.addView(tvDate);
+                dateCard.addView(cardInner);
+                
+                dateCard.setTag(dateStr);
+                
+                final String fDayName = dayName;
+                final String fDateStr = dateStr;
+                dateCard.setOnClickListener(v -> {
+                    for (int c = 0; c < datesContainer.getChildCount(); c++) {
+                        View child = datesContainer.getChildAt(c);
+                        if (child instanceof MaterialCardView) {
+                            ((MaterialCardView) child).setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                            ((MaterialCardView) child).setStrokeColor(Color.parseColor("#2E303A"));
+                            LinearLayout inner = (LinearLayout) ((MaterialCardView) child).getChildAt(0);
+                            ((TextView) inner.getChildAt(0)).setTextColor(Color.parseColor("#94A3B8"));
+                            ((TextView) inner.getChildAt(1)).setTextColor(Color.WHITE);
                         }
-                        
-                        final String timeStr = times[timesIndex];
-                        boolean isPast = isTimeSlotPast(selectedCal, timeStr);
-                        
-                        MaterialCardView timeCard = new MaterialCardView(getContext());
-                        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, (int) (48 * density), 1.0f);
-                        cardLp.setMargins(0, 0, (int) (10 * density), 0);
-                        timeCard.setLayoutParams(cardLp);
-                        timeCard.setRadius((float) (10 * density));
-                        timeCard.setStrokeWidth(0);
-                        timeCard.setCardElevation(0);
-                        
-                        if (isPast) {
-                            timeCard.setAlpha(0.35f);
-                            timeCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
-                        } else {
-                            timeCard.setAlpha(1.0f);
-                            if (selectedTimeStr[0].equals(timeStr)) {
-                                timeCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
-                            } else {
-                                timeCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                    }
+                    
+                    dateCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
+                    dateCard.setStrokeColor(Color.parseColor("#E11D48"));
+                    tvDay.setTextColor(Color.parseColor("#FCA5A5"));
+                    tvDate.setTextColor(Color.WHITE);
+                    
+                    selectedDateStr[0] = fDayName + " " + fDateStr;
+                    selectedTimeStr[0] = "";
+                    if (proceedBtn != null) {
+                        proceedBtn.setEnabled(false);
+                        proceedBtn.setAlpha(0.5f);
+                    }
+                    
+                    renderHoursContainer(clocksContainer, selectedDateStr[0], selectedTimeStr, proceedBtn);
+                });
+                
+                datesContainer.addView(dateCard);
+                
+                if (i == 0) {
+                    dateCard.performClick();
+                }
+                
+                cal.add(java.util.Calendar.DATE, 1);
+            }
+        }
+    }
+
+    private void renderHoursContainer(LinearLayout clocksContainer, String selectedDate, final String[] selectedTimeStr, final Button proceedBtn) {
+        if (clocksContainer == null) return;
+        clocksContainer.removeAllViews();
+        
+        String[] hours = {"09:30", "12:45", "15:30", "18:00", "20:30", "22:45"};
+        
+        LinearLayout row = null;
+        for (int i = 0; i < hours.length; i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(getContext());
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setWeightSum(3);
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                rowLp.setMargins(0, 0, 0, (int) (12 * getResources().getDisplayMetrics().density));
+                row.setLayoutParams(rowLp);
+                clocksContainer.addView(row);
+            }
+            
+            final String hour = hours[i];
+            
+            MaterialCardView hourCard = new MaterialCardView(getContext());
+            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+            if (i % 3 != 2) {
+                cellLp.setMargins(0, 0, (int) (12 * getResources().getDisplayMetrics().density), 0);
+            }
+            hourCard.setLayoutParams(cellLp);
+            hourCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+            hourCard.setStrokeColor(Color.parseColor("#2E303A"));
+            hourCard.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
+            hourCard.setRadius((float) (10 * getResources().getDisplayMetrics().density));
+            hourCard.setClickable(true);
+            hourCard.setFocusable(true);
+            
+            TextView tvHour = new TextView(getContext());
+            tvHour.setText(hour);
+            tvHour.setTextColor(Color.WHITE);
+            tvHour.setTextSize(14);
+            tvHour.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvHour.setGravity(android.view.Gravity.CENTER);
+            tvHour.setPadding(12, 16, 12, 16);
+            hourCard.addView(tvHour);
+            
+            hourCard.setOnClickListener(v -> {
+                for (int r = 0; r < clocksContainer.getChildCount(); r++) {
+                    View rView = clocksContainer.getChildAt(r);
+                    if (rView instanceof LinearLayout) {
+                        LinearLayout lRow = (LinearLayout) rView;
+                        for (int c = 0; c < lRow.getChildCount(); c++) {
+                            View child = lRow.getChildAt(c);
+                            if (child instanceof MaterialCardView) {
+                                ((MaterialCardView) child).setCardBackgroundColor(Color.parseColor("#1B1D2C"));
+                                ((MaterialCardView) child).setStrokeColor(Color.parseColor("#2E303A"));
+                                ((TextView) ((MaterialCardView) child).getChildAt(0)).setTextColor(Color.WHITE);
                             }
                         }
-                        
-                        FrameLayout textFrame = new FrameLayout(getContext());
-                        TextView tv = new TextView(getContext());
-                        tv.setText(timeStr);
-                        tv.setTextColor(Color.WHITE);
-                        tv.setTextSize(14);
-                        tv.setTypeface(null, android.graphics.Typeface.BOLD);
-                        FrameLayout.LayoutParams textLp = new FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                            FrameLayout.LayoutParams.WRAP_CONTENT
-                        );
-                        textLp.gravity = android.view.Gravity.CENTER;
-                        tv.setLayoutParams(textLp);
-                        textFrame.addView(tv);
-                        timeCard.addView(textFrame);
-                        
-                        if (isPast) {
-                            timeCard.setOnClickListener(null);
-                        } else {
-                            timeCard.setOnClickListener(v -> {
-                                selectedTimeStr[0] = timeStr;
-                                run();
-                            });
-                        }
-                        
-                        rowLayout.addView(timeCard);
                     }
-                    binding.layoutShowtimeClocksContainer.addView(rowLayout);
                 }
                 
-                if (!selectedTimeStr[0].equals("")) {
-                    binding.btnShowtimeProceed.setEnabled(true);
-                    binding.btnShowtimeProceed.setAlpha(1.0f);
-                } else {
-                    binding.btnShowtimeProceed.setEnabled(false);
-                    binding.btnShowtimeProceed.setAlpha(0.5f);
+                hourCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
+                hourCard.setStrokeColor(Color.parseColor("#E11D48"));
+                tvHour.setTextColor(Color.WHITE);
+                
+                selectedTimeStr[0] = hour;
+                activity.bookingShowtime = selectedDate + " - " + hour;
+                
+                if (proceedBtn != null) {
+                    proceedBtn.setEnabled(true);
+                    proceedBtn.setAlpha(1.0f);
                 }
-            }
-        };
-
-        // Render initial dates
-        renderDates(dateLabels, dateValueStrings, selectedDateIndex, selectedTimeStr, renderTimes, calendars);
-        renderTimes.run();
-
-        // Back button click
-        binding.btnShowtimeBack.setOnClickListener(v -> {
-            activity.navigateTo(new HomeFragment(), true);
-        });
-
-        // Proceed click
-        binding.btnShowtimeProceed.setOnClickListener(v -> {
-            if (selectedDateIndex[0] != -1 && !selectedTimeStr[0].equals("")) {
-                String chosenShowtime = dateValueStrings[selectedDateIndex[0]] + " - " + selectedTimeStr[0];
-                activity.bookingMovieTitle = movieTitle;
-                activity.bookingShowtime = chosenShowtime;
-
-                BookingFragment bookingFrag = new BookingFragment();
-                Bundle b = new Bundle();
-                b.putString("movie_title", movieTitle);
-                b.putString("showtime", chosenShowtime);
-                bookingFrag.setArguments(b);
-                activity.navigateTo(bookingFrag, false);
-            }
-        });
-    }
-
-    private void renderDates(final String[] dateLabels, final String[] dateValueStrings, final int[] selectedDateIndex, final String[] selectedTimeStr, final Runnable renderTimes, final Calendar[] calendars) {
-        binding.layoutShowtimeDatesContainer.removeAllViews();
-        float density = getResources().getDisplayMetrics().density;
-        for (int i = 0; i < 5; i++) {
-            final int index = i;
-            MaterialCardView dateCard = new MaterialCardView(getContext());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                (int) (112 * density),
-                (int) (72 * density)
-            );
-            lp.setMargins(0, 0, (int) (12 * density), 0);
-            dateCard.setLayoutParams(lp);
-            dateCard.setRadius((float) (14 * density));
-            dateCard.setStrokeWidth(0);
-            dateCard.setCardElevation(0);
-            
-            if (selectedDateIndex[0] == index) {
-                dateCard.setCardBackgroundColor(Color.parseColor("#E11D48"));
-            } else {
-                dateCard.setCardBackgroundColor(Color.parseColor("#1B1D2C"));
-            }
-            
-            LinearLayout inner = new LinearLayout(getContext());
-            inner.setOrientation(LinearLayout.VERTICAL);
-            inner.setGravity(android.view.Gravity.CENTER);
-            inner.setPadding(8, 8, 8, 8);
-            
-            TextView tv = new TextView(getContext());
-            tv.setText(dateLabels[i]);
-            tv.setGravity(android.view.Gravity.CENTER);
-            tv.setTextSize(13);
-            tv.setTypeface(null, android.graphics.Typeface.BOLD);
-            tv.setTextColor(Color.WHITE);
-            
-            inner.addView(tv);
-            dateCard.addView(inner);
-            
-            dateCard.setOnClickListener(v -> {
-                selectedDateIndex[0] = index;
-                selectedTimeStr[0] = ""; // Reset time selection on date swap
-                renderDates(dateLabels, dateValueStrings, selectedDateIndex, selectedTimeStr, renderTimes, calendars);
-                renderTimes.run();
             });
             
-            binding.layoutShowtimeDatesContainer.addView(dateCard);
+            if (row != null) {
+                row.addView(hourCard);
+            }
         }
-    }
-
-    private boolean isTimeSlotPast(Calendar slotCal, String timeStr) {
-        Calendar currentCal = Calendar.getInstance();
         
-        String[] parts = timeStr.split(":");
-        int hour = Integer.parseInt(parts[0]);
-        int minute = Integer.parseInt(parts[1]);
-        
-        Calendar checkCal = (Calendar) slotCal.clone();
-        checkCal.set(Calendar.HOUR_OF_DAY, hour);
-        checkCal.set(Calendar.MINUTE, minute);
-        checkCal.set(Calendar.SECOND, 0);
-        checkCal.set(Calendar.MILLISECOND, 0);
-        
-        return checkCal.before(currentCal);
-    }
-
-    private void applyLanguage(boolean isEnglish) {
-        binding.tvShowtimeHeaderTitle.setText(isEnglish ? "SELECT SHOWTIME" : "CHỌN SUẤT CHIẾU");
-        binding.tvShowtimeFormatInfo.setText(isEnglish ? "2D DIGITAL • SUBTITLED / DUBBED" : "2D DIGITAL • THUYẾT MINH / PHỤ ĐỀ");
-        binding.tvShowtimeDateHeader.setText(isEnglish ? "1. SELECT DATE:" : "1. CHỌN NGÀY LỊCH CHIẾU:");
-        binding.tvShowtimeClockHeader.setText(isEnglish ? "2. SELECT SHOWTIME CLOCK:" : "2. CHỌN KHUNG GIỜ CHIẾU:");
-        binding.tvShowtimeClockHint.setText(isEnglish ? 
-            "* Past showtimes today are dimmed and unavailable." : 
-            "* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn.");
-        binding.btnShowtimeProceed.setText(isEnglish ? "CONFIRM CHOSEN SHOWTIME" : "XÁC NHẬN CHỌN SUẤT CHIẾU");
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+        if (proceedBtn != null) {
+            proceedBtn.setOnClickListener(v -> {
+                activity.binding.layoutShowtimeSelection.setVisibility(View.GONE);
+                activity.setupBookingFlow(activity.bookingMovieTitle, activity.bookingShowtime);
+            });
+        }
     }
 }

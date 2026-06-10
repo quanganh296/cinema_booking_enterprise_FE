@@ -1,176 +1,159 @@
 package com.ptithcm.movieproject.fragments;
 
-import android.app.Activity;
-import android.content.Intent;
-import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
+import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.ptithcm.movieproject.MainActivity;
 import com.ptithcm.movieproject.R;
-import com.ptithcm.movieproject.databinding.FragmentProfileBinding;
 
 public class ProfileFragment extends Fragment {
 
-    private FragmentProfileBinding binding;
-
-    private final ActivityResultLauncher<Intent> avatarPickerLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null && result.getData().getData() != null) {
-                    Uri selectedAvatarUri = result.getData().getData();
-                    MainActivity activity = (MainActivity) getActivity();
-                    if (activity != null && activity.getCurrentUser() != null) {
-                        activity.getCurrentUser().avatarUriString = selectedAvatarUri.toString();
-                        activity.saveMockUsersToPrefs();
-                        loadUserData(activity);
-                        Toast.makeText(getContext(), activity.isEnglishActive ? "Avatar updated successfully!" : "Cập nhật ảnh đại diện thành công!", Toast.LENGTH_SHORT).show();
-                    }
-                }
-            }
-    );
-
-    public ProfileFragment() {}
+    private MainActivity activity;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        binding = FragmentProfileBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+        activity = (MainActivity) getActivity();
+        if (activity != null) {
+            View view = activity.getTabProfileView();
+            if (view != null) {
+                if (view.getParent() != null) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                }
+                return view;
+            }
+        }
+        return new View(getContext());
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setVisibility(View.VISIBLE);
-        MainActivity activity = (MainActivity) getActivity();
         if (activity == null) return;
 
-        if (activity.getCurrentUser() == null) {
-            activity.loginRedirectFragment = this;
-            activity.navigateTo(new LoginFragment(), true);
+        View layoutLoggedIn = view.findViewById(R.id.layout_profile_logged_in);
+        View layoutGuest = view.findViewById(R.id.layout_profile_guest);
+
+        if (activity.currentUser == null) {
+            if (layoutLoggedIn != null) layoutLoggedIn.setVisibility(View.GONE);
+            if (layoutGuest != null) layoutGuest.setVisibility(View.VISIBLE);
+
+            TextView tvGuestTitle = view.findViewById(R.id.tv_profile_guest_title);
+            TextView tvGuestMsg = view.findViewById(R.id.tv_profile_guest_msg);
+            Button btnGuestLogin = view.findViewById(R.id.btn_profile_guest_login);
+
+            if (tvGuestTitle != null) {
+                tvGuestTitle.setText(activity.isEnglishActive ? "CinePass Guest" : "Khách hàng CinePass");
+            }
+            if (tvGuestMsg != null) {
+                tvGuestMsg.setText(activity.isEnglishActive ? 
+                    "You are not logged in. Log in now to earn CinePass loyalty points, save your booking history, and enjoy full cinematic experiences!" : 
+                    "Bạn chưa đăng nhập vào hệ thống. Bản sắc của khách hàng cần thiết để tích lũy điểm thưởng CinePass, lưu lịch sử thanh toán vé, và hưởng trọn vẹn đặc quyền điện ảnh.");
+            }
+            if (btnGuestLogin != null) {
+                btnGuestLogin.setText(activity.isEnglishActive ? "LOG IN NOW" : "ĐĂNG NHẬP NGAY");
+                btnGuestLogin.setOnClickListener(v -> {
+                    activity.loginRedirectFragment = this;
+                    activity.binding.layoutAppContent.setVisibility(View.GONE);
+                    activity.binding.layoutLogin.setVisibility(View.VISIBLE);
+                    activity.binding.layoutRegister.setVisibility(View.GONE);
+                });
+            }
             return;
         }
 
-        applyLanguage(activity.isEnglishActive);
-        loadUserData(activity);
-    }
-
-    private void applyLanguage(boolean isEnglish) {
-        binding.tvProfileHeader.setText(isEnglish ? "MY PROFILE" : "HỒ SƠ CỦA TÔI");
-        binding.btnProfileChangePass.setText(isEnglish ? "Change Password" : "Thay Đổi Mật Khẩu");
-        binding.btnProfileLogout.setText(isEnglish ? "Log Out" : "Đăng xuất");
-    }
-
-    private void loadUserData(MainActivity activity) {
-        MainActivity.User currentUser = activity.getCurrentUser();
-        boolean isEnglish = activity.isEnglishActive;
-
-        if (currentUser == null) {
-            binding.tvProfileName.setText(isEnglish ? "Login / Sign Up" : "Đăng nhập");
-            View.OnClickListener loginRedirect = v -> {
-                activity.isBookingPending = false;
-                activity.navigateTo(new LoginFragment(), false);
-            };
-            binding.tvProfileName.setOnClickListener(loginRedirect);
-
-            binding.panelProfileAvatarContainer.setCardBackgroundColor(Color.parseColor("#E4E6EB"));
-            binding.panelProfileAvatarContainer.setOnClickListener(loginRedirect);
-            binding.panelProfileAvatarContainer.setClickable(true);
-
-            binding.imgProfileAvatar.setOnClickListener(loginRedirect);
-            binding.imgProfileAvatar.setClickable(true);
-            binding.imgProfileAvatar.setColorFilter(Color.parseColor("#8A8D91"));
-            binding.imgProfileAvatar.setImageResource(R.drawable.ic_profile);
-            int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
-            binding.imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
-            binding.imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-
-            binding.tvProfileMembership.setVisibility(View.GONE);
-            binding.tvProfileDetails.setVisibility(View.GONE);
-            binding.btnProfileChangePass.setVisibility(View.GONE);
-            binding.btnProfileLogout.setVisibility(View.GONE);
-        } else {
-            binding.tvProfileName.setText(currentUser.name);
-            binding.tvProfileName.setOnClickListener(null);
-            binding.tvProfileName.setClickable(false);
-
-            View.OnClickListener selectAvatarListener = v -> {
-                Intent selectImageIntent = new Intent(Intent.ACTION_GET_CONTENT);
-                selectImageIntent.setType("image/*");
-                avatarPickerLauncher.launch(Intent.createChooser(selectImageIntent, isEnglish ? "Select avatar photo" : "Chọn hình ảnh đại diện từ điện thoại"));
-            };
-
-            binding.panelProfileAvatarContainer.setCardBackgroundColor(Color.parseColor("#E11D48"));
-            binding.panelProfileAvatarContainer.setOnClickListener(selectAvatarListener);
-            binding.panelProfileAvatarContainer.setClickable(true);
-
-            binding.imgProfileAvatar.setOnClickListener(selectAvatarListener);
-            binding.imgProfileAvatar.setClickable(true);
-
-            if (currentUser.avatarUriString != null) {
-                try {
-                    Uri avatarUri = Uri.parse(currentUser.avatarUriString);
-                    binding.imgProfileAvatar.clearColorFilter();
-                    binding.imgProfileAvatar.setPadding(0, 0, 0, 0);
-                    binding.imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    binding.imgProfileAvatar.setImageURI(avatarUri);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
-                    binding.imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
-                    binding.imgProfileAvatar.setImageResource(R.drawable.ic_profile);
-                    binding.imgProfileAvatar.setColorFilter(Color.parseColor("#FFFFFF"));
-                    binding.imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                }
-            } else {
-                int paddingDp = (int)(12 * getResources().getDisplayMetrics().density);
-                binding.imgProfileAvatar.setPadding(paddingDp, paddingDp, paddingDp, paddingDp);
-                binding.imgProfileAvatar.setImageResource(R.drawable.ic_profile);
-                binding.imgProfileAvatar.setColorFilter(Color.parseColor("#FFFFFF"));
-                binding.imgProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            }
-
-            binding.tvProfileMembership.setVisibility(View.VISIBLE);
-            binding.tvProfileMembership.setText(currentUser.rank + " • " + currentUser.points + " CP");
-
-            binding.tvProfileDetails.setVisibility(View.VISIBLE);
-            binding.tvProfileDetails.setText(isEnglish ?
-                ("Email: " + currentUser.email + "\nPhone: " + currentUser.phone + "\nGender: Male") :
-                ("Email: " + currentUser.email + "\nSố điện thoại: " + currentUser.phone + "\nGiới tính: Nam")
-            );
-
-            binding.btnProfileChangePass.setVisibility(View.VISIBLE);
-            binding.btnProfileChangePass.setOnClickListener(v -> {
-                activity.navigateTo(new ChangePasswordFragment(), false);
-            });
-
-            binding.btnProfileLogout.setVisibility(View.VISIBLE);
-            binding.btnProfileLogout.setOnClickListener(v -> {
-                activity.setCurrentUser(null);
-                activity.saveMockUsersToPrefs();
-                activity.loadUserData();
-                Toast.makeText(getContext(), isEnglish ? "Logged out successfully!" : "Đăng xuất thành công!", Toast.LENGTH_SHORT).show();
-                activity.navigateTo(new HomeFragment(), true);
-                activity.updateBottomNavigationFocus(activity.binding.navBtnHome);
+        if (layoutLoggedIn != null) layoutLoggedIn.setVisibility(View.VISIBLE);
+        if (layoutGuest != null) layoutGuest.setVisibility(View.GONE);
+        
+        TextView tvProfileName = view.findViewById(R.id.tv_profile_name);
+        TextView tvProfileMembership = view.findViewById(R.id.tv_profile_membership);
+        TextView tvProfileDetails = view.findViewById(R.id.tv_profile_details);
+        Button btnLogout = view.findViewById(R.id.btn_profile_logout);
+        Button btnChangePass = view.findViewById(R.id.btn_profile_change_pass);
+        
+        if (tvProfileName != null) {
+            tvProfileName.setText(activity.currentUser.name != null ? activity.currentUser.name : "");
+        }
+        if (tvProfileMembership != null) {
+            String membershipText = activity.currentUser.rank + " • " + activity.currentUser.points + " CP";
+            tvProfileMembership.setText(membershipText);
+        }
+        if (tvProfileDetails != null) {
+            String details = (activity.isEnglishActive ? "Email: " : "Email: ") + (activity.currentUser.email != null ? activity.currentUser.email : "") + 
+                             (activity.isEnglishActive ? "\nPhone: " : "\nSố điện thoại: ") + (activity.currentUser.phone != null ? activity.currentUser.phone : "") + 
+                             (activity.isEnglishActive ? "\nGender: Male" : "\nGiới tính: Nam");
+            tvProfileDetails.setText(details);
+        }
+        
+        if (btnLogout != null) {
+            btnLogout.setOnClickListener(v -> {
+                // Change current user status
+                activity.currentUser = null;
+                
+                // Reset layouts to login view
+                activity.binding.layoutAppContent.setVisibility(View.GONE);
+                activity.binding.layoutLogin.setVisibility(View.VISIBLE);
+                activity.navigateTo(new LoginFragment(), true);
             });
         }
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+        
+        if (btnChangePass != null) {
+            btnChangePass.setOnClickListener(v -> {
+                // Show change password Layout
+                activity.binding.layoutChangePassword.setVisibility(View.VISIBLE);
+                
+                // Clear any edits
+                activity.binding.etCpOld.setText("");
+                activity.binding.etCpNew.setText("");
+                activity.binding.etCpConfirm.setText("");
+                
+                activity.binding.btnCpBack.setOnClickListener(vBack -> {
+                    activity.binding.layoutChangePassword.setVisibility(View.GONE);
+                });
+                
+                activity.binding.btnCpSubmit.setOnClickListener(vSubmit -> {
+                    String oldPass = activity.binding.etCpOld.getText().toString().trim();
+                    String newPass = activity.binding.etCpNew.getText().toString().trim();
+                    String confPass = activity.binding.etCpConfirm.getText().toString().trim();
+                    
+                    if (oldPass.isEmpty()) {
+                        activity.binding.etCpOld.setError(activity.isEnglishActive ? "Please enter current password" : "Vui lòng nhập mật khẩu hiện tại");
+                        return;
+                    }
+                    if (!oldPass.equals(activity.currentUser.password)) {
+                        activity.binding.etCpOld.setError(activity.isEnglishActive ? "Incorrect current password" : "Mật khẩu hiện tại không chính xác");
+                        return;
+                    }
+                    if (newPass.isEmpty()) {
+                        activity.binding.etCpNew.setError(activity.isEnglishActive ? "Please enter new password" : "Vui lòng nhập mật khẩu mới");
+                        return;
+                    }
+                    if (newPass.length() < 6) {
+                        activity.binding.etCpNew.setError(activity.isEnglishActive ? "Password must consist of at least 6 characters" : "Mật khẩu mới tối thiểu 6 ký tự");
+                        return;
+                    }
+                    if (!newPass.equals(confPass)) {
+                        activity.binding.etCpConfirm.setError(activity.isEnglishActive ? "Passwords do not match" : "Mật khẩu xác nhận không khớp");
+                        return;
+                    }
+                    
+                    // Update password
+                    activity.currentUser.password = newPass;
+                    activity.saveMockUsersToPrefs();
+                    
+                    Toast.makeText(getContext(), activity.isEnglishActive ? "Password updated successfully" : "Thay đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
+                    activity.binding.layoutChangePassword.setVisibility(View.GONE);
+                });
+            });
+        }
     }
 }

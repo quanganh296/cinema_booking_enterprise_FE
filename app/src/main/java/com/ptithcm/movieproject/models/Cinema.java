@@ -6,7 +6,7 @@ public class Cinema {
     public String hours;
     public String phone;
     public String accentColor;
-    
+
     public Cinema(String name, String address, String hours, String phone, String accentColor) {
         this.name = name;
         this.address = address;

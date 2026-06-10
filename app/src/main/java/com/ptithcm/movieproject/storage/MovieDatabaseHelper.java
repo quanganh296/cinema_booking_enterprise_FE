@@ -7,12 +7,14 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.util.Log;
 
+import com.ptithcm.movieproject.models.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class MovieDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "movies.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     public static final String TABLE_MOVIES = "movies";
     public static final String COLUMN_ID = "id";
@@ -53,7 +55,8 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 "subtotal_food REAL, " +
                 "discount REAL, " +
                 "total REAL, " +
-                "booking_date TEXT)";
+                "booking_date TEXT, " +
+                "synced INTEGER DEFAULT 0)";
         db.execSQL(createTicketsTable);
     }
 
@@ -95,6 +98,11 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         db.delete(TABLE_MOVIES, null, null);
     }
 
+    public void clearAllMoviesByType(String type) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(TABLE_MOVIES, COLUMN_TYPE + " = ?", new String[]{type});
+    }
+
     public String getResolvedUrlByTitle(String title) {
         SQLiteDatabase db = getReadableDatabase();
         String result = null;
@@ -121,8 +129,8 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    public List<com.ptithcm.movieproject.MainActivity.NowShowingMovie> getAllNowShowing() {
-        List<com.ptithcm.movieproject.MainActivity.NowShowingMovie> list = new ArrayList<>();
+    public List<NowShowingMovie> getAllNowShowing() {
+        List<NowShowingMovie> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query(TABLE_MOVIES, 
                 new String[]{COLUMN_TITLE, COLUMN_GENRE, COLUMN_ORIGINAL_URL}, 
@@ -132,15 +140,15 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 String title = cursor.getString(0);
                 String genre = cursor.getString(1);
                 String url = cursor.getString(2);
-                list.add(new com.ptithcm.movieproject.MainActivity.NowShowingMovie(title, genre, url));
+                list.add(new NowShowingMovie(title, genre, url));
             }
             cursor.close();
         }
         return list;
     }
 
-    public List<com.ptithcm.movieproject.MainActivity.ComingSoonMovie> getAllComingSoon() {
-        List<com.ptithcm.movieproject.MainActivity.ComingSoonMovie> list = new ArrayList<>();
+    public List<ComingSoonMovie> getAllComingSoon() {
+        List<ComingSoonMovie> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query(TABLE_MOVIES, 
                 new String[]{COLUMN_TITLE, COLUMN_RELEASE_DATE, COLUMN_GENRE, COLUMN_SYNOPSIS}, 
@@ -151,14 +159,14 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 String releaseDate = cursor.getString(1);
                 String genre = cursor.getString(2);
                 String synopsis = cursor.getString(3);
-                list.add(new com.ptithcm.movieproject.MainActivity.ComingSoonMovie(title, releaseDate, genre, synopsis));
+                list.add(new ComingSoonMovie(title, releaseDate, genre, synopsis));
             }
             cursor.close();
         }
         return list;
     }
 
-    public void insertOrUpdateTicket(com.ptithcm.movieproject.MainActivity.Ticket ticket) {
+    public void insertOrUpdateTicket(Ticket ticket) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("user_email", ticket.userEmail);
@@ -172,12 +180,13 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         values.put("discount", ticket.discount);
         values.put("total", ticket.total);
         values.put("booking_date", ticket.bookingDate);
+        values.put("synced", ticket.synced ? 1 : 0);
 
         db.insertWithOnConflict("tickets", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public List<com.ptithcm.movieproject.MainActivity.Ticket> getAllTickets() {
-        List<com.ptithcm.movieproject.MainActivity.Ticket> list = new ArrayList<>();
+    public List<Ticket> getAllTickets() {
+        List<Ticket> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query("tickets", null, null, null, null, null, "id DESC");
         if (cursor != null) {
@@ -193,15 +202,55 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 double discount = cursor.getDouble(cursor.getColumnIndexOrThrow("discount"));
                 double total = cursor.getDouble(cursor.getColumnIndexOrThrow("total"));
                 String bDate = cursor.getString(cursor.getColumnIndexOrThrow("booking_date"));
+                boolean synced = cursor.getInt(cursor.getColumnIndexOrThrow("synced")) == 1;
 
-                list.add(new com.ptithcm.movieproject.MainActivity.Ticket(
+                Ticket t = new Ticket(
                     subEmail, movieTitle, showtime, seats, orderCode, isPaid, 
                     subTotalTicket, subTotalFood, discount, total, bDate
-                ));
+                );
+                t.synced = synced;
+                list.add(t);
             }
             cursor.close();
         }
         return list;
+    }
+
+    public List<Ticket> getUnsyncedTickets() {
+        List<Ticket> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query("tickets", null, "synced = 0", null, null, null, "id ASC");
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String subEmail = cursor.getString(cursor.getColumnIndexOrThrow("user_email"));
+                String movieTitle = cursor.getString(cursor.getColumnIndexOrThrow("movie_title"));
+                String showtime = cursor.getString(cursor.getColumnIndexOrThrow("showtime"));
+                String seats = cursor.getString(cursor.getColumnIndexOrThrow("seats"));
+                String orderCode = cursor.getString(cursor.getColumnIndexOrThrow("order_code"));
+                boolean isPaid = cursor.getInt(cursor.getColumnIndexOrThrow("is_paid")) == 1;
+                double subTotalTicket = cursor.getDouble(cursor.getColumnIndexOrThrow("subtotal_ticket"));
+                double subTotalFood = cursor.getDouble(cursor.getColumnIndexOrThrow("subtotal_food"));
+                double discount = cursor.getDouble(cursor.getColumnIndexOrThrow("discount"));
+                double total = cursor.getDouble(cursor.getColumnIndexOrThrow("total"));
+                String bDate = cursor.getString(cursor.getColumnIndexOrThrow("booking_date"));
+
+                Ticket t = new Ticket(
+                    subEmail, movieTitle, showtime, seats, orderCode, isPaid, 
+                    subTotalTicket, subTotalFood, discount, total, bDate
+                );
+                t.synced = false;
+                list.add(t);
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    public void markAsSynced(String orderCode) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("synced", 1);
+        db.update("tickets", values, "order_code = ?", new String[]{orderCode});
     }
 
     public void deleteTicket(String orderCode) {

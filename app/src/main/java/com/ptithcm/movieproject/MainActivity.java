@@ -19,6 +19,9 @@ import com.ptithcm.movieproject.fragments.CinemasFragment;
 import com.ptithcm.movieproject.fragments.TicketsFragment;
 import com.ptithcm.movieproject.fragments.ProfileFragment;
 import com.ptithcm.movieproject.fragments.ItemDetailFragment;
+import com.ptithcm.movieproject.fragments.LoginFragment;
+import com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment;
+import com.ptithcm.movieproject.models.*;
 import com.google.android.material.card.MaterialCardView;
 
 import java.text.DecimalFormat;
@@ -28,139 +31,28 @@ import java.util.Random;
 
 public class MainActivity extends AppCompatActivity {
 
-    // Member models
-    public static class User {
-        public String name;
-        public String email;
-        public String phone;
-        public int points;
-        public String rank;
-        public String password;
-        public String avatarUriString;
-
-        public User(String name, String email, String phone, String password) {
-            this.name = name;
-            this.email = email;
-            this.phone = phone;
-            this.password = password;
-            this.points = 0; // Default loyalty points
-            this.rank = "Thành viên thường";
-            this.avatarUriString = null;
-        }
-    }
-
-    public static class Ticket {
-        public String userEmail;
-        public String movieTitle;
-        public String showtime;
-        public String seats;
-        public String orderCode;
-        public boolean isPaid;
-        public double subtotalTicket;
-        public double subtotalFood;
-        public double discount;
-        public double total;
-        public String bookingDate;
-        public long bookingTimestamp = System.currentTimeMillis();
-
+    // Keep backwards compatibility for local custom fragments targeting MainActivity.Ticket
+    public static class Ticket extends com.ptithcm.movieproject.models.Ticket {
         public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
                       double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate) {
-            this.userEmail = userEmail;
-            this.movieTitle = movieTitle;
-            this.showtime = showtime;
-            this.seats = seats;
-            this.orderCode = orderCode;
-            this.isPaid = isPaid;
-            this.subtotalTicket = subtotalTicket;
-            this.subtotalFood = subtotalFood;
-            this.discount = discount;
-            this.total = total;
-            this.bookingDate = bookingDate;
-            this.bookingTimestamp = System.currentTimeMillis();
+            super(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate);
         }
 
         public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
                       double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate, long bookingTimestamp) {
-            this(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate);
-            this.bookingTimestamp = bookingTimestamp;
+            super(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate, bookingTimestamp);
+        }
+
+        public Ticket(String userEmail, String movieTitle, String showtime, String seats, String orderCode, boolean isPaid,
+                      double subtotalTicket, double subtotalFood, double discount, double total, String bookingDate, long bookingTimestamp, boolean synced) {
+            super(userEmail, movieTitle, showtime, seats, orderCode, isPaid, subtotalTicket, subtotalFood, discount, total, bookingDate, bookingTimestamp, synced);
         }
     }
 
-    public static class NowShowingMovie {
-        public String title;
-        public String genre;
-        public String imageHint;
-        public NowShowingMovie(String title, String genre, String imageHint) {
-            this.title = title;
-            this.genre = genre;
-            this.imageHint = imageHint;
-        }
-    }
-
-    public static class ComingSoonMovie {
-        public String title;
-        public String releaseDate;
-        public String genre;
-        public String synopsis;
-        public ComingSoonMovie(String title, String releaseDate, String genre, String synopsis) {
-            this.title = title;
-            this.releaseDate = releaseDate;
-            this.genre = genre;
-            this.synopsis = synopsis;
-        }
-    }
-
-    public static class Promotion {
-        public String title;
-        public String summary;
-        public String details;
-        public String imageResName;
-        public Promotion(String title, String summary, String details, String imageResName) {
-            this.title = title;
-            this.summary = summary;
-            this.details = details;
-            this.imageResName = imageResName;
-        }
-    }
-
-    public static class Cinema {
-        public String name;
-        public String address;
-        public String hours;
-        public String phone;
-        public String accentColor;
-        
-        public Cinema(String name, String address, String hours, String phone, String accentColor) {
-            this.name = name;
-            this.address = address;
-            this.hours = hours;
-            this.phone = phone;
-            this.accentColor = accentColor;
-        }
-    }
-
-    public static class BannerSlide {
-        public String subTitle;
-        public String title;
-        public String dateInfo;
-        public int colorBg;
-        public String movieTitleToBook;
-
-        public BannerSlide(String subTitle, String title, String dateInfo, int colorBg, String movieTitleToBook) {
-            this.subTitle = subTitle;
-            this.title = title;
-            this.dateInfo = dateInfo;
-            this.colorBg = colorBg;
-            this.movieTitleToBook = movieTitleToBook;
-        }
-    }
-
-    public static class SearchableMovie {
-        public String title;
-        public String genre;
-        public SearchableMovie(String title, String genre) {
-            this.title = title;
-            this.genre = genre;
+    // Keep backwards compatibility for local custom fragments targeting MainActivity.User
+    public static class User extends com.ptithcm.movieproject.models.User {
+        public User(String name, String email, String phone, String password) {
+            super(name, email, phone, password);
         }
     }
 
@@ -168,7 +60,6 @@ public class MainActivity extends AppCompatActivity {
     public final List<BannerSlide> bannerSlides = new ArrayList<>();
     public int currentBannerIndex = 0;
     public User currentUser = null;
-    public final List<User> mockUsers = new ArrayList<>();
     public final List<Ticket> bookedTickets = new ArrayList<>();
     public final List<NowShowingMovie> nowShowingMoviesList = new ArrayList<>();
     public final List<ComingSoonMovie> comingSoonMoviesList = new ArrayList<>();
@@ -179,6 +70,7 @@ public class MainActivity extends AppCompatActivity {
     public boolean isBookingPending = false;
     public ActivityMainBinding binding;
     public boolean isEnglishActive = false;
+    public static boolean isServerOnline = false;
 
     // State parameters
     public Fragment activeFragment = null;
@@ -198,6 +90,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!isServerOnline) {
+            Intent intent = new Intent(this, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+        com.ptithcm.movieproject.api.ApiClient.initialize(getApplicationContext());
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -212,6 +112,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Register Action Listeners for bottom navigation bar and drawer menu
         setupNavigationListeners();
+        setupAuthScreens();
+        setupBackendOverlayListeners();
 
         // Default screen state mapping
         currentUser = null;
@@ -222,6 +124,13 @@ public class MainActivity extends AppCompatActivity {
         // Navigate to Home initially
         navigateTo(new HomeFragment(), true);
         updateBottomNavigationFocus(binding.navBtnHome);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Force test connection and synchronization on resume
+        syncDataWithBackendApi();
     }
 
     @Override
@@ -241,26 +150,14 @@ public class MainActivity extends AppCompatActivity {
             updateBottomNavigationFocus(binding.navBtnPlaces);
         });
         binding.navBtnTickets.setOnClickListener(v -> {
-            if (currentUser == null) {
-                loginRedirectFragment = new TicketsFragment();
-                navigateTo(new com.ptithcm.movieproject.fragments.LoginFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnTickets);
-            } else {
-                navigateTo(new TicketsFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnTickets);
-            }
+            navigateTo(new TicketsFragment(), true);
+            updateBottomNavigationFocus(binding.navBtnTickets);
         });
         binding.navBtnProfile.setOnClickListener(v -> {
-            if (currentUser == null) {
-                loginRedirectFragment = new ProfileFragment();
-                navigateTo(new com.ptithcm.movieproject.fragments.LoginFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnProfile);
-            } else {
-                navigateTo(new ProfileFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnProfile);
-            }
+            navigateTo(new ProfileFragment(), true);
+            updateBottomNavigationFocus(binding.navBtnProfile);
         });
-
+ 
         // --- Custom Drawer open/close ---
         binding.btnOpenMenuDrawer.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.VISIBLE);
@@ -271,29 +168,17 @@ public class MainActivity extends AppCompatActivity {
         binding.layoutCustomDrawer.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
         });
-
+ 
         // Custom Drawer Menus Routing
         binding.menuProfile.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
-            if (currentUser == null) {
-                loginRedirectFragment = new ProfileFragment();
-                navigateTo(new com.ptithcm.movieproject.fragments.LoginFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnProfile);
-            } else {
-                navigateTo(new ProfileFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnProfile);
-            }
+            navigateTo(new ProfileFragment(), true);
+            updateBottomNavigationFocus(binding.navBtnProfile);
         });
         binding.menuBookingHistory.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
-            if (currentUser == null) {
-                loginRedirectFragment = new TicketsFragment();
-                navigateTo(new com.ptithcm.movieproject.fragments.LoginFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnTickets);
-            } else {
-                navigateTo(new TicketsFragment(), true);
-                updateBottomNavigationFocus(binding.navBtnTickets);
-            }
+            navigateTo(new TicketsFragment(), true);
+            updateBottomNavigationFocus(binding.navBtnTickets);
         });
         binding.menuVouchers.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
@@ -309,13 +194,185 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void setupAuthScreens() {
+        // --- 1. Login Screen Actions ---
+        
+        // Guest mode bypass
+        binding.btnLoginGuest.setOnClickListener(v -> {
+            currentUser = null;
+            onAuthSuccess();
+        });
+        
+        // Link to switch to Registration Screen
+        binding.tvGoRegister.setOnClickListener(v -> {
+            binding.layoutLogin.setVisibility(View.GONE);
+            binding.layoutRegister.setVisibility(View.VISIBLE);
+        });
+        
+        // Email/Password login submit (Real Spring Boot API calls)
+        binding.btnLoginSubmit.setOnClickListener(v -> {
+            String email = binding.etLoginEmail.getText().toString().trim();
+            String password = binding.etLoginPassword.getText().toString().trim();
+            
+            if (email.isEmpty()) {
+                binding.etLoginEmail.setError(isEnglishActive ? "Please enter your email" : "Vui lòng nhập Email");
+                return;
+            }
+            if (password.isEmpty()) {
+                binding.etLoginPassword.setError(isEnglishActive ? "Please enter your password" : "Vui lòng nhập mật khẩu");
+                return;
+            }
+            
+            Toast.makeText(this, isEnglishActive ? "Authenticating..." : "Đang xác thực bảo mật...", Toast.LENGTH_SHORT).show();
+            
+            com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+            if (api == null) {
+                Toast.makeText(this, isEnglishActive ? "System Offline" : "Máy chủ chưa khởi động", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            api.login(new com.ptithcm.movieproject.models.LoginRequest(email, password))
+               .enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.LoginResponse>>() {
+                @Override
+                public void onResponse(
+                        retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.LoginResponse>> call,
+                        retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.LoginResponse>> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                        com.ptithcm.movieproject.response.LoginResponse loginData = response.body().getData();
+                        com.ptithcm.movieproject.api.ApiClient.getInstance().setAuthToken(loginData.getAccessToken());
+                        
+                        com.ptithcm.movieproject.response.UserResponse ur = loginData.getUser();
+                        if (ur != null) {
+                            User u = new User(ur.getFullName(), ur.getEmail(), ur.getPhone(), "");
+                            u.id = ur.getId() != null ? ur.getId() : 1L;
+                            u.points = 100; // default initial loyal points
+                            currentUser = u;
+                            loadUserData();
+                            onAuthSuccess();
+                            Toast.makeText(MainActivity.this, isEnglishActive ? "Successfully signed in!" : "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
+                        } else {
+                            Toast.makeText(MainActivity.this, isEnglishActive ? "Invalid User Profile" : "Lỗi thông tin tài khoản", Toast.LENGTH_LONG).show();
+                        }
+                    } else {
+                        String msg = "Email hoặc mật khẩu không chính xác";
+                        if (response.body() != null && response.body().getMessage() != null) {
+                            msg = response.body().getMessage();
+                        }
+                        Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.LoginResponse>> call, Throwable t) {
+                    Toast.makeText(MainActivity.this, (isEnglishActive ? "Connection failed: " : "Lỗi kết nối: ") + t.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+        
+        // --- 2. Register Screen Actions ---
+        binding.tvGoLogin.setOnClickListener(v -> {
+            binding.layoutRegister.setVisibility(View.GONE);
+            binding.layoutLogin.setVisibility(View.VISIBLE);
+        });
+        
+        binding.btnRegSubmit.setOnClickListener(v -> {
+            String name = binding.etRegName.getText().toString().trim();
+            String phone = binding.etRegPhone.getText().toString().trim();
+            String email = binding.etRegEmail.getText().toString().trim();
+            String password = binding.etRegPassword.getText().toString().trim();
+            String confirmPassword = binding.etRegConfirmPassword.getText().toString().trim();
+            boolean isTermsChecked = binding.cbRegTerms.isChecked();
+            
+            if (name.isEmpty()) {
+                binding.etRegName.setError(isEnglishActive ? "Please enter your name" : "Vui lòng nhập họ tên");
+                return;
+            }
+            if (phone.isEmpty()) {
+                binding.etRegPhone.setError(isEnglishActive ? "Please enter your phone number" : "Vui lòng nhập số điện thoại");
+                return;
+            }
+            if (email.isEmpty()) {
+                binding.etRegEmail.setError(isEnglishActive ? "Please enter your email" : "Vui lòng nhập Email");
+                return;
+            }
+            if (password.isEmpty()) {
+                binding.etRegPassword.setError(isEnglishActive ? "Please enter password" : "Vui lòng nhập mật khẩu");
+                return;
+            }
+            if (!password.equals(confirmPassword)) {
+                binding.etRegConfirmPassword.setError(isEnglishActive ? "Passwords do not match" : "Mật khẩu xác nhận không khớp");
+                return;
+            }
+            if (!isTermsChecked) {
+                Toast.makeText(this, isEnglishActive ? "Please accept terms and conditions" : "Vui lòng đồng ý với điều khoản sử dụng", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            Toast.makeText(this, isEnglishActive ? "Creating account..." : "Đang đăng ký tài khoản...", Toast.LENGTH_SHORT).show();
+            
+            com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+            if (api == null) {
+                Toast.makeText(this, isEnglishActive ? "System Offline" : "Máy chủ chưa khởi động", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            api.register(new com.ptithcm.movieproject.models.RegisterRequest(name, email, password, phone))
+               .enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                        Toast.makeText(MainActivity.this, isEnglishActive ? "Registration success! Log in to continue." : "Đăng ký thành công! Hãy đăng nhập để sử dụng.", Toast.LENGTH_LONG).show();
+                        binding.layoutRegister.setVisibility(View.GONE);
+                        binding.layoutLogin.setVisibility(View.VISIBLE);
+                    } else {
+                        String msg = "Email đã tồn tại hoặc không hợp lệ";
+                        if (response.body() != null && response.body().getMessage() != null) {
+                            msg = response.body().getMessage();
+                        }
+                        Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
+                    Toast.makeText(MainActivity.this, (isEnglishActive ? "Connection failed: " : "Lỗi kết nối: ") + t.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    private void onAuthSuccess() {
+        if (binding.layoutAppContent.getVisibility() == View.GONE) {
+            binding.layoutLogin.setVisibility(View.GONE);
+            binding.layoutRegister.setVisibility(View.GONE);
+            binding.layoutAppContent.setVisibility(View.VISIBLE);
+        }
+        
+        // Ensure layouts reset for potential logout transitions
+        binding.layoutLogin.setVisibility(View.GONE);
+        binding.layoutRegister.setVisibility(View.GONE);
+        
+        if (loginRedirectFragment != null) {
+            navigateTo(loginRedirectFragment, true);
+            if (loginRedirectFragment instanceof TicketsFragment) {
+                updateBottomNavigationFocus(binding.navBtnTickets);
+            } else if (loginRedirectFragment instanceof ProfileFragment) {
+                updateBottomNavigationFocus(binding.navBtnProfile);
+            }
+            loginRedirectFragment = null;
+        } else {
+            navigateTo(new HomeFragment(), true);
+            updateBottomNavigationFocus(binding.navBtnHome);
+        }
+    }
+
     public void navigateTo(Fragment fragment, boolean showShell) {
         activeFragment = fragment;
         binding.brandingBar.setVisibility(showShell ? View.VISIBLE : View.GONE);
         binding.bottomNavPanel.setVisibility(showShell ? View.VISIBLE : View.GONE);
 
         getSupportFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, fragment)
+                .replace(R.id.tab_container, fragment)
                 .commitAllowingStateLoss();
     }
 
@@ -350,6 +407,281 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Fragment Views Bridging and Delegate Hooks
+    public View getTabHomeView() { return binding.viewTabHome; }
+    public View getTabCinemasView() { return binding.viewTabCinemas; }
+    public View getTabTicketsView() { return binding.viewTabTickets; }
+    public View getTabProfileView() { return binding.viewTabProfile; }
+    public View getTabLoginView() { return binding.layoutLogin; }
+    public View getTabItemDetailView() { return binding.layoutItemDetail; }
+    public View getTabShowtimeSelectionView() { return binding.layoutShowtimeSelection; }
+
+    public void setupItemDetailUiAndListeners(View root, Bundle args) {}
+
+    public void setupShowtimeSelectionUiAndListeners(View root, Bundle args) {}
+
+    public void setupBookingFlow(final String movieTitle, final String showtime) {
+        binding.layoutBooking.setVisibility(View.VISIBLE);
+        
+        binding.btnBookingBack.setOnClickListener(v -> {
+            binding.layoutBooking.setVisibility(View.GONE);
+            binding.layoutShowtimeSelection.setVisibility(View.VISIBLE);
+        });
+        binding.btnBookingCustomBack.setOnClickListener(v -> {
+            binding.layoutBooking.setVisibility(View.GONE);
+            binding.layoutShowtimeSelection.setVisibility(View.VISIBLE);
+        });
+        
+        final List<String> selectedSeats = new ArrayList<>();
+        final double[] subtotalSeatsPrice = {0.0};
+        final double[] subtotalFoodPrice = {0.0};
+        final double[] discountPrice = {0.0};
+        final double[] billTotalPrice = {0.0};
+        
+        binding.tableSeatGrid.removeAllViews();
+        
+        char[] rowLabels = {'A', 'B', 'C', 'D', 'E', 'F', 'G'};
+        int seatCountPerRow = 8;
+        
+        DecimalFormat df = new DecimalFormat("#,###đ");
+        
+        final Runnable updateGrandTotal = new Runnable() {
+            @Override
+            public void run() {
+                double seatSum = 0;
+                for (String s : selectedSeats) {
+                    char rowChar = s.charAt(0);
+                    if (rowChar == 'G') {
+                        seatSum += 160000;
+                    } else if (rowChar == 'E' || rowChar == 'F') {
+                        seatSum += 120000;
+                    } else {
+                        seatSum += 80000;
+                    }
+                }
+                subtotalSeatsPrice[0] = seatSum;
+                
+                if (binding.cbAddPopcorn.isChecked()) {
+                    subtotalFoodPrice[0] = 85000;
+                } else {
+                    subtotalFoodPrice[0] = 0;
+                }
+                
+                String voucherText = binding.etBookingVoucher.getText() != null ? binding.etBookingVoucher.getText().toString().trim() : "";
+                if ("CINEPASS10".equalsIgnoreCase(voucherText)) {
+                    discountPrice[0] = 0.10 * (subtotalSeatsPrice[0] + subtotalFoodPrice[0]);
+                } else {
+                    discountPrice[0] = 0;
+                }
+                
+                billTotalPrice[0] = subtotalSeatsPrice[0] + subtotalFoodPrice[0] - discountPrice[0];
+                if (billTotalPrice[0] < 0) billTotalPrice[0] = 0;
+                
+                if (selectedSeats.isEmpty()) {
+                    binding.tvBookingChosenSeatsLabel.setText(isEnglishActive ? "Chosen seats: None" : "Ghế đã chọn: Chưa chọn");
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    for (int s = 0; s < selectedSeats.size(); s++) {
+                        sb.append(selectedSeats.get(s));
+                        if (s < selectedSeats.size() - 1) sb.append(", ");
+                    }
+                    binding.tvBookingChosenSeatsLabel.setText((isEnglishActive ? "Chosen seats: " : "Ghế đã chọn: ") + sb.toString());
+                }
+                
+                binding.tvBillSeatTotals.setText((isEnglishActive ? "Seats & Tickets: " : "Ghế và vé: ") + df.format(subtotalSeatsPrice[0]));
+                binding.tvBillConcessionTotals.setText((isEnglishActive ? "Concessions: " : "Đồ ăn uống: ") + df.format(subtotalFoodPrice[0]));
+                binding.tvBillDiscount.setText((isEnglishActive ? "Discount: " : "Giảm giá: ") + df.format(discountPrice[0]));
+                binding.tvBillGrandTotal.setText(df.format(billTotalPrice[0]));
+            }
+        };
+        
+        for (char rowLabel : rowLabels) {
+            android.widget.TableRow tableRow = new android.widget.TableRow(this);
+            tableRow.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            
+            TextView leftLabel = new TextView(this);
+            leftLabel.setText(String.valueOf(rowLabel));
+            leftLabel.setTextColor(Color.parseColor("#94A3B8"));
+            leftLabel.setTextSize(14);
+            leftLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+            leftLabel.setPadding(12, 12, 12, 12);
+            tableRow.addView(leftLabel);
+            
+            for (int s = 1; s <= seatCountPerRow; s++) {
+                final String seatName = rowLabel + String.valueOf(s);
+                
+                final MaterialCardView seatCard = new MaterialCardView(this);
+                android.widget.TableRow.LayoutParams cellLp = new android.widget.TableRow.LayoutParams(
+                    (int) (40 * getResources().getDisplayMetrics().density),
+                    (int) (40 * getResources().getDisplayMetrics().density)
+                );
+                cellLp.setMargins(6, 6, 6, 6);
+                seatCard.setLayoutParams(cellLp);
+                seatCard.setRadius((float) (6 * getResources().getDisplayMetrics().density));
+                seatCard.setStrokeWidth(0);
+                seatCard.setCardElevation(0);
+                
+                final int normalColor;
+                if (rowLabel == 'G') {
+                    normalColor = Color.parseColor("#EF4444");
+                } else if (rowLabel == 'E' || rowLabel == 'F') {
+                    normalColor = Color.parseColor("#F59E0B");
+                } else {
+                    normalColor = Color.parseColor("#374151");
+                }
+                seatCard.setCardBackgroundColor(normalColor);
+                
+                TextView tvSeat = new TextView(this);
+                tvSeat.setText(String.valueOf(s));
+                tvSeat.setTextColor(Color.WHITE);
+                tvSeat.setTextSize(11);
+                tvSeat.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvSeat.setGravity(android.view.Gravity.CENTER);
+                seatCard.addView(tvSeat);
+                
+                seatCard.setOnClickListener(v -> {
+                    if (selectedSeats.contains(seatName)) {
+                        selectedSeats.remove(seatName);
+                        seatCard.setCardBackgroundColor(normalColor);
+                    } else {
+                        selectedSeats.add(seatName);
+                        seatCard.setCardBackgroundColor(Color.parseColor("#3B82F6"));
+                    }
+                    updateGrandTotal.run();
+                });
+                
+                tableRow.addView(seatCard);
+            }
+            
+            TextView rightLabel = new TextView(this);
+            rightLabel.setText(String.valueOf(rowLabel));
+            rightLabel.setTextColor(Color.parseColor("#94A3B8"));
+            rightLabel.setTextSize(14);
+            rightLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+            rightLabel.setPadding(12, 12, 12, 12);
+            tableRow.addView(rightLabel);
+            
+            binding.tableSeatGrid.addView(tableRow);
+        }
+        
+        binding.cbAddPopcorn.setOnCheckedChangeListener((btn, isChecked) -> updateGrandTotal.run());
+        
+        binding.etBookingVoucher.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                updateGrandTotal.run();
+            }
+        });
+        
+        binding.cbAddPopcorn.setChecked(false);
+        binding.etBookingVoucher.setText("");
+        binding.tvBookingMovieTitle.setText(movieTitle + " • " + showtime);
+        updateGrandTotal.run();
+        
+        binding.btnBookingConfirmUnpaid.setOnClickListener(v -> {
+            if (selectedSeats.isEmpty()) {
+                Toast.makeText(this, isEnglishActive ? "Please choose at least 1 seat!" : "Vui lòng chọn ít nhất 1 ghế ngồi!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            binding.layoutBooking.setVisibility(View.GONE);
+            setupPaymentFlow(movieTitle, showtime, selectedSeats, subtotalSeatsPrice[0], subtotalFoodPrice[0], discountPrice[0], billTotalPrice[0]);
+        });
+    }
+
+    public void setupPaymentFlow(final String movieTitle, final String showtime, final List<String> selectedSeats, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        binding.layoutPaymentScreen.setVisibility(View.VISIBLE);
+        
+        binding.btnPaymentBack.setOnClickListener(v -> {
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.layoutBooking.setVisibility(View.VISIBLE);
+        });
+        
+        binding.tvPaymentMovieTitle.setText(movieTitle);
+        binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + showtime);
+        
+        StringBuilder sb = new StringBuilder();
+        for (int s = 0; s < selectedSeats.size(); s++) {
+            sb.append(selectedSeats.get(s));
+            if (s < selectedSeats.size() - 1) sb.append(", ");
+        }
+        binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + sb.toString());
+        
+        DecimalFormat df = new DecimalFormat("#,###đ");
+        if (foodSub > 0) {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: Custom Combo x2 (85,000đ)" : "Đồ ăn/nước: Bắp ngọt & nước ngọt x2 (85.000đ)");
+        } else {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: None" : "Đồ ăn/nước: Không");
+        }
+        
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
+        String dateString = format.format(new java.util.Date());
+        binding.tvPaymentBookingDate.setText((isEnglishActive ? "Booking date: " : "Ngày đặt vé: ") + dateString);
+        
+        binding.tvPaymentTotalPrice.setText(df.format(totalCost));
+        
+        final String memoCode = "CP-" + (10000 + new Random().nextInt(90000));
+        binding.tvPaymentBankMemo.setText(memoCode);
+        
+        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            String email = currentUser != null ? currentUser.email : "guest@cinepass.com";
+            
+            java.text.SimpleDateFormat outDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));
+            String bDate = outDateFormat.format(new java.util.Date());
+            
+            com.ptithcm.movieproject.models.Ticket ticket = new com.ptithcm.movieproject.models.Ticket(
+                email,
+                movieTitle,
+                showtime,
+                sb.toString(),
+                memoCode,
+                true,
+                seatSub,
+                foodSub,
+                discount,
+                totalCost,
+                bDate,
+                System.currentTimeMillis(),
+                true
+            );
+            
+            MainActivity.Ticket maTicket = new MainActivity.Ticket(
+                ticket.userEmail,
+                ticket.movieTitle,
+                ticket.showtime,
+                ticket.seats,
+                ticket.orderCode,
+                ticket.isPaid,
+                ticket.subtotalTicket,
+                ticket.subtotalFood,
+                ticket.discount,
+                ticket.total,
+                ticket.bookingDate,
+                ticket.bookingTimestamp,
+                ticket.synced
+            );
+            
+            addBookedTicket(maTicket);
+            
+            Toast.makeText(this, isEnglishActive ? "Ticket booked & paid successfully!" : "Đặt vé và thanh toán thành công!", Toast.LENGTH_LONG).show();
+            
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.brandingBar.setVisibility(View.VISIBLE);
+            binding.bottomNavPanel.setVisibility(View.VISIBLE);
+            
+            binding.navBtnTickets.performClick();
+        });
+    }
+
+
+    public void setupHomeTabUiAndListeners(View root) {}
+
+    public void setupCinemasTabUiAndListeners(View root) {}
+
+    public void setupTicketsTabUiAndListeners(View root) {}
+
+    public void setupProfileTabUiAndListeners(View root) {}
+
     public User getCurrentUser() {
         return currentUser;
     }
@@ -358,16 +690,19 @@ public class MainActivity extends AppCompatActivity {
         this.currentUser = user;
     }
 
-    public List<User> getMockUsers() {
-        return mockUsers;
-    }
-
     public List<Ticket> getBookedTickets() {
         return bookedTickets;
     }
 
-    public void addBookedTicket(Ticket t) {
-        bookedTickets.add(t);
+    public void addBookedTicket(com.ptithcm.movieproject.models.Ticket t) {
+        if (t instanceof Ticket) {
+            bookedTickets.add((Ticket) t);
+        } else {
+            bookedTickets.add(new Ticket(
+                t.userEmail, t.movieTitle, t.showtime, t.seats, t.orderCode, t.isPaid,
+                t.subtotalTicket, t.subtotalFood, t.discount, t.total, t.bookingDate, t.bookingTimestamp, t.synced
+            ));
+        }
     }
 
     public List<Cinema> getCinemasList() {
@@ -379,29 +714,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void initializeCinemasList() {
-        if (cinemasList.isEmpty()) {
-            cinemasList.add(new Cinema(
-                "CinePass Landmark 81",
-                "Tầng B1, TTTM Vincom Landmark 81, 772 Điện Biên Phủ, Phường 22, Bình Thạnh, TP. Hồ Chí Minh",
-                "08:30 - Midnight",
-                "1900 1234",
-                "#1E3A8A"
-            ));
-            cinemasList.add(new Cinema(
-                "CinePass Vincom Đồng Khởi",
-                "Tầng 3, TTTM Vincom Center Đồng Khởi, 72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
-                "09:00 - 23:30",
-                "1900 5678",
-                "#7C2D12"
-            ));
-            cinemasList.add(new Cinema(
-                "CinePass Mipec Tây Sơn",
-                "Tầng 5, TTTM Mipec Tower, 229 Tây Sơn, Ngã Tư Sở, Đống Đa, Hà Nội",
-                "08:00 - 23:00",
-                "1900 9999",
-                "#065F46"
-            ));
-        }
+        // Enforce dynamic theaters loading from the Spring Boot API
     }
 
     private void applyLanguage() {
@@ -450,49 +763,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void saveMockUsersToPrefs() {
-        try {
-            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-            com.google.gson.Gson gson = new com.google.gson.Gson();
-            String json = gson.toJson(mockUsers);
-            prefs.edit().putString("registered_users", json).apply();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        // Enforce pure Spring Boot API backend security
     }
 
     private void loadMockUsersFromPrefs() {
-        try {
-            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-            String json = prefs.getString("registered_users", null);
-            if (json != null) {
-                com.google.gson.Gson gson = new com.google.gson.Gson();
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<User>>(){}.getType();
-                ArrayList<User> loaded = gson.fromJson(json, type);
-                if (loaded != null && !loaded.isEmpty()) {
-                    mockUsers.clear();
-                    mockUsers.addAll(loaded);
-                    for (User u : mockUsers) {
-                        updateUserMembershipRank(u);
-                    }
-                    return;
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        if (mockUsers.isEmpty()) {
-            User songTung = new User("Sơn Tùng M-TP", "mtp@gmail.com", "0901234567", "12345678");
-            songTung.points = 150;
-            updateUserMembershipRank(songTung);
-            mockUsers.add(songTung);
-
-            User guestUser = new User("CinePass Member", "user@gmail.com", "0909998887", "password");
-            guestUser.points = 80;
-            updateUserMembershipRank(guestUser);
-            mockUsers.add(guestUser);
-            
-            saveMockUsersToPrefs();
-        }
+        // No mock/hardcoded users populated. Only Spring Boot API accounts are allowed.
     }
 
     public void saveBookedTicketsToPrefs() {
@@ -526,9 +801,15 @@ public class MainActivity extends AppCompatActivity {
         try {
             bookedTickets.clear();
             if (movieDbHelper != null) {
-                List<Ticket> dbTickets = movieDbHelper.getAllTickets();
+                List<com.ptithcm.movieproject.models.Ticket> dbTickets = movieDbHelper.getAllTickets();
                 if (dbTickets != null && !dbTickets.isEmpty()) {
-                    bookedTickets.addAll(dbTickets);
+                    for (com.ptithcm.movieproject.models.Ticket t : dbTickets) {
+                        MainActivity.Ticket mt = new MainActivity.Ticket(
+                            t.userEmail, t.movieTitle, t.showtime, t.seats, t.orderCode, t.isPaid,
+                            t.subtotalTicket, t.subtotalFood, t.discount, t.total, t.bookingDate, t.bookingTimestamp, t.synced
+                        );
+                        bookedTickets.add(mt);
+                    }
                 }
             }
             if (bookedTickets.isEmpty()) {
@@ -536,8 +817,8 @@ public class MainActivity extends AppCompatActivity {
                 String json = prefs.getString("booked_tickets", null);
                 if (json != null) {
                     com.google.gson.Gson gson = new com.google.gson.Gson();
-                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<Ticket>>(){}.getType();
-                    ArrayList<Ticket> loaded = gson.fromJson(json, type);
+                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MainActivity.Ticket>>(){}.getType();
+                    ArrayList<MainActivity.Ticket> loaded = gson.fromJson(json, type);
                     if (loaded != null) {
                         bookedTickets.addAll(loaded);
                     }
@@ -616,7 +897,7 @@ public class MainActivity extends AppCompatActivity {
         return list;
     }
 
-    private void showSavedPromotionsPage() {
+    public void showSavedPromotionsPage() {
         final android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         dialog.setCancelable(true);
 
@@ -798,24 +1079,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showSettingsDialog() {
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(40, 20, 40, 20);
+
+        android.widget.TextView labelLang = new android.widget.TextView(this);
+        labelLang.setText(isEnglishActive ? "Language / Ngôn ngữ:" : "Ngôn ngữ:");
+        labelLang.setPadding(0, 0, 0, 10);
+        layout.addView(labelLang);
+
+        android.widget.Spinner spinner = new android.widget.Spinner(this);
         String[] langs = {"Tiếng Việt (Vietnamese)", "English"};
-        int defaultSelected = isEnglishActive ? 1 : 0;
-        
+        android.widget.ArrayAdapter<String> spinnerAdapter = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, langs);
+        spinner.setAdapter(spinnerAdapter);
+        spinner.setSelection(isEnglishActive ? 1 : 0);
+        layout.addView(spinner);
+
+        android.widget.TextView labelUrl = new android.widget.TextView(this);
+        labelUrl.setText(isEnglishActive ? "Backend Base URL:" : "Địa chỉ API Backend (Base URL):");
+        labelUrl.setPadding(0, 30, 0, 10);
+        layout.addView(labelUrl);
+
+        android.widget.EditText editUrl = new android.widget.EditText(this);
+        editUrl.setText(com.ptithcm.movieproject.api.ApiClient.getBaseUrl());
+        editUrl.setSingleLine(true);
+        layout.addView(editUrl);
+
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(isEnglishActive ? "APP SETTINGS" : "CÀI ĐẶT ỨNG DỤNG")
-            .setSingleChoiceItems(langs, defaultSelected, (dialog, which) -> {
-                boolean newLangEn = (which == 1);
+            .setTitle(isEnglishActive ? "APP CONFIGURATION" : "CẤU HÌNH ỨNG DỤNG")
+            .setView(layout)
+            .setPositiveButton(isEnglishActive ? "SAVE" : "LƯU", (dialog, which) -> {
+                boolean newLangEn = (spinner.getSelectedItemPosition() == 1);
+                String newUrl = editUrl.getText().toString().trim();
+
                 getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE)
                     .edit()
                     .putBoolean("is_english", newLangEn)
                     .apply();
                 isEnglishActive = newLangEn;
                 applyLanguage();
-                
-                Toast.makeText(this, isEnglishActive ? "Language changed successfully!" : "Đã chuyển đổi ngôn ngữ thành công!", Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
+
+                if (!newUrl.isEmpty()) {
+                    com.ptithcm.movieproject.api.ApiClient.updateBaseUrl(this, newUrl);
+                    syncDataWithBackendApi();
+                }
+
+                Toast.makeText(this, isEnglishActive ? "Settings updated!" : "Đã cập nhật cài đặt ứng dụng!", Toast.LENGTH_SHORT).show();
             })
-            .setNeutralButton(isEnglishActive ? "Close" : "Đóng", null)
+            .setNegativeButton(isEnglishActive ? "Cancel" : "Hủy", null)
             .show();
     }
 
@@ -959,149 +1270,7 @@ public class MainActivity extends AppCompatActivity {
             movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
         }
 
-        movieDbHelper.clearAllMovies();
-        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getWritableDatabase();
-        
-        // NOW SHOWING (11 movies)
-        movieDbHelper.insertOrUpdateMovie(
-            "Ma Xó", 
-            "Kinh dị, Thần thoại", 
-            "T18", 
-            "Trong cái nghèo cùng cực và nỗi sợ mất con sau một lần sảy thai, cuộc sống của vợ chồng Phú và Thảo (đang mang thai) trở nên tăm tối hơn bao giờ hết khi bà Thuận (mẹ Phú) qua đời vì không có tiền chữa bệnh. Giữa lúc tuyệt vọng, Thảo nghe lời bà Tánh – một người hàng xóm làm nghề cúng – quyết định thực hiện nghi thức thỉnh “vong cô hồn” về làm ma xó để trấn giữ ngôi nhà và bảo vệ thai nhi. Khi thực thể trong xó nhà bắt đầu \"đòi nợ\", Thảo mới bàng hoàng nhận ra: thứ cô rước về để bảo vệ gia đình, thực chất là một cơn ác mộng không có đường lui.\n\nXem thêm tại: https://www.galaxycine.vn/dat-ve/ma-xo/",
-            "https://moveek.com/phim/ma-xo/",
-            null,
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Phí Phông: Quỷ Mẫu Rừng Thiêng",
-            "Kinh dị, Giật gân",
-            "T18",
-            "Chuyện phim theo chân hai anh em Còn (Kiều Minh Tuấn) và Dương (Đoàn Minh Anh) - hai pháp sự tập sự lên núi cứu người mẹ đang bị lời nguyền “Phí Phông” đánh gục. Cùng lúc đó, trong bản sâu cũng xảy ra nhiều cái chết ghê rợn. Mọi nghi ngờ đổ dồn về hai mẹ con Mon (Diệp Bảo Ngọc) và Lua (Nina Nutthacha Padovan), những người mang đặc tính y hệt “Phí Phông”: xinh đẹp, làn da trắng và chỉ di truyền từ mẹ sang con. Thế nhưng, vẫn còn những bí mật động trời bị chôn vùi trong chốn rừng thiêng nước độc, cuốn hai anh em Còn và Dương vào cuộc truy lùng “Phí Phông” không hồi kết.\n\nXem thêm tại: https://www.galaxycine.vn/phim/phi-phong-quy-mau-rung-thieng/",
-            "https://moveek.com/phim/phi-phong-quy-mau-rung-thieng/",
-            null,
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Quỷ nhập tràng 2",
-            "Kinh dị, Hài hước",
-            "T18",
-            "Tiếp nối câu chuyện kinh hoàng từ phần đầu, bộ phim theo chân Phong — một thanh niên vô tình bị hồn ma nhập vào người sau chuyến thăm nghĩa địa vùng ven đô. Lần này, vong hồn mạnh hơn, ranh mãnh hơn và nguy hiểm hơn gấp bội. Gia đình Phong tìm đến thầy pháp nổi tiếng nhưng nghi lễ trục xuất lại vô tình mở ra cánh cổng dẫn đến thế giới âm phần. Xen giữa những pha kinh dị rợn người là những tình huống dở khóc dở cười khi hồn ma cố gắng thích nghi với cuộc sống hiện đại. Bộ phim khai thác sâu hơn về nguồn gốc của lời nguyền và hé lộ bí ẩn chưa từng được tiết lộ trong phần trước.",
-            "https://moveek.com/phim/quy-nhap-trang-2/",
-            null,
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển",
-            "Hoạt hình, Phiêu lưu, Gia đình",
-            "P",
-            "Bản làm mới hoành tráng của tác phẩm kinh điển được hàng triệu khán giả yêu mến. Nhóm bạn Nobita, Doraemon, Shizuka, Suneo và Jaian bắt đầu hành trình phiêu lưu xuống đáy đại dương sâu thẳm sau khi phát hiện tín hiệu bí ẩn phát ra từ lòng biển. Dưới đó, họ tìm thấy một vương quốc nguy nga tráng lệ với kiến trúc kỳ vĩ vượt xa trí tưởng tượng của con người. Thế nhưng, vương quốc này lại đang đứng trước nguy cơ diệt vong vì một hiểm họa rình rập từ bên trong. Nobita và những người bạn phải dùng hết tài trí cùng những bảo bối thần kỳ của Doraemon để cứu lấy nền văn minh dưới đáy biển khỏi sự sụp đổ.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_doraemon_movie_2026_g_c.jpg",
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Ai thương ai mến",
-            "Đồng tính, Tâm lý, Tình cảm",
-            "T16",
-            "Bộ phim tâm lý tình cảm sâu lắng kể về Minh — một chàng trai trẻ đang phải giấu kín tình cảm của mình trước áp lực của gia đình và xã hội. Cuộc sống của anh thay đổi hoàn toàn khi gặp Khoa, một nhiếp ảnh gia tự do với tâm hồn tự do và phóng khoáng. Giữa những khoảnh khắc chạm nhau tưởng như tình cờ, cả hai dần nhận ra rằng họ đang cùng nhau lấp đầy những khoảng trống mà bấy lâu nay không ai hiểu được. Phim khéo léo đặt câu hỏi về định nghĩa của tình yêu, sự dũng cảm khi sống thật với chính mình và cái giá của hạnh phúc trong một xã hội đầy định kiến.",
-            "https://moveek.com/phim/ai-thuong-ai-men/",
-            null,
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Trùm sò",
-            "Hài hước, Gia đình",
-            "P",
-            "Sò — biệt danh của một tay chợ trời nổi tiếng khắp vùng với tài buôn bán và... chặt chém không ai bằng. Mọi chuyện bắt đầu rối tung khi Sò vô tình nhận một kiện hàng không rõ nguồn gốc chứa bên trong thứ mà cả băng đảng lẫn cảnh sát đều đang truy tìm ráo riết. Từ đó, cuộc sống yên bình của anh chài này trở thành chuỗi ngày chạy trốn đầy hài hước và éo le. Phim pha trộn khéo léo giữa yếu tố hành động và hài hước dân gian đặc trưng, mang đến những tràng cười sảng khoái xen lẫn những tình huống căng thẳng không kém phần hấp dẫn.",
-            "https://moveek.com/phim/trum-so/",
-            null,
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Thỏ ơi",
-            "Hoạt hình, Hài hước",
-            "P",
-            "Bạch Thỏ — chú thỏ trắng tinh nghịch sống trong khu rừng màu sắc rực rỡ cùng những người bạn thú vị — một ngày nọ phát hiện ra con đường dẫn đến Vùng Đất Bị Lãng Quên, nơi những giấc mơ của mọi loài vật bị cất giữ. Hành trình tìm lại giấc mơ của mình đưa Bạch Thỏ qua nhiều thử thách hài hước và cảm động. Dọc đường, chú kết bạn với Nhím Gai khó tính, Cáo Cửu ranh mãnh và Rùa Già chậm chạp nhưng đầy khôn ngoan. Bộ phim hoạt hình sống động dành cho cả gia đình với thông điệp ý nghĩa về tình bạn, lòng dũng cảm và giá trị của ước mơ.",
-            "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
-            "https://cdn.moveek.com/storage/media/cache/tall/69856f050d648746621289.jpg",
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "MICHAEL",
-            "Tiểu sử, Âm nhạc",
-            "T13",
-            "Tác phẩm điện ảnh tiểu sử quy mô lớn tái hiện toàn bộ cuộc đời đầy thăng trầm của Michael Jackson — ông vua nhạc Pop vĩ đại nhất mọi thời đại. Từ tuổi thơ bị bao phủ bởi bóng tối của người cha khắc nghiệt, những ngày tháng tỏa sáng rực rỡ cùng The Jackson 5, cho đến hành trình chinh phục thế giới đơn độc với những album huyền thoại như Thriller và Bad. Bộ phim không né tránh những mảng tối trong cuộc đời ông — những tranh cãi, những vụ kiện và nỗi cô đơn của một thiên tài bị cả thế giới soi xét. Đây là câu chuyện về một con người, một huyền thoại và di sản âm nhạc bất tử mà ông để lại cho nhân loại.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/v/mvn_badonesheet_700x1000.jpg",
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "Your Name",
-            "Hoạt hình, Lãng mạn, Viễn tưởng",
-            "P",
-            "Mitsuha — một cô gái sống ở thị trấn nhỏ miền núi — luôn mơ ước được sống ở thành phố Tokyo tấp nập. Taki — một chàng trai Tokyo — cũng thỉnh thoảng mơ thấy mình sống cuộc đời của một cô gái ở vùng quê yên tĩnh. Kỳ lạ thay, đây không phải giấc mơ bình thường — họ đang thực sự hoán đổi cơ thể cho nhau theo những buổi sáng ngẫu nhiên. Khi cả hai nhận ra điều đang xảy ra và bắt đầu để lại tin nhắn cho nhau, sợi dây kết nối vô hình dần hình thành. Nhưng khi Taki cố tìm Mitsuha trong thực tế, anh phát hiện ra sự thật choáng váng thay đổi mọi thứ. Một tác phẩm hoạt hình Nhật Bản lay động trái tim hàng triệu người trên toàn thế giới.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/y/o/your_name_localized_adaptation_social_470_x_700.jpg",
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "THE AMAZING DIGITAL CIRCUS: HỒI KẾT",
-            "Hoạt hình, Viễn tưởng",
-            "P",
-            "Pomni — một cô gái trẻ — đột nhiên tỉnh dậy trong một gánh xiếc kỹ thuật số kỳ ảo mà không nhớ gì về bản thân hay cách mình đến đây. Xung quanh cô là những nhân vật kỳ dị đã bị mắc kẹt ở đây từ lâu, dần mất đi ký ức về thế giới thực. Kẻ cai quản xiếc — Caine, AI hình chú hề đầy bí ẩn — tuyên bố không có lối thoát. Nhưng khi những sự kiện kỳ lạ bắt đầu xảy ra và cấu trúc của thế giới số bắt đầu lung lay, Pomni nhận ra có thể tồn tại một sự thật mà Caine đã giấu kín từ đầu. Phần cuối của series hiện tượng được hàng chục triệu người theo dõi trên toàn cầu.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_amazing_digital_circus_poster_vn.jpg",
-            "NOW_SHOWING"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "TẠM BIỆT GOHAN",
-            "Hoạt hình, Hành động, Viễn tưởng",
-            "P",
-            "Suốt mười năm đằng đẵng, chú chó hoang lông trắng với chiếc mũi đỏ mang tên 'GOHAN' cứ thế phiêu dạt giữa cuộc đời, ôm trọn những ký ức chẳng thể phai nhòa. Đó là sự ấm áp bình lặng bên người chủ đầu tiên – một kỹ sư ô tô người Nhật sắp sửa nghỉ hưu. Là những ngày tháng rộn ràng bên người chủ thứ hai – cô giúp việc trẻ người Miến Điện làm việc tại trạm cứu hộ thú cưng. Và cuối cùng, là những bài học thầm lặng chú dạy cho người chủ hiện tại – một sinh viên mỹ thuật, người lần đầu tiên trong đời học cách định nghĩa thế nào là tình yêu. Một câu chuyện về thời gian, về những cuộc hội ngộ và chia ly, và về một chú chó ghi nhớ tất cả",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/2/_/2.2._gohan_-_main_poster_-_size_web_app.jpg",
-            "NOW_SHOWING"
-        );
-
-        // COMING SOON (11 movies)
-        movieDbHelper.insertOrUpdateMovie(
-            "CÂU CHUYỆN ĐỒ CHƠI 5",
-            "Hoạt hình, Phiêu lưu",
-            "20/06/2026",
-            "Woody, Buzz Lightyear và những người bạn đồ chơi thân quen trở lại trong hành trình xúc động và hồi hộp nhất từ trước đến nay. Bonnie — cô chủ nhỏ — ngày càng lớn lên và thế giới công nghệ số bắt đầu thu hút sự chú ý của cô bé nhiều hơn những món đồ chơi truyền thống. Khi một trợ lý AI thông minh xuất hiện và dần chiếm lấy vị trí trong trái tim Bonnie, Woody phải đặt câu hỏi về ý nghĩa của sự tồn tại và tình yêu thương thực sự là gì. Phần thứ năm của series hoạt hình kinh điển hứa hẹn sẽ vừa mang đến tiếng cười vừa khiến khán giả rơi nước mắt — như những người bạn cũ gặp lại nhau sau bao năm xa cách.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/poster_cau_chuyen_do_choi_5_.jpg",
-            "COMING_SOON"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "MINIONS & QUÁI VẬT",
-            "Hoạt hình, Hài hước, Gia đình",
-            "10/07/2026",
-            "Những sinh vật da vàng tinh nghịch Minions vô tình đánh thức một con quái vật cổ đại khổng lồ đang ngủ say bên dưới lâu đài của Gru. Thay vì hoảng sợ, họ quyết định nhận sinh vật này làm người bạn thân mới. Gru — lúc này đang bận rộn với các kế hoạch ác nhân vĩ đại khác — buộc phải tham gia vào hành trình rắc rối để giữ cho chú quái vật to xác nhưng vụng về này không phá hủy thế giới. Bộ phim hoạt hình bùng nổ những pha gây cười tinh nghịch đặc trưng của biệt đội Minions da vàng và những bài học ấm lòng về tình thân gia đình.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_700x1000_vietnamese.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/m/n/mn3_henryposter_700x1000_vietnamese.jpg",
-            "COMING_SOON"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "CHÀNG MÈO MANG MŨ",
-            "Hoạt hình, Hài hước, Viễn tưởng",
-            "15/07/2026",
-            "Tác phẩm 3D sống động về chú mèo mang nón sọc đỏ trắng kỳ diệu. Dựa trên kiệt tác của Dr. Seuss, câu chuyện bắt đầu vào một ngày mưa ảm đạm khi Sally và anh trai phải ở nhà một mình. Đột nhiên, chú Mèo Mang Mũ bước vào với những chiếc hộp phép thuật chứa đầy những trò chơi kỳ quái và hai sinh vật quậy phá Thing 1 và Thing 2. Thế giới trong nhà bị đảo lộn hoàn toàn thành một sân chơi ma thuật. Hai đứa trẻ phải làm thế nào để dọn dẹp đống hỗn độn khổng lồ này trước khi mẹ trở về nhà?",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat_vn_poster.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/t/h/the_cat_in_the_hat_vn_poster.jpg",
-            "COMING_SOON"
-        );
-        movieDbHelper.insertOrUpdateMovie(
-            "CÔ BÉ PONYO",
-            "Hoạt hình, Phiêu lưu, Kỳ ảo",
-            "15/12/2026",
-            "Bản nâng cấp chất lượng cao 4K của kiệt tác Ghibli Ponyo. Ponyo — cô bé cá vàng tinh nghịch, con gái của vua biển cả — vô tình bị mắc kẹt trong một chiếc lọ thủy tinh trôi dạt vào bờ biển Nhật Bản. Tại đây, cô được Sosuke — một cậu bé 5 tuổi sống trên vách đá ven biển — giải cứu và yêu thương chăm sóc. Mong muốn mãnh liệt được trở thành con người của Ponyo vô tình phá vỡ sự cân bằng tự nhiên, gây ra một trận bão biển khổng lồ đe dọa thị trấn. Sosuke và Ponyo phải vượt qua chặng hành trình kỳ diệu đầy sóng gió để chứng minh tình bạn thuần khiết của họ có thể cứu lấy cả thế giới.",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/ponyo_physical_poster.jpg",
-            "https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/thumbnail/190x260/2e2b8cd282892c71872b9e67d2cb5039/p/o/ponyo_physical_poster.jpg",
-            "COMING_SOON"
-        );
-
-        // Retrieve lists for active sessions
+        // Retrieve lists dynamically from database (synced from dynamic backend API)
         nowShowingMoviesList.clear();
         comingSoonMoviesList.clear();
         promotionsList.clear();
@@ -1109,45 +1278,30 @@ public class MainActivity extends AppCompatActivity {
         nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
         comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
 
-        // Initialize mock promotions
-        promotionsList.add(new Promotion(
-            "Giảm giá 30k vé 2D Standard",
-            "Nhận ngay mã giảm trực tiếp 30,000đ khi thanh toán đơn hàng vé xem phim 2D Standard bất kỳ qua ví điện tử MoMo.",
-            "■ Nhận ngay mã giảm trực tiếp 30,000đ khi thanh toán đơn hàng vé xem phim 2D Standard bất kỳ qua ví điện tử MoMo.\n■ Thời hạn áp dụng: Từ nay đến hết ngày 31/12/2026.\n■ Điều kiện: Mỗi tài khoản thành viên chỉ được áp dụng mã giảm một lần duy nhất trong suốt thời gian diễn ra chương trình khuyến mãi.",
-            "ic_gift"
-        ));
-        promotionsList.add(new Promotion(
-            "Mua 1 Vé Tặng 1 Bắp Ngọt",
-            "Ưu đãi đặc quyền ngọt ngào cho thành viên: Tặng ngay 01 phần bắp ngọt giòn thơm khi đặt vé xem phim thành công.",
-            "■ Ưu đãi đặc quyền ngọt ngào cho thành viên: Tặng ngay 01 phần bắp ngọt giòn thơm khi đặt vé xem phim thành công.\n■ Áp dụng: Tất cả các ngày trong tuần bao gồm cả các dịp Lễ Tết.\n■ Cách nhận quà: Đưa thông tin vé QR đã thanh toán thành công cho nhân viên quầy bỏng nước để nhận bắp ngay lập tức.",
-            "ic_gift"
-        ));
-        promotionsList.add(new Promotion(
-            "Thứ Hai Vui Vẻ - Đồng giá 50k",
-            "Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.",
-            "■ Suất Chiếu 2D đồng giá 50k ngày thứ 2 hàng tuần.\n■ Áp dụng cho mọi khách hàng xem phim vào các ngày thứ Hai.\n■ Không áp dụng đồng thời với các chương trình khuyến mãi khác.",
-            "ic_gift"
-        ));
-        promotionsList.add(new Promotion(
-            "HSSV Đồng Giá 45k",
-            "Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.",
-            "■ Ưu đãi tuyệt vời đồng giá vé 2D Standard 45k cho Học sinh - Sinh viên.\n■ Yêu cầu xuất trình thẻ Học sinh - Sinh viên chính chủ khi quét vé vào phòng chiếu.\n■ Áp dụng từ thứ Hai đến thứ Sáu hàng tuần.",
-            "ic_gift"
-        ));
-
-        // Add banner slides
+        // Dynamically add banner slides based on downloaded NOW_SHOWING or COMING_SOON movies
         bannerSlides.clear();
-        bannerSlides.add(new BannerSlide("BOM TẤN THÁNG NÀY", "MA XÓ", "Khởi chiếu từ hôm nay", Color.parseColor("#7F1D1D"), "Ma Xó"));
-        bannerSlides.add(new BannerSlide("TẬN HƯỞNG ĐIỆN ẢNH", "Phí Phông: Quỷ Mẫu Rừng Thiêng", "Suất chiếu sớm cực hot", Color.parseColor("#065F46"), "Phí Phông: Quỷ Mẫu Rừng Thiêng"));
-        bannerSlides.add(new BannerSlide("TUỔI THƠ TRỞ LẠI", "Doraemon: Lâu Đài Dưới Đáy Biển", "Suất chiếu đặc biệt gia đình", Color.parseColor("#1E3A8A"), "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển"));
-        bannerSlides.add(new BannerSlide("BOM TẤN SẮP CHIẾU", "CÂU CHUYỆN ĐỒ CHƠI 5", "Dự kiến ra mắt 20/06/2026", Color.parseColor("#7C2D12"), "CÂU CHUYỆN ĐỒ CHƠI 5"));
+        if (!nowShowingMoviesList.isEmpty()) {
+            int limit = Math.min(4, nowShowingMoviesList.size());
+            String[] subTitles = {"BOM TẤN THÁNG NÀY", "TẬN HƯỞNG ĐIỆN ẢNH", "TUỔI THƠ TRỞ LẠI", "DỰ KIẾN KHỞI CHIẾU"};
+            String[] colors = {"#7F1D1D", "#065F46", "#1E3A8A", "#7C2D12"};
+            for (int i = 0; i < limit; i++) {
+                NowShowingMovie m = nowShowingMoviesList.get(i);
+                bannerSlides.add(new BannerSlide(
+                    subTitles[i % subTitles.length],
+                    m.title.toUpperCase(),
+                    "Khởi chiếu từ hôm nay",
+                    Color.parseColor(colors[i % colors.length]),
+                    m.title
+                ));
+            }
+        }
     }
 
     public void showViewAllDialogExternal(String titleStr, String type) {
         showViewAllDialog(titleStr, type);
     }
 
-    private void showViewAllDialog(String titleStr, String type) {
+    public void showViewAllDialog(String titleStr, String type) {
         if (nowShowingMoviesList.isEmpty()) {
             initDataLists();
         }
@@ -1625,5 +1779,216 @@ public class MainActivity extends AppCompatActivity {
 
         dialog.setContentView(root);
         dialog.show();
+    }
+
+    private void setupBackendOverlayListeners() {
+        // Handled securely by ServerOfflineActivity
+    }
+
+    private void handleBackendSuccess() {
+        isServerOnline = true;
+    }
+
+    private void handleBackendFailure() {
+        isServerOnline = false;
+        runOnUiThread(() -> {
+            if (!isFinishing()) {
+                Intent intent = new Intent(this, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            }
+        });
+    }
+
+    public void syncDataWithBackendApi() {
+        if (movieDbHelper == null) {
+            movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
+        }
+        
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api == null) {
+            android.util.Log.e("MainActivity", "API Client is null, skipping sync.");
+            handleBackendFailure();
+            return;
+        }
+
+        // 1. Sync NOW_SHOWING (Now Playing) Movies
+        api.getMovies("NOW_SHOWING", 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
+            @Override
+            public void onResponse(
+                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
+                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                    handleBackendSuccess();
+                    java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> list = response.body().getData().getContent();
+                    if (list != null && !list.isEmpty()) {
+                        movieDbHelper.clearAllMoviesByType("NOW_SHOWING");
+                        for (com.ptithcm.movieproject.response.MovieResponseDTO item : list) {
+                            String genres = "Hành động, Viễn tưởng";
+                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                    genres = String.join(", ", item.getGenreNames());
+                                } else {
+                                    StringBuilder sb = new StringBuilder();
+                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
+                                        sb.append(item.getGenreNames().get(s));
+                                        if (s < item.getGenreNames().size() - 1) {
+                                            sb.append(", ");
+                                        }
+                                    }
+                                    genres = sb.toString();
+                                }
+                            }
+                            String ageLimitStr = "P";
+                            if (item.getAgeLimit() != null) {
+                                if (item.getAgeLimit() >= 18) ageLimitStr = "T18";
+                                else if (item.getAgeLimit() >= 16) ageLimitStr = "T16";
+                                else if (item.getAgeLimit() >= 13) ageLimitStr = "T13";
+                            }
+                            movieDbHelper.insertOrUpdateMovie(
+                                item.getTitle(),
+                                genres,
+                                ageLimitStr,
+                                item.getDescription(),
+                                item.getPosterUrl(),
+                                item.getPosterUrl(),
+                                "NOW_SHOWING"
+                            );
+                        }
+                        runOnUiThread(() -> {
+                            nowShowingMoviesList.clear();
+                            nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
+                            chooseRandomHotMovies();
+                        });
+                    }
+                } else {
+                    handleBackendFailure();
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
+                android.util.Log.e("MainActivity", "Failed to fetch NOW_SHOWING: " + t.getMessage());
+                handleBackendFailure();
+            }
+        });
+
+        // 2. Sync COMING_SOON Movies
+        api.getComingSoonMovies(0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
+            @Override
+            public void onResponse(
+                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
+                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                    java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> list = response.body().getData().getContent();
+                    if (list != null && !list.isEmpty()) {
+                        movieDbHelper.clearAllMoviesByType("COMING_SOON");
+                        for (com.ptithcm.movieproject.response.MovieResponseDTO item : list) {
+                            String genres = "Hành động, Viễn tưởng";
+                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                    genres = String.join(", ", item.getGenreNames());
+                                } else {
+                                    StringBuilder sb = new StringBuilder();
+                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
+                                        sb.append(item.getGenreNames().get(s));
+                                        if (s < item.getGenreNames().size() - 1) {
+                                            sb.append(", ");
+                                        }
+                                    }
+                                    genres = sb.toString();
+                                }
+                            }
+                            movieDbHelper.insertOrUpdateMovie(
+                                item.getTitle(),
+                                genres,
+                                item.getReleaseDate() != null ? item.getReleaseDate() : "Coming soon",
+                                item.getDescription(),
+                                item.getPosterUrl(),
+                                item.getPosterUrl(),
+                                "COMING_SOON"
+                            );
+                        }
+                        runOnUiThread(() -> {
+                            comingSoonMoviesList.clear();
+                            comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
+                        });
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
+                android.util.Log.e("MainActivity", "Failed to fetch COMING_SOON: " + t.getMessage());
+            }
+        });
+
+        // 3. Sync Cinemas
+        api.getAllCinemas().enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>>() {
+            @Override
+            public void onResponse(
+                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> call,
+                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                    java.util.List<com.ptithcm.movieproject.response.CinemaResponse> list = response.body().getData();
+                    if (list != null && !list.isEmpty()) {
+                        runOnUiThread(() -> {
+                            cinemasList.clear();
+                            String[] colors = {"#1E3A8A", "#7C2D12", "#065F46", "#B91C1C", "#6B21A8"};
+                            int colorIdx = 0;
+                            for (com.ptithcm.movieproject.response.CinemaResponse cr : list) {
+                                String color = colors[colorIdx % colors.length];
+                                colorIdx++;
+                                cinemasList.add(new com.ptithcm.movieproject.models.Cinema(
+                                    cr.getName(),
+                                    cr.getAddress(),
+                                    "08:30 - Midnight",
+                                    cr.getPhone() != null ? cr.getPhone() : "1900 1234",
+                                    color
+                                ));
+                            }
+                        });
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> call, Throwable t) {
+                android.util.Log.e("MainActivity", "Failed to load cinemas: " + t.getMessage());
+            }
+        });
+
+        // 4. Sync Promotions
+        api.getAllPromotions().enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>>() {
+            @Override
+            public void onResponse(
+                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> call,
+                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                    java.util.List<com.ptithcm.movieproject.response.PromotionResponse> list = response.body().getData();
+                    if (list != null && !list.isEmpty()) {
+                        runOnUiThread(() -> {
+                            promotionsList.clear();
+                            for (com.ptithcm.movieproject.response.PromotionResponse pr : list) {
+                                String details = "Mã ưu đãi: " + pr.getCode() + "\nLoại giảm giá: " + pr.getDiscountType() + "\nGiá trị: " + pr.getDiscountValue() + "\nÁp dụng cho đơn từ: " + pr.getMinOrderValue() + "đ\nHạn sử dụng: " + pr.getEndTime();
+                                com.ptithcm.movieproject.models.Promotion p = new com.ptithcm.movieproject.models.Promotion(
+                                    pr.getCode(),
+                                    pr.getDescription() != null ? pr.getDescription() : "Khuyến mãi hấp dẫn",
+                                    details,
+                                    "ic_gift"
+                                );
+                                promotionsList.add(p);
+                            }
+                        });
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> call, Throwable t) {
+                android.util.Log.e("MainActivity", "Failed to load promotions: " + t.getMessage());
+            }
+        });
     }
 }
