@@ -1184,9 +1184,6 @@ public class MainActivity extends AppCompatActivity {
         if (lowerUrl.contains("quy-nhap-trang") || lowerUrl.contains("quy_nhap_trang")) {
             return "Quỷ nhập tràng 2";
         }
-        if (lowerUrl.contains("doraemon")) {
-            return "Phim Điện Ảnh Doraemon: Nobita và Lâu Đài Dưới Đáy Biển";
-        }
         if (lowerUrl.contains("ai-thuong-ai-men") || lowerUrl.contains("ai_thuong_ai_men")) {
             return "Ai thương ai mến";
         }
@@ -1213,9 +1210,6 @@ public class MainActivity extends AppCompatActivity {
         }
         if (lowerUrl.contains("mn3_henryposter")) {
             return "MINIONS & QUÁI VẬT";
-        }
-        if (lowerUrl.contains("the_cat_in_the_hat") || lowerUrl.contains("cat_in_the_hat")) {
-            return "CHÀNG MÈO MANG MŨ";
         }
         if (lowerUrl.contains("lau-chu-hoa") || lowerUrl.contains("lau_chu_hoa")) {
             return "Lầu chú hỏa";

@@ -195,97 +195,181 @@ public class HomeFragment extends Fragment {
             });
         }
 
+        float density = getResources().getDisplayMetrics().density;
+
         // 3. Dynamic Home Film Cards & Poster Binding for Now Showing
-        int[] nowShowingCardIds = {R.id.btn_book_m3, R.id.btn_book_m1, R.id.btn_book_m4, R.id.btn_book_m5};
-        int[] nowShowingImgIds = {R.id.img_book_m3, R.id.img_book_m1, R.id.img_book_m4, R.id.img_book_m5};
-        for (int i = 0; i < nowShowingCardIds.length; i++) {
-            View card = view.findViewById(nowShowingCardIds[i]);
-            ImageView img = view.findViewById(nowShowingImgIds[i]);
-            if (card != null && i < activity.nowShowingMoviesList.size()) {
-                final NowShowingMovie movie = activity.nowShowingMoviesList.get(i);
+        LinearLayout llNowShowing = view.findViewById(R.id.ll_now_showing_container);
+        if (llNowShowing != null) {
+            llNowShowing.removeAllViews();
+            if (activity.nowShowingMoviesList.isEmpty()) {
+                TextView emptyTv = new TextView(getContext());
+                emptyTv.setText(activity.isEnglishActive ? "No movies showing currently." : "Chưa có phim đang chiếu hiện tại.");
+                emptyTv.setTextColor(Color.GRAY);
+                emptyTv.setPadding((int)(16 * density), (int)(16 * density), (int)(16 * density), (int)(16 * density));
+                llNowShowing.addView(emptyTv);
+            } else {
+                for (final NowShowingMovie movie : activity.nowShowingMoviesList) {
+                    LinearLayout itemLayout = new LinearLayout(getContext());
+                    itemLayout.setOrientation(LinearLayout.VERTICAL);
+                    LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams((int)(140 * density), LinearLayout.LayoutParams.WRAP_CONTENT);
+                    itemLp.setMargins(0, 0, (int)(16 * density), 0);
+                    itemLayout.setLayoutParams(itemLp);
 
-                // Update text fields dynamically
-                try {
-                    View parent = (View) card.getParent();
-                    if (parent instanceof LinearLayout) {
-                        for (int c = 0; c < ((LinearLayout) parent).getChildCount(); c++) {
-                            View child = ((LinearLayout) parent).getChildAt(c);
-                            if (child instanceof TextView && child != card) {
-                                TextView textV = (TextView) child;
-                                if (textV.getText().toString().equals("Nhấn để đặt vé ngay") || textV.getText().toString().contains("đặt vé")) {
-                                    // Keep prompt
-                                } else {
-                                    textV.setText(movie.title);
-                                }
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {}
+                    com.google.android.material.card.MaterialCardView imgCard = new com.google.android.material.card.MaterialCardView(getContext());
+                    LinearLayout.LayoutParams imgCardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int)(195 * density));
+                    imgCard.setLayoutParams(imgCardLp);
+                    imgCard.setRadius(12 * density);
+                    imgCard.setStrokeWidth(0);
 
-                // Load dynamic poster URL
-                if (img != null) {
+                    ImageView imgView = new ImageView(getContext());
+                    imgView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    imgView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
                     String pUrl = activity.getPosterUrlFlexible(movie.title);
                     if (pUrl != null && !pUrl.isEmpty()) {
                         com.bumptech.glide.Glide.with(this)
                             .load(pUrl)
                             .placeholder(R.drawable.ic_ticket)
                             .error(R.drawable.ic_ticket)
-                            .into(img);
+                            .into(imgView);
+                    } else {
+                        imgView.setImageResource(R.drawable.ic_ticket);
                     }
-                }
 
-                // Route click safely to selection flow
-                card.setOnClickListener(v -> {
-                    com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
-                    Bundle bundle = new Bundle();
-                    bundle.putString("movie_title", movie.title);
-                    showtimeFrag.setArguments(bundle);
-                    activity.navigateTo(showtimeFrag, false);
-                });
+                    imgCard.addView(imgView);
+                    itemLayout.addView(imgCard);
+
+                    TextView tvTitle = new TextView(getContext());
+                    LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    titleLp.setMargins(0, (int)(8 * density), 0, 0);
+                    tvTitle.setLayoutParams(titleLp);
+                    tvTitle.setText(movie.title);
+                    tvTitle.setTextColor(Color.WHITE);
+                    tvTitle.setTextSize(13);
+                    tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvTitle.setSingleLine(true);
+                    tvTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    itemLayout.addView(tvTitle);
+
+                    TextView tvGenre = new TextView(getContext());
+                    tvGenre.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                    tvGenre.setText(movie.genre);
+                    tvGenre.setTextColor(Color.parseColor("#94A3B8"));
+                    tvGenre.setTextSize(11);
+                    tvGenre.setSingleLine(true);
+                    tvGenre.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    itemLayout.addView(tvGenre);
+
+                    TextView tvBook = new TextView(getContext());
+                    LinearLayout.LayoutParams bookLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    bookLp.setMargins(0, (int)(4 * density), 0, 0);
+                    tvBook.setLayoutParams(bookLp);
+                    tvBook.setText(activity.isEnglishActive ? "Book Now" : "Đặt vé ngay");
+                    tvBook.setTextColor(Color.parseColor("#E11D48"));
+                    tvBook.setTextSize(12);
+                    tvBook.setTypeface(null, android.graphics.Typeface.BOLD);
+                    itemLayout.addView(tvBook);
+
+                    itemLayout.setClickable(true);
+                    itemLayout.setFocusable(true);
+                    itemLayout.setOnClickListener(v -> {
+                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                        Bundle bundle = new Bundle();
+                        bundle.putString("movie_title", movie.title);
+                        showtimeFrag.setArguments(bundle);
+                        activity.navigateTo(showtimeFrag, false);
+                    });
+
+                    llNowShowing.addView(itemLayout);
+                }
             }
         }
 
         // 4. Dynamic Home Film Cards & Poster Binding for Coming Soon
-        int[] comingSoonCardIds = {R.id.btn_book_sc1, R.id.btn_book_sc2, R.id.btn_book_sc3, R.id.btn_book_sc4};
-        int[] comingSoonImgIds = {R.id.img_book_sc1, R.id.img_book_sc2, R.id.img_book_sc3, R.id.img_book_sc4};
-        for (int i = 0; i < comingSoonCardIds.length; i++) {
-            View card = view.findViewById(comingSoonCardIds[i]);
-            ImageView img = view.findViewById(comingSoonImgIds[i]);
-            if (card != null && i < activity.comingSoonMoviesList.size()) {
-                final ComingSoonMovie movie = activity.comingSoonMoviesList.get(i);
+        LinearLayout llComingSoon = view.findViewById(R.id.ll_coming_soon_container);
+        if (llComingSoon != null) {
+            llComingSoon.removeAllViews();
+            if (activity.comingSoonMoviesList.isEmpty()) {
+                TextView emptyTv = new TextView(getContext());
+                emptyTv.setText(activity.isEnglishActive ? "Coming soon." : "Chưa có phim sắp chiếu.");
+                emptyTv.setTextColor(Color.GRAY);
+                emptyTv.setPadding((int)(16 * density), (int)(16 * density), (int)(16 * density), (int)(16 * density));
+                llComingSoon.addView(emptyTv);
+            } else {
+                for (final ComingSoonMovie movie : activity.comingSoonMoviesList) {
+                    LinearLayout itemLayout = new LinearLayout(getContext());
+                    itemLayout.setOrientation(LinearLayout.VERTICAL);
+                    LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams((int)(140 * density), LinearLayout.LayoutParams.WRAP_CONTENT);
+                    itemLp.setMargins(0, 0, (int)(16 * density), 0);
+                    itemLayout.setLayoutParams(itemLp);
 
-                try {
-                    View parent = (View) card.getParent();
-                    if (parent instanceof LinearLayout) {
-                        for (int c = 0; c < ((LinearLayout) parent).getChildCount(); c++) {
-                            View child = ((LinearLayout) parent).getChildAt(c);
-                            if (child instanceof TextView && child != card) {
-                                TextView textV = (TextView) child;
-                                textV.setText(movie.title);
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {}
+                    com.google.android.material.card.MaterialCardView imgCard = new com.google.android.material.card.MaterialCardView(getContext());
+                    LinearLayout.LayoutParams imgCardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int)(195 * density));
+                    imgCard.setLayoutParams(imgCardLp);
+                    imgCard.setRadius(12 * density);
+                    imgCard.setStrokeWidth(0);
 
-                if (img != null) {
+                    ImageView imgView = new ImageView(getContext());
+                    imgView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    imgView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
                     String pUrl = activity.getPosterUrlFlexible(movie.title);
                     if (pUrl != null && !pUrl.isEmpty()) {
                         com.bumptech.glide.Glide.with(this)
                             .load(pUrl)
                             .placeholder(R.drawable.ic_ticket)
                             .error(R.drawable.ic_ticket)
-                            .into(img);
+                            .into(imgView);
+                    } else {
+                        imgView.setImageResource(R.drawable.ic_ticket);
                     }
-                }
 
-                // Click route
-                card.setOnClickListener(v -> {
-                    com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
-                    Bundle bundle = new Bundle();
-                    bundle.putString("movie_title", movie.title);
-                    showtimeFrag.setArguments(bundle);
-                    activity.navigateTo(showtimeFrag, false);
-                });
+                    imgCard.addView(imgView);
+                    itemLayout.addView(imgCard);
+
+                    TextView tvTitle = new TextView(getContext());
+                    LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    titleLp.setMargins(0, (int)(8 * density), 0, 0);
+                    tvTitle.setLayoutParams(titleLp);
+                    tvTitle.setText(movie.title);
+                    tvTitle.setTextColor(Color.WHITE);
+                    tvTitle.setTextSize(13);
+                    tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvTitle.setSingleLine(true);
+                    tvTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    itemLayout.addView(tvTitle);
+
+                    TextView tvGenre = new TextView(getContext());
+                    tvGenre.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                    tvGenre.setText(movie.genre);
+                    tvGenre.setTextColor(Color.parseColor("#94A3B8"));
+                    tvGenre.setTextSize(11);
+                    tvGenre.setSingleLine(true);
+                    tvGenre.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    itemLayout.addView(tvGenre);
+
+                    TextView tvBook = new TextView(getContext());
+                    LinearLayout.LayoutParams bookLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    bookLp.setMargins(0, (int)(4 * density), 0, 0);
+                    tvBook.setLayoutParams(bookLp);
+                    tvBook.setText(activity.isEnglishActive ? "Showtime Info" : "Thông tin chiếu");
+                    tvBook.setTextColor(Color.parseColor("#10B981"));
+                    tvBook.setTextSize(12);
+                    tvBook.setTypeface(null, android.graphics.Typeface.BOLD);
+                    itemLayout.addView(tvBook);
+
+                    itemLayout.setClickable(true);
+                    itemLayout.setFocusable(true);
+                    itemLayout.setOnClickListener(v -> {
+                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                        Bundle bundle = new Bundle();
+                        bundle.putString("movie_title", movie.title);
+                        showtimeFrag.setArguments(bundle);
+                        activity.navigateTo(showtimeFrag, false);
+                    });
+
+                    llComingSoon.addView(itemLayout);
+                }
             }
         }
 
