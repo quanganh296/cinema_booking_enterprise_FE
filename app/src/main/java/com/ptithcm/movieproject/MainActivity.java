@@ -1606,7 +1606,7 @@ public class MainActivity extends AppCompatActivity {
         // Retrieve lists dynamically from database (synced from dynamic backend API)
         nowShowingMoviesList.clear();
         comingSoonMoviesList.clear();
-        promotionsList.clear();
+        // Do not clear promotionsList here to preserve the dynamic API fetched promotions list
 
         nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
         comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
