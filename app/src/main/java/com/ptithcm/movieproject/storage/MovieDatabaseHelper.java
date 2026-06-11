@@ -14,7 +14,7 @@ import java.util.List;
 
 public class MovieDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "movies.db";
-    private static final int DATABASE_VERSION = 4;
+    private static final int DATABASE_VERSION = 5;
 
     public static final String TABLE_MOVIES = "movies";
     public static final String COLUMN_ID = "id";
@@ -25,6 +25,7 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_ORIGINAL_URL = "original_url";
     public static final String COLUMN_RESOLVED_URL = "resolved_image_url";
     public static final String COLUMN_TYPE = "type"; // "NOW_SHOWING" or "COMING_SOON"
+    public static final String COLUMN_DURATION = "duration";
 
     public MovieDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -40,7 +41,8 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 COLUMN_SYNOPSIS + " TEXT, " +
                 COLUMN_ORIGINAL_URL + " TEXT, " +
                 COLUMN_RESOLVED_URL + " TEXT, " +
-                COLUMN_TYPE + " TEXT)";
+                COLUMN_TYPE + " TEXT, " +
+                COLUMN_DURATION + " INTEGER DEFAULT 120)";
         db.execSQL(createTable);
 
         String createTicketsTable = "CREATE TABLE tickets (" +
@@ -68,6 +70,10 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
     }
 
     public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type) {
+        insertOrUpdateMovie(title, genre, releaseDate, synopsis, originalUrl, resolvedUrl, type, 120);
+    }
+
+    public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type, int duration) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COLUMN_TITLE, title);
@@ -77,6 +83,7 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_ORIGINAL_URL, originalUrl);
         values.put(COLUMN_RESOLVED_URL, resolvedUrl);
         values.put(COLUMN_TYPE, type);
+        values.put(COLUMN_DURATION, duration);
 
         long result = db.insertWithOnConflict(TABLE_MOVIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         if (result == -1) {
@@ -133,14 +140,15 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         List<NowShowingMovie> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query(TABLE_MOVIES, 
-                new String[]{COLUMN_TITLE, COLUMN_GENRE, COLUMN_ORIGINAL_URL}, 
+                new String[]{COLUMN_TITLE, COLUMN_GENRE, COLUMN_ORIGINAL_URL, COLUMN_DURATION}, 
                 COLUMN_TYPE + " = ?", new String[]{"NOW_SHOWING"}, null, null, COLUMN_ID + " ASC");
         if (cursor != null) {
             while (cursor.moveToNext()) {
                 String title = cursor.getString(0);
                 String genre = cursor.getString(1);
                 String url = cursor.getString(2);
-                list.add(new NowShowingMovie(title, genre, url));
+                int duration = cursor.getInt(3);
+                list.add(new NowShowingMovie(title, genre, url, duration));
             }
             cursor.close();
         }
@@ -151,7 +159,7 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         List<ComingSoonMovie> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query(TABLE_MOVIES, 
-                new String[]{COLUMN_TITLE, COLUMN_RELEASE_DATE, COLUMN_GENRE, COLUMN_SYNOPSIS}, 
+                new String[]{COLUMN_TITLE, COLUMN_RELEASE_DATE, COLUMN_GENRE, COLUMN_SYNOPSIS, COLUMN_DURATION}, 
                 COLUMN_TYPE + " = ?", new String[]{"COMING_SOON"}, null, null, COLUMN_ID + " ASC");
         if (cursor != null) {
             while (cursor.moveToNext()) {
@@ -159,7 +167,8 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 String releaseDate = cursor.getString(1);
                 String genre = cursor.getString(2);
                 String synopsis = cursor.getString(3);
-                list.add(new ComingSoonMovie(title, releaseDate, genre, synopsis));
+                int duration = cursor.getInt(4);
+                list.add(new ComingSoonMovie(title, releaseDate, genre, synopsis, "", duration));
             }
             cursor.close();
         }

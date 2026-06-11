@@ -437,6 +437,12 @@ public class MainActivity extends AppCompatActivity {
         final double[] subtotalFoodPrice = {0.0};
         final double[] discountPrice = {0.0};
         final double[] billTotalPrice = {0.0};
+
+        final java.util.Map<String, String> seatAgeCategories = new java.util.HashMap<>();
+        final java.util.Map<String, Integer> foodQuantities = new java.util.HashMap<>();
+        foodQuantities.put("Combo Candy Single", 0);
+        foodQuantities.put("Combo Passion Double", 0);
+        foodQuantities.put("Combo Family Delight", 0);
         
         binding.tableSeatGrid.removeAllViews();
         
@@ -451,34 +457,54 @@ public class MainActivity extends AppCompatActivity {
                 double seatSum = 0;
                 for (String s : selectedSeats) {
                     char rowChar = s.charAt(0);
+                    double basePrice = 80000;
                     if (rowChar == 'G') {
-                        seatSum += 160000;
+                        basePrice = 160000;
                     } else if (rowChar == 'E' || rowChar == 'F') {
-                        seatSum += 120000;
-                    } else {
-                        seatSum += 80000;
+                        basePrice = 120000;
                     }
+
+                    // Age discount: Child gets 20,000đ off
+                    String currentKind = seatAgeCategories.get(s);
+                    if ("Child".equals(currentKind)) {
+                        basePrice -= 20000;
+                    }
+                    seatSum += basePrice;
                 }
                 subtotalSeatsPrice[0] = seatSum;
                 
-                if (binding.cbAddPopcorn.isChecked()) {
-                    subtotalFoodPrice[0] = 85000;
-                } else {
-                    subtotalFoodPrice[0] = 0;
+                // Concessions pricing
+                double foodSum = 0;
+                String[] foodNames = {"Combo Candy Single", "Combo Passion Double", "Combo Family Delight"};
+                int[] foodPrices = {60000, 85000, 120000};
+                for (int i = 0; i < foodNames.length; i++) {
+                    int qty = foodQuantities.get(foodNames[i]) != null ? foodQuantities.get(foodNames[i]) : 0;
+                    foodSum += qty * foodPrices[i];
+                }
+                subtotalFoodPrice[0] = foodSum;
+                
+                // Weekend discount (giảm 10,000đ per ticket on Saturday & Sunday)
+                double weekendAmt = 0;
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                int dayOfWeek = cal.get(java.util.Calendar.DAY_OF_WEEK);
+                if (dayOfWeek == java.util.Calendar.SATURDAY || dayOfWeek == java.util.Calendar.SUNDAY) {
+                    weekendAmt = selectedSeats.size() * 10000;
+                }
+
+                String voucherText = binding.etBookingVoucher.getText() != null ? binding.etBookingVoucher.getText().toString().trim() : "";
+                double voucherDiscount = 0;
+                if ("CINEPASS10".equalsIgnoreCase(voucherText)) {
+                    voucherDiscount = 0.10 * (subtotalSeatsPrice[0] + subtotalFoodPrice[0]);
                 }
                 
-                String voucherText = binding.etBookingVoucher.getText() != null ? binding.etBookingVoucher.getText().toString().trim() : "";
-                if ("CINEPASS10".equalsIgnoreCase(voucherText)) {
-                    discountPrice[0] = 0.10 * (subtotalSeatsPrice[0] + subtotalFoodPrice[0]);
-                } else {
-                    discountPrice[0] = 0;
-                }
+                discountPrice[0] = weekendAmt + voucherDiscount;
                 
                 billTotalPrice[0] = subtotalSeatsPrice[0] + subtotalFoodPrice[0] - discountPrice[0];
                 if (billTotalPrice[0] < 0) billTotalPrice[0] = 0;
                 
                 if (selectedSeats.isEmpty()) {
                     binding.tvBookingChosenSeatsLabel.setText(isEnglishActive ? "Chosen seats: None" : "Ghế đã chọn: Chưa chọn");
+                    binding.llTicketCategoriesContainer.setVisibility(View.GONE);
                 } else {
                     StringBuilder sb = new StringBuilder();
                     for (int s = 0; s < selectedSeats.size(); s++) {
@@ -486,12 +512,93 @@ public class MainActivity extends AppCompatActivity {
                         if (s < selectedSeats.size() - 1) sb.append(", ");
                     }
                     binding.tvBookingChosenSeatsLabel.setText((isEnglishActive ? "Chosen seats: " : "Ghế đã chọn: ") + sb.toString());
+                    binding.llTicketCategoriesContainer.setVisibility(View.VISIBLE);
                 }
                 
+                // Extra info labels
                 binding.tvBillSeatTotals.setText((isEnglishActive ? "Seats & Tickets: " : "Ghế và vé: ") + df.format(subtotalSeatsPrice[0]));
                 binding.tvBillConcessionTotals.setText((isEnglishActive ? "Concessions: " : "Đồ ăn uống: ") + df.format(subtotalFoodPrice[0]));
-                binding.tvBillDiscount.setText((isEnglishActive ? "Discount: " : "Giảm giá: ") + df.format(discountPrice[0]));
+                
+                String discountDetailStr = "Giảm giá: " + df.format(discountPrice[0]);
+                if (weekendAmt > 0) {
+                    discountDetailStr += " (Cuối tuần -10k/vé)";
+                }
+                binding.tvBillDiscount.setText(isEnglishActive ? "Discount: " + df.format(discountPrice[0]) : discountDetailStr);
                 binding.tvBillGrandTotal.setText(df.format(billTotalPrice[0]));
+            }
+        };
+
+        // Render dynamic seat types categories row
+        final Runnable updateCategoriesRowsList = new Runnable() {
+            @Override
+            public void run() {
+                binding.llTicketCategoriesItems.removeAllViews();
+                float density = getResources().getDisplayMetrics().density;
+                for (String seat : selectedSeats) {
+                    if (!seatAgeCategories.containsKey(seat)) {
+                        seatAgeCategories.put(seat, "Adult");
+                    }
+                    String currentKind = seatAgeCategories.get(seat);
+
+                    LinearLayout rowLayout = new LinearLayout(MainActivity.this);
+                    rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+                    rowLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    rowLayout.setPadding(0, (int)(8 * density), 0, (int)(8 * density));
+
+                    TextView tvSeatLabel = new TextView(MainActivity.this);
+                    LinearLayout.LayoutParams lpLabel = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                    tvSeatLabel.setLayoutParams(lpLabel);
+                    tvSeatLabel.setText("Ghế " + seat + ":");
+                    tvSeatLabel.setTextColor(Color.WHITE);
+                    tvSeatLabel.setTextSize(13);
+                    rowLayout.addView(tvSeatLabel);
+
+                    android.widget.RadioGroup radioGroup = new android.widget.RadioGroup(MainActivity.this);
+                    radioGroup.setOrientation(LinearLayout.HORIZONTAL);
+
+                    android.widget.RadioButton rbAdult = new android.widget.RadioButton(MainActivity.this);
+                    rbAdult.setText("Người lớn");
+                    rbAdult.setTextColor(Color.WHITE);
+                    rbAdult.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#E11D48")));
+                    rbAdult.setTextSize(12);
+                    rbAdult.setPadding(0, 0, (int)(16 * density), 0);
+
+                    android.widget.RadioButton rbChild = new android.widget.RadioButton(MainActivity.this);
+                    rbChild.setText("Trẻ em (-20k)");
+                    rbChild.setTextColor(Color.parseColor("#94A3B8"));
+                    rbChild.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#3B82F6")));
+                    rbChild.setTextSize(12);
+
+                    if ("Adult".equals(currentKind)) {
+                        rbAdult.setChecked(true);
+                    } else {
+                        rbChild.setChecked(true);
+                    }
+
+                    rbAdult.setOnCheckedChangeListener((btn, checked) -> {
+                        if (checked) {
+                            seatAgeCategories.put(seat, "Adult");
+                            rbAdult.setTextColor(Color.WHITE);
+                            rbChild.setTextColor(Color.parseColor("#94A3B8"));
+                            updateGrandTotal.run();
+                        }
+                    });
+
+                    rbChild.setOnCheckedChangeListener((btn, checked) -> {
+                        if (checked) {
+                            seatAgeCategories.put(seat, "Child");
+                            rbChild.setTextColor(Color.WHITE);
+                            rbAdult.setTextColor(Color.parseColor("#94A3B8"));
+                            updateGrandTotal.run();
+                        }
+                    });
+
+                    radioGroup.addView(rbAdult);
+                    radioGroup.addView(rbChild);
+                    rowLayout.addView(radioGroup);
+
+                    binding.llTicketCategoriesItems.addView(rowLayout);
+                }
             }
         };
         
@@ -542,11 +649,14 @@ public class MainActivity extends AppCompatActivity {
                 seatCard.setOnClickListener(v -> {
                     if (selectedSeats.contains(seatName)) {
                         selectedSeats.remove(seatName);
+                        seatAgeCategories.remove(seatName);
                         seatCard.setCardBackgroundColor(normalColor);
                     } else {
                         selectedSeats.add(seatName);
+                        seatAgeCategories.put(seatName, "Adult");
                         seatCard.setCardBackgroundColor(Color.parseColor("#3B82F6"));
                     }
+                    updateCategoriesRowsList.run();
                     updateGrandTotal.run();
                 });
                 
@@ -564,7 +674,119 @@ public class MainActivity extends AppCompatActivity {
             binding.tableSeatGrid.addView(tableRow);
         }
         
-        binding.cbAddPopcorn.setOnCheckedChangeListener((btn, isChecked) -> updateGrandTotal.run());
+        // Populating concessions programmatically
+        binding.llConcessionsListContainer.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        
+        final String[] foodNames = {"Combo Candy Single", "Combo Passion Double", "Combo Family Delight"};
+        final String[] foodDescs = {
+            isEnglishActive ? "1 Large sweet popcorn + 1 Soft drink" : "1 Bắp ngọt lớn + 1 Nước ngọt",
+            isEnglishActive ? "1 Large popcorn + 2 Soft drinks" : "1 Bắp lớn + 2 Nước ngọt",
+            isEnglishActive ? "2 Large popcorns + 2 Soft drinks + 1 Snack" : "2 Bắp ngọt + 2 Nước ngọt + 1 Snack"
+        };
+        final int[] foodPrices = {60000, 85000, 120000};
+
+        for (int i = 0; i < foodNames.length; i++) {
+            final String fName = foodNames[i];
+            final String fDesc = foodDescs[i];
+            final int fPrice = foodPrices[i];
+
+            com.google.android.material.card.MaterialCardView card = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, (int)(12 * density));
+            card.setLayoutParams(lp);
+            card.setCardBackgroundColor(Color.parseColor("#131520"));
+            card.setRadius(12 * density);
+            card.setStrokeWidth(0);
+
+            LinearLayout container = new LinearLayout(this);
+            container.setOrientation(LinearLayout.HORIZONTAL);
+            container.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            container.setPadding((int)(12 * density), (int)(12 * density), (int)(12 * density), (int)(12 * density));
+
+            LinearLayout infoLayout = new LinearLayout(this);
+            infoLayout.setOrientation(LinearLayout.VERTICAL);
+            infoLayout.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView tvTitle = new TextView(this);
+            tvTitle.setText(fName);
+            tvTitle.setTextColor(Color.WHITE);
+            tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvTitle.setTextSize(13);
+            infoLayout.addView(tvTitle);
+
+            TextView tvDesc = new TextView(this);
+            tvDesc.setText(fDesc);
+            tvDesc.setTextColor(Color.parseColor("#94A3B8"));
+            tvDesc.setTextSize(11);
+            infoLayout.addView(tvDesc);
+
+            TextView tvPrice = new TextView(this);
+            tvPrice.setText(df.format(fPrice));
+            tvPrice.setTextColor(Color.parseColor("#E11D48"));
+            tvPrice.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvPrice.setTextSize(12);
+            tvPrice.setPadding(0, (int)(4 * density), 0, 0);
+            infoLayout.addView(tvPrice);
+
+            container.addView(infoLayout);
+
+            // Quantity design buttons
+            LinearLayout qtyLayout = new LinearLayout(this);
+            qtyLayout.setOrientation(LinearLayout.HORIZONTAL);
+            qtyLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            com.google.android.material.button.MaterialButton btnMinus = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonStyle);
+            btnMinus.setText("-");
+            btnMinus.setTextColor(Color.WHITE);
+            LinearLayout.LayoutParams pLink = new LinearLayout.LayoutParams((int)(34 * density), (int)(34 * density));
+            btnMinus.setLayoutParams(pLink);
+            btnMinus.setPadding(0, 0, 0, 0);
+            btnMinus.setInsetBottom(0);
+            btnMinus.setInsetTop(0);
+            btnMinus.setBackgroundColor(Color.parseColor("#1E293B"));
+
+            TextView tvQty = new TextView(this);
+            tvQty.setText("0");
+            tvQty.setTextColor(Color.WHITE);
+            tvQty.setTextSize(14);
+            tvQty.setPadding((int)(12 * density), 0, (int)(12 * density), 0);
+            tvQty.setGravity(android.view.Gravity.CENTER);
+
+            com.google.android.material.button.MaterialButton btnPlus = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonStyle);
+            btnPlus.setText("+");
+            btnPlus.setTextColor(Color.WHITE);
+            btnPlus.setLayoutParams(pLink);
+            btnPlus.setPadding(0, 0, 0, 0);
+            btnPlus.setInsetBottom(0);
+            btnPlus.setInsetTop(0);
+            btnPlus.setBackgroundColor(Color.parseColor("#E11D48"));
+
+            btnMinus.setOnClickListener(v -> {
+                int val = foodQuantities.get(fName) != null ? foodQuantities.get(fName) : 0;
+                if (val > 0) {
+                    foodQuantities.put(fName, val - 1);
+                    tvQty.setText(String.valueOf(val - 1));
+                    updateGrandTotal.run();
+                }
+            });
+
+            btnPlus.setOnClickListener(v -> {
+                int val = foodQuantities.get(fName) != null ? foodQuantities.get(fName) : 0;
+                foodQuantities.put(fName, val + 1);
+                tvQty.setText(String.valueOf(val + 1));
+                updateGrandTotal.run();
+            });
+
+            qtyLayout.addView(btnMinus);
+            qtyLayout.addView(tvQty);
+            qtyLayout.addView(btnPlus);
+
+            container.addView(qtyLayout);
+            card.addView(container);
+
+            binding.llConcessionsListContainer.addView(card);
+        }
         
         binding.etBookingVoucher.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -574,12 +796,20 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         
-        binding.cbAddPopcorn.setChecked(false);
         binding.etBookingVoucher.setText("");
         binding.tvBookingMovieTitle.setText(movieTitle + " • " + showtime);
         updateGrandTotal.run();
         
         binding.btnBookingConfirmUnpaid.setOnClickListener(v -> {
+            if (currentUser == null) {
+                Toast.makeText(this, isEnglishActive ? "Please log in to proceed with payment!" : "Vui lòng đăng nhập mới có thể thanh toán", Toast.LENGTH_LONG).show();
+                binding.layoutBooking.setVisibility(View.GONE);
+                loginRedirectFragment = null;
+                binding.layoutAppContent.setVisibility(View.GONE);
+                binding.layoutLogin.setVisibility(View.VISIBLE);
+                binding.layoutRegister.setVisibility(View.GONE);
+                return;
+            }
             if (selectedSeats.isEmpty()) {
                 Toast.makeText(this, isEnglishActive ? "Please choose at least 1 seat!" : "Vui lòng chọn ít nhất 1 ghế ngồi!", Toast.LENGTH_SHORT).show();
                 return;
@@ -1450,10 +1680,85 @@ public class MainActivity extends AppCompatActivity {
         genreBtn.setTextSize(12);
         LinearLayout.LayoutParams genreLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (int) (38 * getResources().getDisplayMetrics().density));
         genreBtn.setLayoutParams(genreLp);
-        genreBtn.setVisibility((type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) ? View.VISIBLE : View.GONE);
+        genreBtn.setVisibility(View.GONE);
         header.addView(genreBtn);
 
         root.addView(header);
+
+        // Interactive Filtering panel under the header in full dialog
+        final LinearLayout filterContainer = new LinearLayout(this);
+        filterContainer.setOrientation(LinearLayout.VERTICAL);
+        filterContainer.setBackgroundColor(Color.parseColor("#131520"));
+        int p12 = (int)(12 * getResources().getDisplayMetrics().density);
+        filterContainer.setPadding(p12, p12, p12, p12);
+        LinearLayout.LayoutParams filterLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        filterLp.setMargins(0, 0, 0, p12);
+        filterContainer.setLayoutParams(filterLp);
+        filterContainer.setVisibility((type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) ? View.VISIBLE : View.GONE);
+
+        TextView filterTitle = new TextView(this);
+        filterTitle.setText(isEnglishActive ? "Professional Movie Filters (Can combine):" : "Bộ lọc phim chuyên nghiệp (Có thể kết hợp):");
+        filterTitle.setTextColor(Color.WHITE);
+        filterTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        filterTitle.setTextSize(12);
+        filterTitle.setPadding(0, 0, 0, (int)(8 * getResources().getDisplayMetrics().density));
+        filterContainer.addView(filterTitle);
+
+        LinearLayout genreRow = new LinearLayout(this);
+        genreRow.setOrientation(LinearLayout.HORIZONTAL);
+        genreRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rLp.setMargins(0, 0, 0, (int)(8 * getResources().getDisplayMetrics().density));
+        genreRow.setLayoutParams(rLp);
+
+        TextView tvGenreLabel = new TextView(this);
+        tvGenreLabel.setText(isEnglishActive ? "Genre:" : "Thể loại:");
+        tvGenreLabel.setTextColor(Color.parseColor("#A0AEC0"));
+        tvGenreLabel.setTextSize(11);
+        tvGenreLabel.setLayoutParams(new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), LinearLayout.LayoutParams.WRAP_CONTENT));
+        genreRow.addView(tvGenreLabel);
+
+        final android.widget.Spinner spinnerGenre = new android.widget.Spinner(this);
+        spinnerGenre.setBackgroundColor(Color.parseColor("#1B1D2C"));
+        spinnerGenre.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int)(36 * getResources().getDisplayMetrics().density)));
+        genreRow.addView(spinnerGenre);
+        filterContainer.addView(genreRow);
+
+        LinearLayout durationRow = new LinearLayout(this);
+        durationRow.setOrientation(LinearLayout.HORIZONTAL);
+        durationRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        durationRow.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView tvDurationLabel = new TextView(this);
+        tvDurationLabel.setText(isEnglishActive ? "Duration:" : "Thời lượng:");
+        tvDurationLabel.setTextColor(Color.parseColor("#A0AEC0"));
+        tvDurationLabel.setTextSize(11);
+        tvDurationLabel.setLayoutParams(new LinearLayout.LayoutParams((int)(80 * getResources().getDisplayMetrics().density), LinearLayout.LayoutParams.WRAP_CONTENT));
+        durationRow.addView(tvDurationLabel);
+
+        final android.widget.Spinner spinnerDuration = new android.widget.Spinner(this);
+        spinnerDuration.setBackgroundColor(Color.parseColor("#1B1D2C"));
+        spinnerDuration.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int)(36 * getResources().getDisplayMetrics().density)));
+        durationRow.addView(spinnerDuration);
+        filterContainer.addView(durationRow);
+
+        root.addView(filterContainer);
+
+        String[] genres = isEnglishActive ? 
+            new String[]{"All Genres", "Action", "Sci-Fi", "Horror", "Comedy", "Romance"} :
+            new String[]{"Tất cả thể loại", "Hành động", "Khoa học viễn tưởng", "Kinh dị", "Hài kịch", "Tình cảm"};
+        
+        String[] durations = isEnglishActive ?
+            new String[]{"All Durations", "Under 90 mins", "90 to 120 mins", "Over 120 mins"} :
+            new String[]{"Tất cả thời lượng", "Dưới 90 phút (< 90m)", "Từ 90 đến 120 phút (90m - 120m)", "Trên 120 phút (> 120m)"};
+
+        android.widget.ArrayAdapter<String> genreAdapter = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_item, genres);
+        genreAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerGenre.setAdapter(genreAdapter);
+
+        android.widget.ArrayAdapter<String> durationAdapter = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_item, durations);
+        durationAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerDuration.setAdapter(durationAdapter);
 
         final List<Object> sourceList = new ArrayList<>();
         if (type.equals("NOW_SHOWING")) {
@@ -1816,16 +2121,54 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void run() {
                 currentDisplayList.clear();
+
+                int genrePos = (type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) ? spinnerGenre.getSelectedItemPosition() : 0;
+                int durationPos = (type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) ? spinnerDuration.getSelectedItemPosition() : 0;
+
+                String selectedGenreKeyword = "";
+                if (genrePos == 1) selectedGenreKeyword = "hành động";
+                else if (genrePos == 2) selectedGenreKeyword = "khoa học viễn tưởng";
+                else if (genrePos == 3) selectedGenreKeyword = "kinh dị";
+                else if (genrePos == 4) selectedGenreKeyword = "hài kịch";
+                else if (genrePos == 5) selectedGenreKeyword = "tình cảm";
+
                 for (Object item : sourceList) {
-                    if (selectedGenre[0].equals("Tất cả")) {
+                    if (item instanceof Promotion) {
                         currentDisplayList.add(item);
-                    } else {
-                        String genreStr = "";
-                        if (item instanceof NowShowingMovie) genreStr = ((NowShowingMovie) item).genre;
-                        else if (item instanceof ComingSoonMovie) genreStr = ((ComingSoonMovie) item).genre;
-                        if (genreStr.toLowerCase().contains(selectedGenre[0].toLowerCase())) {
-                            currentDisplayList.add(item);
-                        }
+                        continue;
+                    }
+
+                    // 1. Genre filter
+                    boolean matchesGenre = selectedGenreKeyword.isEmpty();
+                    String itemGenre = "";
+                    if (item instanceof NowShowingMovie) {
+                        itemGenre = ((NowShowingMovie) item).genre;
+                    } else if (item instanceof ComingSoonMovie) {
+                        itemGenre = ((ComingSoonMovie) item).genre;
+                    }
+                    if (itemGenre != null && !selectedGenreKeyword.isEmpty() && itemGenre.toLowerCase().contains(selectedGenreKeyword)) {
+                        matchesGenre = true;
+                    }
+
+                    // 2. Duration filter
+                    boolean matchesDuration = true;
+                    int duration = 120;
+                    if (item instanceof NowShowingMovie) {
+                        duration = ((NowShowingMovie) item).duration;
+                    } else if (item instanceof ComingSoonMovie) {
+                        duration = ((ComingSoonMovie) item).duration;
+                    }
+
+                    if (durationPos == 1) {
+                        matchesDuration = duration < 90;
+                    } else if (durationPos == 2) {
+                        matchesDuration = duration >= 90 && duration <= 120;
+                    } else if (durationPos == 3) {
+                        matchesDuration = duration > 120;
+                    }
+
+                    if (matchesGenre && matchesDuration) {
+                        currentDisplayList.add(item);
                     }
                 }
                 totalItems[0] = currentDisplayList.size();
@@ -1835,32 +2178,18 @@ public class MainActivity extends AppCompatActivity {
             }
         };
 
-        genreBtn.setOnClickListener(v -> {
-            android.widget.PopupMenu popup = new android.widget.PopupMenu(MainActivity.this, genreBtn);
-            popup.getMenu().add("Tất cả");
-
-            java.util.Set<String> uniqueGenres = new java.util.TreeSet<>();
-            for (Object item : sourceList) {
-                String g = null;
-                if (item instanceof NowShowingMovie) g = ((NowShowingMovie) item).genre;
-                if (item instanceof ComingSoonMovie) g = ((ComingSoonMovie) item).genre;
-                if (g != null) {
-                    for (String part : g.split(",")) {
-                        uniqueGenres.add(part.trim());
-                    }
+        if (type.equals("NOW_SHOWING") || type.equals("COMING_SOON")) {
+            android.widget.AdapterView.OnItemSelectedListener filterListener = new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
+                    updateFilter.run();
                 }
-            }
-            for (String g : uniqueGenres) {
-                popup.getMenu().add(g);
-            }
-            popup.setOnMenuItemClickListener(menuItem -> {
-                selectedGenre[0] = menuItem.getTitle().toString();
-                genreBtn.setText(selectedGenre[0] + " ▼");
-                updateFilter.run();
-                return true;
-            });
-            popup.show();
-        });
+                @Override
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            };
+            spinnerGenre.setOnItemSelectedListener(filterListener);
+            spinnerDuration.setOnItemSelectedListener(filterListener);
+        }
 
         prevBtn.setOnClickListener(v -> {
             if (currentPage[0] > 0) {
@@ -1956,7 +2285,8 @@ public class MainActivity extends AppCompatActivity {
                                 item.getDescription(),
                                 item.getPosterUrl(),
                                 item.getPosterUrl(),
-                                "NOW_SHOWING"
+                                "NOW_SHOWING",
+                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
                             );
                         }
                         runOnUiThread(() -> {
@@ -2010,7 +2340,8 @@ public class MainActivity extends AppCompatActivity {
                                 item.getDescription(),
                                 item.getPosterUrl(),
                                 item.getPosterUrl(),
-                                "COMING_SOON"
+                                "COMING_SOON",
+                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
                             );
                         }
                         runOnUiThread(() -> {

@@ -569,6 +569,8 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
+
+
                     <!-- Search Results Area -->
                     <LinearLayout
                         android:id="@+id/layout_search_results"
@@ -2117,41 +2119,61 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Concessions check in dialog style -->
-            <com.google.android.material.card.MaterialCardView
+            <!-- Dynamic Ticket Age Categories Selector Container -->
+            <LinearLayout
+                android:id="@+id/ll_ticket_categories_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#131520"
-                app:cardCornerRadius="12dp"
-                android:layout_marginBottom="16dp">
-                <RelativeLayout
+                android:orientation="vertical"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone">
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="12dp">
-                    <TextView
-                        android:id="@+id/tv_concession_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Combo bắp ngọt &amp; nước ngọt x2"
-                        android:textColor="#FFFFFF"
-                        android:textStyle="bold"
-                        android:textSize="13sp"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@+id/tv_concession_title"
-                        android:text="Giá: 85,000đ"
-                        android:textColor="#A0AEC0"
-                        android:textSize="11sp"/>
-                    <CheckBox
-                        android:id="@+id/cb_add_popcorn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:buttonTint="#E11D48"/>
-                </RelativeLayout>
-            </com.google.android.material.card.MaterialCardView>
+                    android:text="Loại vé từng ghế (Vé Trẻ em được giảm 20k):"
+                    android:textColor="#3B82F6"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+                <LinearLayout
+                    android:id="@+id/ll_ticket_categories_items"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="#131520"
+                    android:padding="8dp"/>
+            </LinearLayout>
+
+            <!-- Dynamic Concessions (Combo Bắp Nước) Selector Container -->
+            <LinearLayout
+                android:id="@+id/ll_concessions_title_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Combo Bắp Nước (Mua thêm):"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/ll_concessions_list_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="16dp"/>
+
+            <!-- Keep for backward compatibility (hidden) -->
+            <CheckBox
+                android:id="@+id/cb_add_popcorn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"/>
 
             <!-- Bill detail breakdown drawer info -->
             <LinearLayout

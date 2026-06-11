@@ -139,6 +139,57 @@ public class HomeFragment extends Fragment {
                     }
                 }
             });
+
+            // Configure swipe gesture support for the banner slides
+            cardBigBanner.setOnTouchListener(new android.view.View.OnTouchListener() {
+                private float startX = 0f;
+                private float startY = 0f;
+                private static final int SWIPE_THRESHOLD = 80;
+
+                @Override
+                public boolean onTouch(View v, android.view.MotionEvent event) {
+                    switch (event.getAction()) {
+                        case android.view.MotionEvent.ACTION_DOWN:
+                            startX = event.getX();
+                            startY = event.getY();
+                            if (v.getParent() != null) {
+                                v.getParent().requestDisallowInterceptTouchEvent(true);
+                            }
+                            return true;
+                        case android.view.MotionEvent.ACTION_MOVE:
+                            float currentX = event.getX();
+                            float currentY = event.getY();
+                            if (Math.abs(currentY - startY) > Math.abs(currentX - startX) + 50) {
+                                if (v.getParent() != null) {
+                                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                                }
+                            }
+                            return false;
+                        case android.view.MotionEvent.ACTION_UP:
+                            float endX = event.getX();
+                            float endY = event.getY();
+                            float diffX = endX - startX;
+                            float diffY = endY - startY;
+
+                            if (Math.abs(diffX) > Math.abs(diffY)) {
+                                if (Math.abs(diffX) > SWIPE_THRESHOLD) {
+                                    if (diffX > 0) {
+                                        activeBannerIndex[0]--;
+                                    } else {
+                                        activeBannerIndex[0]++;
+                                    }
+                                    updateBannerUi.run();
+                                    return true;
+                                }
+                            }
+                            if (Math.abs(diffX) < 15 && Math.abs(diffY) < 15) {
+                                v.performClick();
+                            }
+                            return true;
+                    }
+                    return false;
+                }
+            });
         }
 
         // Initialize banner UI
@@ -195,9 +246,91 @@ public class HomeFragment extends Fragment {
             });
         }
 
+        // Render movies on Home page initially
+        renderAllMovies(view);
+
+        // 5. Connect "Xem tất cả" redirects
+        View btnViewAllNow = view.findViewById(R.id.btn_view_all_now_showing);
+        if (btnViewAllNow != null) {
+            btnViewAllNow.setOnClickListener(v -> activity.showViewAllDialog(activity.isEnglishActive ? "NOW SHOWING" : "PHIM ĐANG CHIẾU", "NOW_SHOWING"));
+        }
+
+        View btnViewAllSoon = view.findViewById(R.id.btn_view_all_coming_soon);
+        if (btnViewAllSoon != null) {
+            btnViewAllSoon.setOnClickListener(v -> activity.showViewAllDialog(activity.isEnglishActive ? "COMING SOON" : "PHIM SẮP CHIẾU", "COMING_SOON"));
+        }
+
+        View btnViewAllPromo = view.findViewById(R.id.btn_view_all_promotions);
+        if (btnViewAllPromo != null) {
+            btnViewAllPromo.setOnClickListener(v -> activity.showSavedPromotionsPage());
+        }
+    }
+
+    private View createSearchResultRow(String title, String genre, boolean isNowShowing) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(32, 24, 32, 24);
+        row.setBackgroundColor(Color.parseColor("#131520"));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        TextView titleTv = new TextView(getContext());
+        titleTv.setText(title + (isNowShowing ? " (Đang chiếu)" : " (Sắp chiếu)"));
+        titleTv.setTextColor(Color.WHITE);
+        titleTv.setTextSize(14);
+        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+        row.addView(titleTv);
+
+        TextView genreTv = new TextView(getContext());
+        genreTv.setText(genre);
+        genreTv.setTextColor(Color.GRAY);
+        genreTv.setTextSize(12);
+        genreTv.setPadding(0, 4, 0, 0);
+        row.addView(genreTv);
+
+        View divider = new View(getContext());
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1);
+        dp.setMargins(0, 16, 0, 0);
+        divider.setLayoutParams(dp);
+        divider.setBackgroundColor(Color.parseColor("#2E303A"));
+        row.addView(divider);
+
+        row.setOnClickListener(v -> {
+            if (isNowShowing) {
+                com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                Bundle bundle = new Bundle();
+                bundle.putString("movie_title", title);
+                showtimeFrag.setArguments(bundle);
+                activity.navigateTo(showtimeFrag, false);
+            } else {
+                com.ptithcm.movieproject.models.ComingSoonMovie found = null;
+                for (com.ptithcm.movieproject.models.ComingSoonMovie m : activity.comingSoonMoviesList) {
+                    if (m.title.equalsIgnoreCase(title)) {
+                        found = m;
+                        break;
+                    }
+                }
+                String releaseStr = found != null ? found.releaseDate : "";
+                String genreStr = found != null ? found.genre : "";
+                String descStr = found != null ? found.synopsis : "";
+
+                com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
+                Bundle bundle = new Bundle();
+                bundle.putString("title", title);
+                bundle.putString("summary", releaseStr);
+                bundle.putString("genre", genreStr);
+                bundle.putString("details", descStr);
+                bundle.putString("type", "COMING_SOON");
+                detailsFrag.setArguments(bundle);
+                activity.navigateTo(detailsFrag, false);
+            }
+        });
+        return row;
+    }
+
+    private void renderAllMovies(View view) {
         float density = getResources().getDisplayMetrics().density;
 
-        // 3. Dynamic Home Film Cards & Poster Binding for Now Showing
         LinearLayout llNowShowing = view.findViewById(R.id.ll_now_showing_container);
         if (llNowShowing != null) {
             llNowShowing.removeAllViews();
@@ -253,7 +386,7 @@ public class HomeFragment extends Fragment {
 
                     TextView tvGenre = new TextView(getContext());
                     tvGenre.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-                    tvGenre.setText(movie.genre);
+                    tvGenre.setText(movie.genre + " (" + movie.duration + "p)");
                     tvGenre.setTextColor(Color.parseColor("#94A3B8"));
                     tvGenre.setTextSize(11);
                     tvGenre.setSingleLine(true);
@@ -285,7 +418,6 @@ public class HomeFragment extends Fragment {
             }
         }
 
-        // 4. Dynamic Home Film Cards & Poster Binding for Coming Soon
         LinearLayout llComingSoon = view.findViewById(R.id.ll_coming_soon_container);
         if (llComingSoon != null) {
             llComingSoon.removeAllViews();
@@ -341,7 +473,7 @@ public class HomeFragment extends Fragment {
 
                     TextView tvGenre = new TextView(getContext());
                     tvGenre.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-                    tvGenre.setText(movie.genre);
+                    tvGenre.setText(movie.genre + " (" + movie.duration + "p)");
                     tvGenre.setTextColor(Color.parseColor("#94A3B8"));
                     tvGenre.setTextSize(11);
                     tvGenre.setSingleLine(true);
@@ -352,7 +484,7 @@ public class HomeFragment extends Fragment {
                     LinearLayout.LayoutParams bookLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     bookLp.setMargins(0, (int)(4 * density), 0, 0);
                     tvBook.setLayoutParams(bookLp);
-                    tvBook.setText(activity.isEnglishActive ? "Showtime Info" : "Thông tin chiếu");
+                    tvBook.setText(activity.isEnglishActive ? "Movie Info" : "Thông tin phim");
                     tvBook.setTextColor(Color.parseColor("#10B981"));
                     tvBook.setTextSize(12);
                     tvBook.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -361,71 +493,20 @@ public class HomeFragment extends Fragment {
                     itemLayout.setClickable(true);
                     itemLayout.setFocusable(true);
                     itemLayout.setOnClickListener(v -> {
-                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                        com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
                         Bundle bundle = new Bundle();
-                        bundle.putString("movie_title", movie.title);
-                        showtimeFrag.setArguments(bundle);
-                        activity.navigateTo(showtimeFrag, false);
+                        bundle.putString("title", movie.title);
+                        bundle.putString("summary", movie.releaseDate);
+                        bundle.putString("genre", movie.genre);
+                        bundle.putString("details", movie.synopsis);
+                        bundle.putString("type", "COMING_SOON");
+                        detailsFrag.setArguments(bundle);
+                        activity.navigateTo(detailsFrag, false);
                     });
 
                     llComingSoon.addView(itemLayout);
                 }
             }
         }
-
-        // 5. Connect "Xem tất cả" redirects
-        View btnViewAllNow = view.findViewById(R.id.btn_view_all_now_showing);
-        if (btnViewAllNow != null) {
-            btnViewAllNow.setOnClickListener(v -> activity.showViewAllDialog(activity.isEnglishActive ? "NOW SHOWING" : "PHIM ĐANG CHIẾU", "NOW_SHOWING"));
-        }
-
-        View btnViewAllSoon = view.findViewById(R.id.btn_view_all_coming_soon);
-        if (btnViewAllSoon != null) {
-            btnViewAllSoon.setOnClickListener(v -> activity.showViewAllDialog(activity.isEnglishActive ? "COMING SOON" : "PHIM SẮP CHIẾU", "COMING_SOON"));
-        }
-
-        View btnViewAllPromo = view.findViewById(R.id.btn_view_all_promotions);
-        if (btnViewAllPromo != null) {
-            btnViewAllPromo.setOnClickListener(v -> activity.showSavedPromotionsPage());
-        }
-    }
-
-    private View createSearchResultRow(String title, String genre, boolean isNowShowing) {
-        LinearLayout row = new LinearLayout(getContext());
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(32, 24, 32, 24);
-        row.setBackgroundColor(Color.parseColor("#131520"));
-        row.setClickable(true);
-        row.setFocusable(true);
-
-        TextView titleTv = new TextView(getContext());
-        titleTv.setText(title + (isNowShowing ? " (Đang chiếu)" : " (Sắp chiếu)"));
-        titleTv.setTextColor(Color.WHITE);
-        titleTv.setTextSize(14);
-        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
-        row.addView(titleTv);
-
-        TextView genreTv = new TextView(getContext());
-        genreTv.setText(genre);
-        genreTv.setTextColor(Color.GRAY);
-        genreTv.setTextSize(12);
-        genreTv.setPadding(0, 4, 0, 0);
-        row.addView(genreTv);
-
-        View divider = new View(getContext());
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        dp.setMargins(0, 16, 0, 0);
-        divider.setLayoutParams(dp);
-        divider.setBackgroundColor(Color.parseColor("#2E303A"));
-        row.addView(divider);
-
-        row.setOnClickListener(v -> {
-            com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
-            Bundle bundle = new Bundle();
-            bundle.putString("movie_title", title);
-            showtimeFrag.setArguments(bundle);
-            activity.navigateTo(showtimeFrag, false);
-        });
-        return row;
     }
 }

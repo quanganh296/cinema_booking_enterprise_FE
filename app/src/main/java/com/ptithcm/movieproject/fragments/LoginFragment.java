@@ -22,6 +22,7 @@ public class LoginFragment extends Fragment {
                 if (view.getParent() != null) {
                     ((ViewGroup) view.getParent()).removeView(view);
                 }
+                view.setVisibility(View.VISIBLE);
                 return view;
             }
         }

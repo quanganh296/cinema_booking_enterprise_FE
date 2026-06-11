@@ -5,6 +5,7 @@ public class NowShowingMovie {
     public String genre;
     public String imageHint;
     public String cardPosterImgUrl;
+    public int duration = 120;
 
     public NowShowingMovie(String title, String genre, String imageHint) {
         this.title = title;
@@ -18,5 +19,13 @@ public class NowShowingMovie {
         this.genre = genre;
         this.imageHint = imageHint;
         this.cardPosterImgUrl = cardPosterImgUrl;
+    }
+
+    public NowShowingMovie(String title, String genre, String imageHint, int duration) {
+        this.title = title;
+        this.genre = genre;
+        this.imageHint = imageHint;
+        this.cardPosterImgUrl = imageHint;
+        this.duration = duration;
     }
 }

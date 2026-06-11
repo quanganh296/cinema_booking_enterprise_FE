@@ -78,10 +78,7 @@ public class ItemDetailFragment extends Fragment {
             if (label2Tv != null) label2Tv.setText(activity.isEnglishActive ? "GENRE / CLASSIFICATION:" : "THỂ LOẠI / PHÂN LOẠI:");
             if (value2Tv != null) value2Tv.setText(genre);
             if (actionBtn != null) {
-                actionBtn.setText(activity.isEnglishActive ? "REGISTER NOTIFICATION" : "ĐĂNG KÝ NHẬN TIN");
-                actionBtn.setOnClickListener(v -> {
-                    Toast.makeText(getContext(), activity.isEnglishActive ? "Alert register completed!" : "Đăng ký nhận báo tin phim thành công!", Toast.LENGTH_SHORT).show();
-                });
+                actionBtn.setVisibility(View.GONE);
             }
         } else {
             if (headerTitleTv != null) headerTitleTv.setText(activity.isEnglishActive ? "PROMOTION DETAILS" : "CHI TIẾT KHUYẾN MÃI");
@@ -94,6 +91,7 @@ public class ItemDetailFragment extends Fragment {
             if (label2Tv != null) label2Tv.setText(activity.isEnglishActive ? "APPLICABLE CONDITIONS:" : "ĐIỀU KIỆN ÁP DỤNG:");
             if (value2Tv != null) value2Tv.setText(activity.isEnglishActive ? "Applies only for online booking" : "Áp dụng duy nhất khi mua vé trực tuyến");
             if (actionBtn != null) {
+                actionBtn.setVisibility(View.VISIBLE);
                 actionBtn.setText(activity.isEnglishActive ? "SAVE OFFER TO WALLET" : "LƯU ƯU ĐÃI VÀO VÍ");
                 actionBtn.setOnClickListener(v -> {
                     activity.savePromotionToWallet(title);
