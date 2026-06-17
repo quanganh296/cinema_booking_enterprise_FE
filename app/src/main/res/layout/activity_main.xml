@@ -3052,24 +3052,89 @@
                 android:padding="20dp"
                 android:gravity="center">
 
-                <!-- Hidden references for compilation safety -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <!-- 1. TICKET SUMMARY CARD -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-                    <TextView android:id="@+id/tv_payment_qr_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_overall_deadline" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_movie_title" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_showtime" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_seats" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_popcorn" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_booking_date" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_total_price" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <TextView android:id="@+id/tv_payment_bank_memo" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                </LinearLayout>
+                    app:cardCornerRadius="16dp"
+                    app:cardBackgroundColor="#131520"
+                    app:strokeColor="#2D3748"
+                    app:strokeWidth="1dp"
+                    android:layout_marginBottom="16dp">
 
-                <!-- Beautiful empty maintenance state container -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="20dp">
+
+                        <TextView
+                            android:id="@+id/tv_payment_movie_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TÊN PHIM ĐẶT VÉ"
+                            android:textColor="#FFFFFF"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="12dp" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#2D3748"
+                            android:layout_marginBottom="12dp"/>
+
+                        <TextView
+                            android:id="@+id/tv_payment_showtime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Suất chiếu: 20:00 - Chiều nay"
+                            android:textColor="#E11D48"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="6dp" />
+
+                        <TextView
+                            android:id="@+id/tv_payment_seats"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Vị trí ghế: G9, G10"
+                            android:textColor="#D946EF"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="6dp" />
+
+                        <TextView
+                            android:id="@+id/tv_payment_popcorn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Đồ ăn/Nước ngọt: Không"
+                            android:textColor="#94A3B8"
+                            android:textSize="13sp"
+                            android:layout_marginBottom="6dp" />
+
+                        <TextView
+                            android:id="@+id/tv_payment_booking_date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ngày đặt: 17/06/2026"
+                            android:textColor="#64748B"
+                            android:textSize="12sp"
+                            android:layout_marginBottom="12dp" />
+
+                        <TextView
+                            android:id="@+id/tv_payment_overall_deadline"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="*Vui lòng hoàn tất trong vòng 15 phút!"
+                            android:textColor="#F59E0B"
+                            android:textSize="12sp"
+                            android:textStyle="italic|bold"/>
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 2. QR CODE PAYMENT CARD -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -3077,7 +3142,6 @@
                     app:cardBackgroundColor="#1A1D2D"
                     app:strokeColor="#2E303A"
                     app:strokeWidth="1dp"
-                    android:layout_marginTop="20dp"
                     android:layout_marginBottom="24dp">
 
                     <LinearLayout
@@ -3087,32 +3151,125 @@
                         android:padding="24dp"
                         android:gravity="center_horizontal">
 
-                        <ImageView
-                            android:layout_width="80dp"
-                            android:layout_height="80dp"
-                            android:src="@drawable/ic_ticket"
-                            app:tint="#64748B"
-                            android:layout_marginBottom="16dp"
-                            android:contentDescription="Empty state icon"/>
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TẠM TRỐNG"
+                            android:text="QUÉT MÃ QR ĐỂ THANH TOÁN"
                             android:textColor="#FFFFFF"
-                            android:textSize="18sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
-                            android:gravity="center"
-                            android:layout_marginBottom="12dp"/>
+                            android:letterSpacing="0.04"
+                            android:layout_marginBottom="16dp"/>
 
+                        <!-- QR Code Container -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="180dp"
+                            android:layout_height="180dp"
+                            app:cardCornerRadius="12dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            app:strokeWidth="0dp"
+                            android:layout_marginBottom="16dp">
+
+                            <ImageView
+                                android:id="@+id/iv_payment_qr_image"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:padding="12dp"
+                                android:src="@drawable/qr"
+                                android:scaleType="fitCenter"
+                                android:contentDescription="Mã QR thanh toán"/>
+
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Countdown Timer -->
                         <TextView
+                            android:id="@+id/tv_payment_qr_countdown"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cổng thanh toán hiện tại đã bỏ trống và tạm bỏ qua bước thanh toán quét mã QR. Sau khi bấm nút xác nhận, vé của bạn sẽ tự động được chấp nhận hợp lệ."
-                            android:textColor="#94A3B8"
+                            android:text="Thời gian thanh toán còn lại: 15:00"
+                            android:textColor="#EF4444"
                             android:textSize="14sp"
-                            android:gravity="center"
-                            android:lineSpacingExtra="4dp"/>
+                            android:textStyle="bold"
+                            android:layout_marginBottom="20dp" />
+
+                        <!-- Payment Details -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:background="#131520"
+                            android:padding="16dp"
+                            android:layout_marginBottom="16dp">
+
+                            <!-- Price row -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="8dp">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="SỐ TIỀN"
+                                    android:textColor="#94A3B8"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:layout_alignParentStart="true"
+                                    android:layout_centerVertical="true"/>
+                                <TextView
+                                    android:id="@+id/tv_payment_total_price"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="150,000đ"
+                                    android:textColor="#F59E0B"
+                                    android:textSize="18sp"
+                                    android:textStyle="bold"
+                                    android:layout_alignParentEnd="true"
+                                    android:layout_centerVertical="true"/>
+                            </RelativeLayout>
+
+                            <!-- Divider -->
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="#2E303A"
+                                android:layout_marginVertical="8dp" />
+
+                            <!-- Memo row -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="NỘI DUNG CHUYỂN KHOẢN"
+                                    android:textColor="#94A3B8"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:layout_alignParentStart="true"
+                                    android:layout_centerVertical="true"/>
+                                <TextView
+                                    android:id="@+id/tv_payment_bank_memo"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="CINEPASS-123456"
+                                    android:textColor="#10B981"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:fontFamily="monospace"
+                                    android:layout_alignParentEnd="true"
+                                    android:layout_centerVertical="true"/>
+                            </RelativeLayout>
+
+                        </LinearLayout>
+
+                        <!-- Instruction steps -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Hướng dẫn chuyển khoản:\n1. Mở ứng dụng Ngân hàng của bạn hoặc Ví MoMo/VNPAY\n2. Chọn tính năng quét mã QR thanh toán\n3. Quét mã QR code màu đen-trắng hiển thị phía trên\n4. Kiểm tra đúng Số tiền thanh toán và Nội dung chuyển khoản\n5. Sau khi chuyển tiền thành công, ấn nút màu đỏ phía dưới để Xác nhận."
+                            android:textColor="#64748B"
+                            android:textSize="11sp"
+                            android:lineSpacingExtra="3dp" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

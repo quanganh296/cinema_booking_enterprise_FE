@@ -71,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
     public ActivityMainBinding binding;
     public boolean isEnglishActive = false;
     public static boolean isServerOnline = false;
+    private android.os.CountDownTimer paymentCountDownTimer = null;
 
     // State parameters
     public Fragment activeFragment = null;
@@ -823,6 +824,9 @@ public class MainActivity extends AppCompatActivity {
         binding.layoutPaymentScreen.setVisibility(View.VISIBLE);
         
         binding.btnPaymentBack.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) {
+                paymentCountDownTimer.cancel();
+            }
             binding.layoutPaymentScreen.setVisibility(View.GONE);
             binding.layoutBooking.setVisibility(View.VISIBLE);
         });
@@ -852,8 +856,54 @@ public class MainActivity extends AppCompatActivity {
         
         final String memoCode = "CP-" + (10000 + new Random().nextInt(90000));
         binding.tvPaymentBankMemo.setText(memoCode);
+
+        // Load QR Code dynamically (looks for 'qr' or 'QR' in drawable resources, falls back to ic_qr_code)
+        int qrResId = getResources().getIdentifier("qr", "drawable", getPackageName());
+        if (qrResId == 0) {
+            qrResId = getResources().getIdentifier("QR", "drawable", getPackageName());
+        }
+        if (qrResId != 0 && binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageResource(qrResId);
+        } else if (binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageResource(R.drawable.ic_qr_code);
+        }
+
+        // Setup real-time payment session countdown timer (15 minutes)
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+        paymentCountDownTimer = new android.os.CountDownTimer(15 * 60 * 1000, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                long minutes = (millisUntilFinished / 1000) / 60;
+                long seconds = (millisUntilFinished / 1000) % 60;
+                String timeString = String.format(java.util.Locale.getDefault(), "%02d:%02d", minutes, seconds);
+                if (isEnglishActive) {
+                    binding.tvPaymentQrCountdown.setText("Payment time remaining: " + timeString);
+                    binding.tvPaymentOverallDeadline.setText("*Please complete within " + timeString + "!");
+                } else {
+                    binding.tvPaymentQrCountdown.setText("Thời gian thanh toán còn lại: " + timeString);
+                    binding.tvPaymentOverallDeadline.setText("*Vui lòng hoàn tất trong " + timeString + "!");
+                }
+            }
+
+            @Override
+            public void onFinish() {
+                if (isEnglishActive) {
+                    binding.tvPaymentQrCountdown.setText("QR Code has expired!");
+                    Toast.makeText(MainActivity.this, "Payment session expired. Please book again.", Toast.LENGTH_LONG).show();
+                } else {
+                    binding.tvPaymentQrCountdown.setText("Mã QR đã hết hạn!");
+                    Toast.makeText(MainActivity.this, "Phiên thanh toán đã hết hạn. Vui lòng đặt vé lại.", Toast.LENGTH_LONG).show();
+                }
+                binding.btnPaymentBack.performClick();
+            }
+        }.start();
         
         binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) {
+                paymentCountDownTimer.cancel();
+            }
             String email = currentUser != null ? currentUser.email : "guest@cinepass.com";
             
             java.text.SimpleDateFormat outDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));

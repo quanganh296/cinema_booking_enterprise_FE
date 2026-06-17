@@ -220,6 +220,33 @@ public class TicketsFragment extends Fragment {
                     tvCode.setLayoutParams(codeLp);
                     cardInner.addView(tvCode);
 
+                    // QR Code Image Holder
+                    MaterialCardView qrImageCard = new MaterialCardView(getContext());
+                    LinearLayout.LayoutParams qrCardLp = new LinearLayout.LayoutParams(250, 250);
+                    qrCardLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+                    qrCardLp.setMargins(0, 24, 0, 12);
+                    qrImageCard.setLayoutParams(qrCardLp);
+                    qrImageCard.setRadius(16.0f);
+                    qrImageCard.setStrokeWidth(0);
+                    qrImageCard.setCardBackgroundColor(Color.WHITE);
+
+                    android.widget.ImageView ivQrCode = new android.widget.ImageView(getContext());
+                    ivQrCode.setPadding(12, 12, 12, 12);
+                    ivQrCode.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+
+                    // Dynamic QR drawable check ('qr' / 'QR' -> fallback to 'ic_qr_code')
+                    int qrResId = getResources().getIdentifier("qr", "drawable", activity.getPackageName());
+                    if (qrResId == 0) {
+                        qrResId = getResources().getIdentifier("QR", "drawable", activity.getPackageName());
+                    }
+                    if (qrResId != 0) {
+                        ivQrCode.setImageResource(qrResId);
+                    } else {
+                        ivQrCode.setImageResource(R.drawable.ic_qr_code);
+                    }
+                    qrImageCard.addView(ivQrCode);
+                    cardInner.addView(qrImageCard);
+
                     // Scan instruction
                     TextView tvScan = new TextView(getContext());
                     tvScan.setText(activity.isEnglishActive ? "SCAN THIS CODE AT THE DOOR" : "QUÉT MÃ TẠI CỬA VÀO PHÒNG CHIẾU");

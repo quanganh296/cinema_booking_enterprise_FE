@@ -108,6 +108,10 @@ dependencies {
     androidTestImplementation 'com.squareup.okhttp3:okhttp:4.10.0'
     androidTestImplementation 'com.squareup.okhttp3:logging-interceptor:4.10.0'
     androidTestImplementation 'com.squareup.moshi:moshi-kotlin:1.15.2'
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:core:1.5.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
 }
 
 import java.awt.Color
@@ -165,4 +169,95 @@ def generateLogoPng() {
     }
 }
 
+def generateQrPng() {
+    try {
+        int size = 256
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+        Graphics2D g2 = image.createGraphics()
+        
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF)
+        
+        // Fill white background
+        g2.setColor(Color.WHITE)
+        g2.fillRect(0, 0, size, size)
+        
+        int gridDim = 29
+        int cellSize = 8
+        int offset = (size - gridDim * cellSize) / 2 // (256 - 232) / 2 = 12 pixels border
+        
+        g2.setColor(Color.BLACK)
+        
+        // Helper to check if a cell is inside one of the three 7x7 finder patterns
+        def inFinder = { int x, int y ->
+            if (x < 7 && y < 7) return true
+            if (x >= gridDim - 7 && y < 7) return true
+            if (x < 7 && y >= gridDim - 7) return true
+            return false
+        }
+        
+        // Helper to draw a finder pattern at cell (cx, cy)
+        def drawFinder = { int cx, int cy ->
+            // Outer 7x7 black
+            g2.setColor(Color.BLACK)
+            g2.fillRect(offset + cx * cellSize, offset + cy * cellSize, 7 * cellSize, 7 * cellSize)
+            // Inner 5x5 white
+            g2.setColor(Color.WHITE)
+            g2.fillRect(offset + (cx + 1) * cellSize, offset + (cy + 1) * cellSize, 5 * cellSize, 5 * cellSize)
+            // Center 3x3 black
+            g2.setColor(Color.BLACK)
+            g2.fillRect(offset + (cx + 2) * cellSize, offset + (cy + 2) * cellSize, 3 * cellSize, 3 * cellSize)
+        }
+        
+        // Draw the three finder patterns
+        drawFinder(0, 0)
+        drawFinder(gridDim - 7, 0)
+        drawFinder(0, gridDim - 7)
+        
+        // Draw timing patterns (alternating black/white lines on row 6 and col 6, except finder areas)
+        g2.setColor(Color.BLACK)
+        for (int i = 7; i < gridDim - 7; i++) {
+            if (i % 2 == 0) {
+                g2.fillRect(offset + i * cellSize, offset + 6 * cellSize, cellSize, cellSize)
+                g2.fillRect(offset + 6 * cellSize, offset + i * cellSize, cellSize, cellSize)
+            }
+        }
+        
+        // Draw some alignment patterns (e.g., small 5x5 pattern at gridDim-9, gridDim-9)
+        int ax = gridDim - 9
+        int ay = gridDim - 9
+        g2.fillRect(offset + ax * cellSize, offset + ay * cellSize, 5 * cellSize, 5 * cellSize)
+        g2.setColor(Color.WHITE)
+        g2.fillRect(offset + (ax + 1) * cellSize, offset + (ay + 1) * cellSize, 3 * cellSize, 3 * cellSize)
+        g2.setColor(Color.BLACK)
+        g2.fillRect(offset + (ax + 2) * cellSize, offset + (ay + 2) * cellSize, cellSize, cellSize)
+        
+        // Draw random QR noise for other cells using a stable hash generator
+        for (int x = 0; x < gridDim; x++) {
+            for (int y = 0; y < gridDim; y++) {
+                if (inFinder(x, y)) continue
+                // Skip timing patterns
+                if (x == 6 || y == 6) continue
+                // Skip alignment pattern area (ax to ax+4, ay to ay+4)
+                if (x >= ax && x < ax + 5 && y >= ay && y < ay + 5) continue
+                
+                // Stable pseudo-random based on hash of coordinates
+                int hash = (x * 31 + y * 97) % 5
+                if (hash == 0 || hash == 2 || (x + y) % 3 == 0) {
+                    g2.fillRect(offset + x * cellSize, offset + y * cellSize, cellSize, cellSize)
+                }
+            }
+        }
+        
+        g2.dispose()
+        
+        File outputFile = file("src/main/res/drawable/qr.png")
+        outputFile.parentFile.mkdirs()
+        ImageIO.write(image, "png", outputFile)
+        System.out.println("====== programmatically generated premium qr.png successfully ======")
+    } catch (Exception e) {
+        System.err.println("Failed to programmatically generate qr.png: " + e.getMessage())
+    }
+}
+
 generateLogoPng()
+generateQrPng()
