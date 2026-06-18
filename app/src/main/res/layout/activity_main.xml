@@ -3751,6 +3751,21 @@
 
                         </com.google.android.material.card.MaterialCardView>
 
+                        <!-- Save Image Button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_payment_save_qr"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minWidth="140dp"
+                            android:text="Lưu ảnh"
+                            android:textColor="#FFFFFF"
+                            app:backgroundTint="#10B981"
+                            app:cornerRadius="20dp"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="16dp"
+                            android:contentDescription="Lưu mã QR vào thư viện ảnh"/>
+
                         <!-- Countdown Timer -->
                         <TextView
                             android:id="@+id/tv_payment_qr_countdown"
@@ -3836,7 +3851,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Hướng dẫn chuyển khoản:\n1. Mở ứng dụng Ngân hàng của bạn hoặc Ví MoMo/VNPAY\n2. Chọn tính năng quét mã QR thanh toán\n3. Quét mã QR code màu đen-trắng hiển thị phía trên\n4. Kiểm tra đúng Số tiền thanh toán và Nội dung chuyển khoản\n5. Sau khi chuyển tiền thành công, ấn nút màu đỏ phía dưới để Xác nhận."
+                            android:text="Hướng dẫn chuyển khoản:\n1. Mở ứng dụng Ngân hàng của bạn hoặc Ví MoMo/VNPAY\n2. Chọn tính năng quét mã QR thanh toán\n3. Quét mã QR code màu đen-trắng hiển thị phía trên\n4. Kiểm tra đúng Số tiền thanh toán và Nội dung chuyển khoản\n5. Hệ thống sẽ tự động xác nhận chuyển khoản sau khi nhận được tiền."
                             android:textColor="#64748B"
                             android:textSize="11sp"
                             android:lineSpacingExtra="3dp" />
@@ -3844,18 +3859,19 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Final Action confirmation CTAs -->
+                <!-- Final Action confirmation CTAs (Hidden automatically) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_payment_confirm_cta"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone"
                     android:text="XÁC NHẬN HOÀN TẤT ĐẶT VÉ"
                     android:textColor="#FFFFFF"
                     app:backgroundTint="#EF4444"
                     app:cornerRadius="26dp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
-                    android:layout_marginBottom="12dp"/>
+                    android:layout_marginBottom="0dp"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_payment_cancel"

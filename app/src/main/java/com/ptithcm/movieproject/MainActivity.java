@@ -72,6 +72,7 @@ public class MainActivity extends AppCompatActivity {
     public boolean isEnglishActive = false;
     public static boolean isServerOnline = true;
     private android.os.CountDownTimer paymentCountDownTimer = null;
+    private android.graphics.Bitmap currentQrBitmap = null;
 
     // Online State Properties
     public boolean isNetworkAvailable = true;
@@ -946,12 +947,16 @@ public class MainActivity extends AppCompatActivity {
         binding.btnPaymentCancel.setOnClickListener(v -> {
             cancelActivePaymentTimerAndClearRAM(memoCode);
         });
+
+        binding.btnPaymentSaveQr.setOnClickListener(v -> {
+            saveQrBitmapToGallery(currentQrBitmap);
+        });
         
         binding.tvPaymentMovieTitle.setText(movieTitle);
         binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + showtime);
         binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + sb.toString());
         
-        DecimalFormat df = new DecimalFormat("#,###đ");
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#,###đ");
         if (foodSub > 0) {
             binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: Custom Combo x2 (85,000đ)" : "Đồ ăn/nước: Bắp ngọt & nước ngọt x2 (85.000đ)");
         } else {
@@ -964,9 +969,59 @@ public class MainActivity extends AppCompatActivity {
         
         binding.tvPaymentTotalPrice.setText(df.format(totalCost));
 
-        // ========================================================
-        // 1. VIETQR / EMVCo STANDARD QR PAYLOAD GENERATION
-        // ========================================================
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null && isNetworkAvailable && isBackendAvailable) {
+            api.generatePaymentQR(123L, totalCost, memoCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                        com.ptithcm.movieproject.response.QRGenerationResponse qrData = response.body().getData();
+                        String qrImageUrl = qrData.getQrImageUrl();
+                        String paymentCode = qrData.getPaymentCode();
+                        
+                        final String finalCode = paymentCode != null ? paymentCode : memoCode;
+                        binding.tvPaymentBankMemo.setText(finalCode);
+                        
+                        com.bumptech.glide.Glide.with(MainActivity.this)
+                            .asBitmap()
+                            .load(qrImageUrl)
+                            .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+                                @Override
+                                public void onResourceReady(@androidx.annotation.NonNull android.graphics.Bitmap resource, @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                                    currentQrBitmap = resource;
+                                    binding.ivPaymentQrImage.setImageBitmap(resource);
+                                }
+                                @Override
+                                public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
+                                    currentQrBitmap = null;
+                                    binding.ivPaymentQrImage.setImageBitmap(null);
+                                }
+                                @Override
+                                public void onLoadFailed(@androidx.annotation.Nullable android.graphics.drawable.Drawable errorDrawable) {
+                                    generateLocalZxingFallback(totalCost, finalCode);
+                                }
+                            });
+                        
+                        initTicketCacheAndPolling(finalCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+                    } else {
+                        generateLocalZxingFallback(totalCost, memoCode);
+                        initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, Throwable t) {
+                    generateLocalZxingFallback(totalCost, memoCode);
+                    initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+                }
+            });
+        } else {
+            generateLocalZxingFallback(totalCost, memoCode);
+            initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+        }
+    }
+
+    private void generateLocalZxingFallback(double totalCost, String memoCode) {
         String bankBin = "970415"; // VietinBank BIN
         String receiverAccount = "113000123456";
         String receiverName = "CONG TY TRUYEN THONG CINEPASS";
@@ -976,29 +1031,23 @@ public class MainActivity extends AppCompatActivity {
             bankBin, receiverAccount, amountStr, memoCode, receiverName
         );
 
-        // ========================================================
-        // 2. GENERATE AND BIND QR CODE VIA ZXING BITMAP
-        // ========================================================
         android.graphics.Bitmap qrBitmap = com.ptithcm.movieproject.utils.QrGenerator.generateQRCodeBitmap(vietQrPayload, 512, 512);
         if (qrBitmap != null && binding.ivPaymentQrImage != null) {
             binding.ivPaymentQrImage.setImageBitmap(qrBitmap);
+            currentQrBitmap = qrBitmap;
         }
+    }
 
-        // ========================================================
-        // 3. CACHE IN MEMORY RAM AS UNPAID FIRST (NO MYSQL INSERT YET)
-        // ========================================================
+    private void initTicketCacheAndPolling(final String memoCode, final String movieTitle, final String showtime, final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {
         final String email = currentUser != null ? currentUser.email : "guest@cinepass.com";
         final com.ptithcm.movieproject.models.Ticket ticket = new com.ptithcm.movieproject.models.Ticket(
-            email, movieTitle, showtime, sb.toString(), memoCode, false,
+            email, movieTitle, showtime, seatsStr, memoCode, false,
             seatSub, foodSub, discount, totalCost,
             new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi")).format(new java.util.Date()),
             System.currentTimeMillis(), false
         );
         tempTicketCache.put(memoCode, ticket);
 
-        // ========================================================
-        // 4. SET UP COUNTDOWN TIMER FOR 10 MINUTES (600,000 ms)
-        // ========================================================
         if (paymentCountDownTimer != null) {
             paymentCountDownTimer.cancel();
         }
@@ -1025,15 +1074,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }.start();
 
-        // ========================================================
-        // 5. START REAL-TIME BANKING STATUS POLLING
-        // ========================================================
-        startPaymentStatusPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-
-        // Manual force verification CTA click listener
-        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
-            handlePaymentSuccessFlow(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-        });
+        startPaymentStatusPolling(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
     }
 
     public void resumePaymentFlow(final com.ptithcm.movieproject.models.Ticket t) {
@@ -1057,12 +1098,16 @@ public class MainActivity extends AppCompatActivity {
             binding.layoutAppContent.setVisibility(View.VISIBLE);
             navigateTo(new com.ptithcm.movieproject.fragments.TicketsFragment(), true);
         });
+
+        binding.btnPaymentSaveQr.setOnClickListener(v -> {
+            saveQrBitmapToGallery(currentQrBitmap);
+        });
         
         binding.tvPaymentMovieTitle.setText(t.movieTitle);
         binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + t.showtime);
         binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + t.seats);
         
-        DecimalFormat df = new DecimalFormat("#,###đ");
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#,###đ");
         if (t.subtotalFood > 0) {
             binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: Custom Combo x2 (85,000đ)" : "Đồ ăn/nước: Bắp ngọt & nước ngọt x2 (85.000đ)");
         } else {
@@ -1073,34 +1118,61 @@ public class MainActivity extends AppCompatActivity {
         binding.tvPaymentTotalPrice.setText(df.format(t.total));
         binding.tvPaymentBankMemo.setText(t.orderCode);
 
-        // ========================================================
-        // 1. VIETQR / EMVCo STANDARD QR PAYLOAD GENERATION
-        // ========================================================
-        String bankBin = "970415"; // VietinBank BIN
-        String receiverAccount = "113000123456";
-        String receiverName = "CONG TY TRUYEN THONG CINEPASS";
-        String amountStr = String.valueOf((int) t.total);
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null && isNetworkAvailable && isBackendAvailable) {
+            api.generatePaymentQR(123L, t.total, t.orderCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                        com.ptithcm.movieproject.response.QRGenerationResponse qrData = response.body().getData();
+                        String qrImageUrl = qrData.getQrImageUrl();
+                        String paymentCode = qrData.getPaymentCode();
+                        
+                        final String finalCode = paymentCode != null ? paymentCode : t.orderCode;
+                        binding.tvPaymentBankMemo.setText(finalCode);
+                        
+                        com.bumptech.glide.Glide.with(MainActivity.this)
+                            .asBitmap()
+                            .load(qrImageUrl)
+                            .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+                                @Override
+                                public void onResourceReady(@androidx.annotation.NonNull android.graphics.Bitmap resource, @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                                    currentQrBitmap = resource;
+                                    binding.ivPaymentQrImage.setImageBitmap(resource);
+                                }
+                                @Override
+                                public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
+                                    currentQrBitmap = null;
+                                    binding.ivPaymentQrImage.setImageBitmap(null);
+                                }
+                                @Override
+                                public void onLoadFailed(@androidx.annotation.Nullable android.graphics.drawable.Drawable errorDrawable) {
+                                    generateLocalZxingFallback(t.total, finalCode);
+                                }
+                            });
+                        
+                        resumeTicketCacheAndPolling(t, finalCode);
+                    } else {
+                        generateLocalZxingFallback(t.total, t.orderCode);
+                        resumeTicketCacheAndPolling(t, t.orderCode);
+                    }
+                }
 
-        String vietQrPayload = com.ptithcm.movieproject.utils.QrGenerator.buildVietQRString(
-            bankBin, receiverAccount, amountStr, t.orderCode, receiverName
-        );
-
-        // ========================================================
-        // 2. GENERATE AND BIND QR CODE VIA ZXING BITMAP
-        // ========================================================
-        android.graphics.Bitmap qrBitmap = com.ptithcm.movieproject.utils.QrGenerator.generateQRCodeBitmap(vietQrPayload, 512, 512);
-        if (qrBitmap != null && binding.ivPaymentQrImage != null) {
-            binding.ivPaymentQrImage.setImageBitmap(qrBitmap);
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, Throwable tReq) {
+                    generateLocalZxingFallback(t.total, t.orderCode);
+                    resumeTicketCacheAndPolling(t, t.orderCode);
+                }
+            });
+        } else {
+            generateLocalZxingFallback(t.total, t.orderCode);
+            resumeTicketCacheAndPolling(t, t.orderCode);
         }
+    }
 
-        // ========================================================
-        // 3. CACHE IN MEMORY RAM AS UNPAID
-        // ========================================================
-        tempTicketCache.put(t.orderCode, t);
+    private void resumeTicketCacheAndPolling(final com.ptithcm.movieproject.models.Ticket t, final String resolvedCode) {
+        tempTicketCache.put(resolvedCode, t);
 
-        // ========================================================
-        // 4. SET UP COUNTDOWN TIMER FOR REMAINING TIME
-        // ========================================================
         long elapsed = System.currentTimeMillis() - t.bookingTimestamp;
         long remaining = (10 * 60 * 1000) - elapsed;
 
@@ -1109,7 +1181,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (remaining <= 0) {
-            cancelActivePaymentTimerAndClearRAM(t.orderCode);
+            cancelActivePaymentTimerAndClearRAM(resolvedCode);
             return;
         }
 
@@ -1131,20 +1203,12 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onFinish() {
                 runOnUiThread(() -> {
-                    cancelActivePaymentTimerAndClearRAM(t.orderCode);
+                    cancelActivePaymentTimerAndClearRAM(resolvedCode);
                 });
             }
         }.start();
 
-        // ========================================================
-        // 5. START REAL-TIME BANKING STATUS POLLING
-        // ========================================================
-        startPaymentStatusPolling(t.orderCode, t.movieTitle, t.showtime, t.seats, t.subtotalTicket, t.subtotalFood, t.discount, t.total);
-
-        // Manual force verification CTA click listener
-        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
-            handlePaymentSuccessFlow(t.orderCode, t.movieTitle, t.showtime, t.seats, t.subtotalTicket, t.subtotalFood, t.discount, t.total);
-        });
+        startPaymentStatusPolling(resolvedCode, t.movieTitle, t.showtime, t.seats, t.subtotalTicket, t.subtotalFood, t.discount, t.total);
     }
 
     public void cancelActivePaymentTimerAndClearRAM(String memoCode) {
@@ -1171,10 +1235,27 @@ public class MainActivity extends AppCompatActivity {
             binding.ivPaymentQrImage.setImageBitmap(null);
         }
 
+        // backend status synchronizer call (to release seats & mark Booking as CANCELLED/FAILED)
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null && isNetworkAvailable && isBackendAvailable) {
+            Long userId = currentUser != null ? currentUser.id : 1L;
+            api.cancelBooking(123L, userId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> response) {
+                    android.util.Log.d("MainActivity", "Seat state released & booking CANCELLED on backend server.");
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
+                    android.util.Log.e("MainActivity", "Failed to contact backend to cancel booking: " + t.getMessage());
+                }
+            });
+        }
+
         binding.layoutPaymentScreen.setVisibility(View.GONE);
         binding.layoutBooking.setVisibility(View.VISIBLE);
 
-        Toast.makeText(this, isEnglishActive ? "Hết thời gian thanh toán/Vé đã bị hủy" : "Hết thời gian thanh toán/Vé đã bị hủy", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, isEnglishActive ? "Payment time limit reached. Booking cancelled and seats released!" : "Đã quá thời gian thanh toán. Vé đã bị hủy và ghế đã được giải phóng!", Toast.LENGTH_LONG).show();
     }
 
     private int pollCount = 0;
@@ -1188,25 +1269,91 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void run() {
                 pollCount++;
-                // Check if the server or RAM has updated transaction status, or simulate automatic completion after 15 seconds
-                if (pollCount >= 5) {
+                
+                com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+                if (api != null && isNetworkAvailable && isBackendAvailable) {
+                    api.checkPaymentStatus(memoCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>>() {
+                        @Override
+                        public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> response) {
+                            if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                                String status = response.body().getData().getStatus();
+                                android.util.Log.d("MainActivity", "Polling status returned: " + status);
+                                if ("SUCCESS".equalsIgnoreCase(status)) {
+                                    paymentPollHandler.removeCallbacks(paymentPollRunnable);
+                                    handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+                                } else if ("FAILED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)) {
+                                    paymentPollHandler.removeCallbacks(paymentPollRunnable);
+                                    cancelActivePaymentTimerAndClearRAM(memoCode);
+                                }
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> call, Throwable t) {
+                            android.util.Log.e("MainActivity", "Status polling error: " + t.getMessage());
+                        }
+                    });
+                }
+
+                boolean forceSimulation = (!isBackendAvailable || !isNetworkAvailable || api == null);
+                if (forceSimulation && pollCount >= 4) {
                     runOnUiThread(() -> {
                         handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
                     });
                     return;
                 }
 
-                // Hit backend API if connection is currently active
-                com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-                if (api != null && isNetworkAvailable && isBackendAvailable) {
-                    // Log polling query
-                    android.util.Log.d("MainActivity", "Polling backend connection state to verify transaction: " + memoCode);
-                }
-
-                paymentPollHandler.postDelayed(this, 3000);
+                paymentPollHandler.postDelayed(this, 5000);
             }
         };
-        paymentPollHandler.post(paymentPollRunnable);
+        paymentPollHandler.postDelayed(paymentPollRunnable, 5000);
+    }
+
+    private void saveQrBitmapToGallery(android.graphics.Bitmap bitmap) {
+        if (bitmap == null) {
+            Toast.makeText(this, isEnglishActive ? "No QR Code image available to save!" : "Không có hình ảnh mã QR để lưu!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String filename = "CinePass_QR_" + System.currentTimeMillis() + ".png";
+        boolean success = false;
+
+        try {
+            android.content.ContentResolver resolver = getContentResolver();
+            android.content.ContentValues contentValues = new android.content.ContentValues();
+            contentValues.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename);
+            contentValues.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png");
+
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                contentValues.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/CinePass");
+                contentValues.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+            }
+
+            android.net.Uri imageUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues);
+            if (imageUri != null) {
+                try (java.io.OutputStream out = resolver.openOutputStream(imageUri)) {
+                    if (out != null) {
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                        success = true;
+                    }
+                }
+
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    contentValues.clear();
+                    contentValues.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(imageUri, contentValues, null, null);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            success = false;
+        }
+
+        if (success) {
+            Toast.makeText(this, isEnglishActive ? "QR Code saved to Gallery successfully!" : "Đã lưu ảnh QR vào thư viện hình ảnh thành công!", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, isEnglishActive ? "Failed to save QR Code image!" : "Không thể lưu hình ảnh mã QR!", Toast.LENGTH_SHORT).show();
+        }
     }
 
     public void handlePaymentSuccessFlow(final String memoCode, final String movieTitle, final String showtime, final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {

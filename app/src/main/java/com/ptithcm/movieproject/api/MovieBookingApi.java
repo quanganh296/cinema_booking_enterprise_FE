@@ -208,6 +208,18 @@ public interface MovieBookingApi {
     @GET("admin/payments/booking/{bookingId}")
     Call<ApiResponse<List<PaymentResponse>>> getPaymentsByBooking(@Path("bookingId") Long bookingId);
 
+    @GET("payment/generate-qr")
+    Call<ApiResponse<QRGenerationResponse>> generatePaymentQR(
+            @Query("bookingId") Long bookingId,
+            @Query("amount") Double amount,
+            @Query("memo") String memo
+    );
+
+    @GET("payment/check-status/{payment_code}")
+    Call<ApiResponse<PaymentCheckStatusResponse>> checkPaymentStatus(
+            @Path("payment_code") String paymentCode
+    );
+
     // ==========================================
     // REVIEWS
     // ==========================================
