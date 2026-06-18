@@ -1,5 +1,6 @@
 package com.ptithcm.movieproject.fragments;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +19,13 @@ import com.ptithcm.movieproject.R;
 public class ProfileFragment extends Fragment {
 
     private MainActivity activity;
+
+    private final androidx.activity.result.ActivityResultLauncher<String> getContentLauncher =
+        registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null && activity != null && activity.currentUser != null) {
+                handleSelectedAvatarUri(uri);
+            }
+        });
 
     @Nullable
     @Override
@@ -38,7 +46,11 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setVisibility(View.VISIBLE);
+        if (view.getParent() instanceof android.view.View && ((android.view.View) view.getParent()).getId() == com.ptithcm.movieproject.R.id.tab_container) {
+            view.setVisibility(View.VISIBLE);
+        } else {
+            view.setVisibility(View.GONE);
+        }
         activity = (MainActivity) getActivity();
         if (activity == null && view.getContext() instanceof MainActivity) {
             activity = (MainActivity) view.getContext();
@@ -89,7 +101,7 @@ public class ProfileFragment extends Fragment {
             tvProfileName.setText(activity.currentUser.name != null ? activity.currentUser.name : "");
         }
         if (tvProfileMembership != null) {
-            String membershipText = activity.currentUser.rank + " • " + activity.currentUser.points + " CP";
+            String membershipText = activity.currentUser.rank + " • " + activity.currentUser.points + " CP\n" + (activity.isEnglishActive ? "(Tap avatar to change)" : "(Bấm vào ảnh đại diện để thay đổi)");
             tvProfileMembership.setText(membershipText);
         }
         if (tvProfileDetails != null) {
@@ -97,6 +109,23 @@ public class ProfileFragment extends Fragment {
                              (activity.isEnglishActive ? "\nPhone: " : "\nSố điện thoại: ") + (activity.currentUser.phone != null ? activity.currentUser.phone : "") + 
                              (activity.isEnglishActive ? "\nGender: Male" : "\nGiới tính: Nam");
             tvProfileDetails.setText(details);
+        }
+
+        // Setup Avatar clicks and retrieve from DB
+        if (activity.currentUser.avatarUriString == null || activity.currentUser.avatarUriString.isEmpty()) {
+            if (activity.movieDbHelper != null) {
+                activity.currentUser.avatarUriString = activity.movieDbHelper.getUserAvatar(activity.currentUser.email);
+            }
+        }
+        displayAvatar(activity.currentUser.avatarUriString);
+
+        View avatarContainer = view.findViewById(R.id.panel_profile_avatar_container);
+        if (avatarContainer != null) {
+            avatarContainer.setClickable(true);
+            avatarContainer.setFocusable(true);
+            avatarContainer.setOnClickListener(v -> {
+                getContentLauncher.launch("image/*");
+            });
         }
         
         if (btnLogout != null) {
@@ -106,6 +135,9 @@ public class ProfileFragment extends Fragment {
                 
                 // Clear active authentication token
                 com.ptithcm.movieproject.api.ApiClient.getInstance().setAuthToken(null);
+                
+                // Clear persistent SharedPreferences login session
+                activity.clearUserSession();
                 
                 // Reset layouts safely
                 activity.binding.layoutAppContent.setVisibility(View.VISIBLE);
@@ -170,6 +202,91 @@ public class ProfileFragment extends Fragment {
                     activity.binding.layoutChangePassword.setVisibility(View.GONE);
                 });
             });
+        }
+    }
+
+    private void handleSelectedAvatarUri(Uri uri) {
+        try {
+            if (getContext() == null || activity == null || activity.currentUser == null) return;
+            java.io.InputStream inputStream = getContext().getContentResolver().openInputStream(uri);
+            if (inputStream != null) {
+                java.io.File avatarDir = new java.io.File(getContext().getFilesDir(), "avatars");
+                if (!avatarDir.exists()) {
+                    avatarDir.mkdirs();
+                }
+                // Use email as unique file name
+                String safeEmail = activity.currentUser.email.replaceAll("[^a-zA-Z0-9]", "_");
+                java.io.File destinationFile = new java.io.File(avatarDir, "avatar_" + safeEmail + ".png");
+                java.io.FileOutputStream outputStream = new java.io.FileOutputStream(destinationFile);
+                
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+                outputStream.close();
+                inputStream.close();
+                
+                String path = destinationFile.getAbsolutePath();
+                
+                // Save to SQLite Database
+                if (activity.movieDbHelper != null) {
+                    activity.movieDbHelper.saveUserAvatar(activity.currentUser.email, path);
+                }
+                
+                // Also update memory state
+                activity.currentUser.avatarUriString = path;
+                activity.saveUserSession(activity.currentUser, com.ptithcm.movieproject.api.ApiClient.getInstance().getAuthToken());
+                
+                // Refresh UI
+                displayAvatar(path);
+                
+                Toast.makeText(getContext(), 
+                    activity.isEnglishActive ? "Avatar updated successfully!" : "Cập nhật ảnh đại diện thành công!", 
+                    Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(getContext(), 
+                activity.isEnglishActive ? "Failed to update avatar: " + e.getMessage() : "Lỗi cập nhật ảnh đại diện: " + e.getMessage(), 
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void displayAvatar(String path) {
+        if (getView() == null) return;
+        android.widget.ImageView imgAvatar = getView().findViewById(R.id.img_profile_avatar);
+        if (imgAvatar == null) return;
+        
+        if (path != null && !path.isEmpty()) {
+            java.io.File file = new java.io.File(path);
+            if (file.exists()) {
+                try {
+                    android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+                    if (bitmap != null) {
+                        imgAvatar.setImageBitmap(bitmap);
+                        imgAvatar.setPadding(0, 0, 0, 0); 
+                        imgAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                    } else {
+                        imgAvatar.setImageResource(R.drawable.ic_profile);
+                        imgAvatar.setPadding(12, 12, 12, 12);
+                        imgAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    imgAvatar.setImageResource(R.drawable.ic_profile);
+                    imgAvatar.setPadding(12, 12, 12, 12);
+                    imgAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                }
+            } else {
+                imgAvatar.setImageResource(R.drawable.ic_profile);
+                imgAvatar.setPadding(12, 12, 12, 12);
+                imgAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            }
+        } else {
+            imgAvatar.setImageResource(R.drawable.ic_profile);
+            imgAvatar.setPadding(12, 12, 12, 12);
+            imgAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
         }
     }
 }

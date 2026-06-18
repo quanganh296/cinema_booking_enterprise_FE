@@ -63,10 +63,43 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
     }
 
     @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        db.execSQL("CREATE TABLE IF NOT EXISTS user_avatars (email TEXT PRIMARY KEY, avatar_path TEXT)");
+    }
+
+    @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIES);
         db.execSQL("DROP TABLE IF EXISTS tickets");
+        db.execSQL("DROP TABLE IF EXISTS user_avatars");
         onCreate(db);
+    }
+
+    public void saveUserAvatar(String email, String avatarPath) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("email", email);
+        values.put("avatar_path", avatarPath);
+        db.insertWithOnConflict("user_avatars", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public String getUserAvatar(String email) {
+        if (email == null) return null;
+        SQLiteDatabase db = getReadableDatabase();
+        String result = null;
+        Cursor cursor = null;
+        try {
+            cursor = db.query("user_avatars", new String[]{"avatar_path"}, "email = ?", new String[]{email}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                result = cursor.getString(0);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return result;
     }
 
     public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type) {

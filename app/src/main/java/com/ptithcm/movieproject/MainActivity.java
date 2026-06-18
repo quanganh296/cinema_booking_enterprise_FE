@@ -145,7 +145,11 @@ public class MainActivity extends AppCompatActivity {
 
         // Default screen state mapping
         currentUser = null;
+        restoreUserSession();
         loadUserData();
+        if (currentUser != null) {
+            syncSavedPromotionsFromDb();
+        }
         applyLanguage();
         startTicketsPruning();
 
@@ -179,18 +183,22 @@ public class MainActivity extends AppCompatActivity {
     private void setupNavigationListeners() {
         // --- Bottom Tab Bar bindings ---
         binding.navBtnHome.setOnClickListener(v -> {
+            if (activeFragment instanceof HomeFragment) return;
             navigateTo(new HomeFragment(), true);
             updateBottomNavigationFocus(binding.navBtnHome);
         });
         binding.navBtnPlaces.setOnClickListener(v -> {
+            if (activeFragment instanceof CinemasFragment) return;
             navigateTo(new CinemasFragment(), true);
             updateBottomNavigationFocus(binding.navBtnPlaces);
         });
         binding.navBtnTickets.setOnClickListener(v -> {
+            if (activeFragment instanceof TicketsFragment) return;
             navigateTo(new TicketsFragment(), true);
             updateBottomNavigationFocus(binding.navBtnTickets);
         });
         binding.navBtnProfile.setOnClickListener(v -> {
+            if (activeFragment instanceof ProfileFragment) return;
             navigateTo(new ProfileFragment(), true);
             updateBottomNavigationFocus(binding.navBtnProfile);
         });
@@ -209,11 +217,13 @@ public class MainActivity extends AppCompatActivity {
         // Custom Drawer Menus Routing
         binding.menuProfile.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
+            if (activeFragment instanceof ProfileFragment) return;
             navigateTo(new ProfileFragment(), true);
             updateBottomNavigationFocus(binding.navBtnProfile);
         });
         binding.menuBookingHistory.setOnClickListener(v -> {
             binding.layoutCustomDrawer.setVisibility(View.GONE);
+            if (activeFragment instanceof TicketsFragment) return;
             navigateTo(new TicketsFragment(), true);
             updateBottomNavigationFocus(binding.navBtnTickets);
         });
@@ -284,6 +294,7 @@ public class MainActivity extends AppCompatActivity {
                             u.id = ur.getId() != null ? ur.getId() : 1L;
                             u.points = 100; // default initial loyal points
                             currentUser = u;
+                            saveUserSession(u, loginData.getAccessToken());
                             loadUserData();
                             onAuthSuccess();
                             Toast.makeText(MainActivity.this, isEnglishActive ? "Successfully signed in!" : "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
@@ -1672,6 +1683,48 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadMockUsersFromPrefs() {
         // No mock/hardcoded users populated. Only Spring Boot API accounts are allowed.
+    }
+
+    public void saveUserSession(User user, String token) {
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        android.content.SharedPreferences.Editor editor = prefs.edit();
+        if (user != null) {
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            editor.putString("logged_in_user_json", gson.toJson(user));
+        } else {
+            editor.remove("logged_in_user_json");
+        }
+        if (token != null) {
+            editor.putString("logged_in_auth_token", token);
+        } else {
+            editor.remove("logged_in_auth_token");
+        }
+        editor.apply();
+    }
+
+    public void clearUserSession() {
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        prefs.edit()
+            .remove("logged_in_user_json")
+            .remove("logged_in_auth_token")
+            .apply();
+    }
+
+    private void restoreUserSession() {
+        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+        String userJson = prefs.getString("logged_in_user_json", null);
+        String token = prefs.getString("logged_in_auth_token", null);
+        if (userJson != null) {
+            try {
+                com.google.gson.Gson gson = new com.google.gson.Gson();
+                currentUser = gson.fromJson(userJson, User.class);
+                if (token != null) {
+                    com.ptithcm.movieproject.api.ApiClient.getInstance().setAuthToken(token);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
     }
 
     public void saveBookedTicketsToPrefs() {

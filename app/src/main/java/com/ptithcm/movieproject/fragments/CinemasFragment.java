@@ -34,7 +34,11 @@ public class CinemasFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setVisibility(View.VISIBLE);
+        if (view.getParent() instanceof android.view.View && ((android.view.View) view.getParent()).getId() == com.ptithcm.movieproject.R.id.tab_container) {
+            view.setVisibility(View.VISIBLE);
+        } else {
+            view.setVisibility(View.GONE);
+        }
         if (activity != null) {
             activity.setupCinemasTabUiAndListeners(view);
         }
