@@ -39,6 +39,10 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         view.setVisibility(View.VISIBLE);
+        activity = (MainActivity) getActivity();
+        if (activity == null && view.getContext() instanceof MainActivity) {
+            activity = (MainActivity) view.getContext();
+        }
         if (activity == null) return;
 
         View layoutLoggedIn = view.findViewById(R.id.layout_profile_logged_in);

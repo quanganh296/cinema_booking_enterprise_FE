@@ -392,8 +392,31 @@ public class MainActivity extends AppCompatActivity {
         // Sync saved promotions from MySQL db
         syncSavedPromotionsFromDb();
         
+        // Instantly force-render the pre-inflated profile and tickets views with the logged-in state
+        try {
+            View profileView = binding.viewTabProfile;
+            if (profileView != null) {
+                ProfileFragment tempProfile = new ProfileFragment();
+                // Pass getActivity context properly
+                tempProfile.onViewCreated(profileView, null);
+            }
+            View ticketsView = binding.viewTabTickets;
+            if (ticketsView != null) {
+                TicketsFragment tempTickets = new TicketsFragment();
+                tempTickets.onViewCreated(ticketsView, null);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
         if (loginRedirectFragment != null) {
-            navigateTo(loginRedirectFragment, true);
+            Fragment target = loginRedirectFragment;
+            if (loginRedirectFragment instanceof ProfileFragment) {
+                target = new ProfileFragment();
+            } else if (loginRedirectFragment instanceof TicketsFragment) {
+                target = new TicketsFragment();
+            }
+            navigateTo(target, true);
             if (loginRedirectFragment instanceof TicketsFragment) {
                 updateBottomNavigationFocus(binding.navBtnTickets);
             } else if (loginRedirectFragment instanceof ProfileFragment) {
@@ -1930,7 +1953,7 @@ public class MainActivity extends AppCompatActivity {
             binding.btnPromoSaveMomo.setVisibility(View.GONE);
         } else {
             binding.btnPromoSaveMomo.setVisibility(View.VISIBLE);
-            binding.btnPromoSaveMomo.setText(isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐÃI");
+            binding.btnPromoSaveMomo.setText(isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐẠI");
         }
 
         binding.btnPromoSaveMomo.setOnClickListener(v -> {
@@ -2189,11 +2212,21 @@ public class MainActivity extends AppCompatActivity {
             }
 
             for (String t : savedTitles) {
+                boolean found = false;
                 for (Promotion p : allPromoOptions) {
                     if (p.title.equalsIgnoreCase(t)) {
                         savedPromos.add(p);
+                        found = true;
                         break;
                     }
+                }
+                if (!found && !t.trim().isEmpty()) {
+                    // Create a dynamic promo on the fly so it is guaranteed to display!
+                    savedPromos.add(new Promotion(
+                        t,
+                        t,
+                        isEnglishActive ? "Exclusive offer saved to your account. Apply during checkout." : "Ưu đãi đặc biệt đã lưu vào tài khoản của bạn. Áp dụng khi thanh toán đặt vé trực tuyến."
+                    ));
                 }
             }
 

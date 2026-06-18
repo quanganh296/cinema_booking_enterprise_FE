@@ -46,6 +46,10 @@ public class TicketsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         view.setVisibility(View.VISIBLE);
+        activity = (MainActivity) getActivity();
+        if (activity == null && view.getContext() instanceof MainActivity) {
+            activity = (MainActivity) view.getContext();
+        }
         if (activity == null) return;
 
         View panelGuest = view.findViewById(R.id.panel_ticket_guest);

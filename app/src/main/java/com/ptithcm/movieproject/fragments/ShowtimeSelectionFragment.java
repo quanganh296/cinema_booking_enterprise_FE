@@ -98,9 +98,10 @@ public class ShowtimeSelectionFragment extends Fragment {
                 final int dayOffset = i;
                 java.util.Date date = cal.getTime();
                 
-                java.text.SimpleDateFormat dayFormat = new java.text.SimpleDateFormat("EEE", new java.util.Locale("vi"));
-                java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd/MM", new java.util.Locale("vi"));
-                java.text.SimpleDateFormat fullDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));
+                // Keep standard locale formatting based on app configuration
+                java.text.SimpleDateFormat dayFormat = new java.text.SimpleDateFormat("EEEE", activity.isEnglishActive ? java.util.Locale.ENGLISH : new java.util.Locale("vi"));
+                java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd/MM", activity.isEnglishActive ? java.util.Locale.ENGLISH : new java.util.Locale("vi"));
+                java.text.SimpleDateFormat fullDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", activity.isEnglishActive ? java.util.Locale.ENGLISH : new java.util.Locale("vi"));
                 
                 String dayName = dayFormat.format(date);
                 String dateStr = dateFormat.format(date);
@@ -109,10 +110,13 @@ public class ShowtimeSelectionFragment extends Fragment {
                 if (dayName.length() > 0) {
                     dayName = dayName.substring(0, 1).toUpperCase() + dayName.substring(1);
                 }
+                
+                // Show clean relative names visually on the selection cards
+                String displayDayName = dayName;
                 if (dayOffset == 0) {
-                    dayName = activity.isEnglishActive ? "Today" : "Hôm nay";
+                    displayDayName = activity.isEnglishActive ? "Today" : "Hôm nay";
                 } else if (dayOffset == 1) {
-                    dayName = activity.isEnglishActive ? "Tomorrow" : "Ngày mai";
+                    displayDayName = activity.isEnglishActive ? "Tomorrow" : "Ngày mai";
                 }
                 
                 MaterialCardView dateCard = new MaterialCardView(getContext());
@@ -135,11 +139,12 @@ public class ShowtimeSelectionFragment extends Fragment {
                 cardInner.setPadding(12, 16, 12, 16);
                 
                 TextView tvDay = new TextView(getContext());
-                tvDay.setText(dayName);
+                tvDay.setText(displayDayName);
                 tvDay.setTextColor(Color.parseColor("#94A3B8"));
                 tvDay.setTextSize(11);
                 tvDay.setTypeface(null, android.graphics.Typeface.BOLD);
                 
+                // Capitalize or format display date beautifully
                 TextView tvDate = new TextView(getContext());
                 tvDate.setText(dateStr);
                 tvDate.setTextColor(Color.WHITE);
@@ -155,6 +160,7 @@ public class ShowtimeSelectionFragment extends Fragment {
                 
                 final String fDayName = dayName;
                 final String fDateStr = dateStr;
+                final String fFullDateStr = fullDateString;
                 dateCard.setOnClickListener(v -> {
                     for (int c = 0; c < datesContainer.getChildCount(); c++) {
                         View child = datesContainer.getChildAt(c);
@@ -172,7 +178,8 @@ public class ShowtimeSelectionFragment extends Fragment {
                     tvDay.setTextColor(Color.parseColor("#FCA5A5"));
                     tvDate.setTextColor(Color.WHITE);
                     
-                    selectedDateStr[0] = fDayName + " " + fDateStr;
+                    // Store the absolute, persistent day & date in selectedDateStr (e.g., "Thứ Năm, 18/06/2026")
+                    selectedDateStr[0] = fDayName + ", " + fFullDateStr;
                     selectedTimeStr[0] = "";
                     if (proceedBtn != null) {
                         proceedBtn.setEnabled(false);

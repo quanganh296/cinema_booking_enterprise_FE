@@ -91,12 +91,15 @@ public class ItemDetailFragment extends Fragment {
             if (label2Tv != null) label2Tv.setText(activity.isEnglishActive ? "APPLICABLE CONDITIONS:" : "ĐIỀU KIỆN ÁP DỤNG:");
             if (value2Tv != null) value2Tv.setText(activity.isEnglishActive ? "Applies only for online booking" : "Áp dụng duy nhất khi mua vé trực tuyến");
             if (actionBtn != null) {
-                actionBtn.setVisibility(View.VISIBLE);
-                actionBtn.setText(activity.isEnglishActive ? "SAVE OFFER TO WALLET" : "LƯU ƯU ĐÃI VÀO VÍ");
-                actionBtn.setOnClickListener(v -> {
-                    activity.savePromotionToWallet(title);
-                    Toast.makeText(getContext(), activity.isEnglishActive ? "Promotion saved successfully!" : "Lưu ưu đãi thành công!", Toast.LENGTH_SHORT).show();
-                });
+                if (activity.currentUser == null) {
+                    actionBtn.setVisibility(View.GONE);
+                } else {
+                    actionBtn.setVisibility(View.VISIBLE);
+                    actionBtn.setText(activity.isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐÃI");
+                    actionBtn.setOnClickListener(v -> {
+                        activity.savePromotionToWallet(title);
+                    });
+                }
             }
         }
         
