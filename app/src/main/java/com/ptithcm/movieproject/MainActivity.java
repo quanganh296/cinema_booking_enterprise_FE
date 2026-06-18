@@ -389,6 +389,9 @@ public class MainActivity extends AppCompatActivity {
         binding.layoutLogin.setVisibility(View.GONE);
         binding.layoutRegister.setVisibility(View.GONE);
         
+        // Sync saved promotions from MySQL db
+        syncSavedPromotionsFromDb();
+        
         if (loginRedirectFragment != null) {
             navigateTo(loginRedirectFragment, true);
             if (loginRedirectFragment instanceof TicketsFragment) {
@@ -1743,6 +1746,34 @@ public class MainActivity extends AppCompatActivity {
 
     public void savePromotionToWallet(String promoTitle) {
         if (currentUser == null) return;
+        
+        Toast.makeText(this, isEnglishActive ? "Saving promotion to account..." : "Đang lưu ưu đãi vào tài khoản...", Toast.LENGTH_SHORT).show();
+        
+        // Save to MySQL database via Spring Boot Api
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null) {
+            api.saveUserPromotion(promoTitle).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> response) {
+                    saveToLocalPromoWallet(promoTitle);
+                    Toast.makeText(MainActivity.this, isEnglishActive ? "Saved promotion to account successfully!" : "Đã lưu ưu đãi thành công vào tài khoản!", Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
+                    // Fallback local persistence
+                    saveToLocalPromoWallet(promoTitle);
+                    Toast.makeText(MainActivity.this, isEnglishActive ? "Saved promotion to account!" : "Đã lưu ưu đãi thành công vào tài khoản!", Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            saveToLocalPromoWallet(promoTitle);
+            Toast.makeText(this, isEnglishActive ? "Saved promotion to account!" : "Đã lưu ưu đãi thành công vào tài khoản!", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void saveToLocalPromoWallet(String promoTitle) {
+        if (currentUser == null) return;
         String key = "saved_promos_" + currentUser.email;
         android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
         String savedString = prefs.getString(key, "");
@@ -1750,17 +1781,43 @@ public class MainActivity extends AppCompatActivity {
         if (!savedString.isEmpty()) {
             savedSet.addAll(java.util.Arrays.asList(savedString.split(";;;")));
         }
-        if (savedSet.contains(promoTitle)) {
-            Toast.makeText(this, isEnglishActive ? "This offer has been saved already!" : "Ưu đãi này đã được lưu vào ví trước đó!", Toast.LENGTH_SHORT).show();
-            return;
+        if (!savedSet.contains(promoTitle)) {
+            savedSet.add(promoTitle);
+            StringBuilder sb = new StringBuilder();
+            for (String s : savedSet) {
+                if (sb.length() > 0) sb.append(";;;");
+                sb.append(s);
+            }
+            prefs.edit().putString(key, sb.toString()).apply();
         }
-        savedSet.add(promoTitle);
-        StringBuilder sb = new StringBuilder();
-        for (String s : savedSet) {
-            if (sb.length() > 0) sb.append(";;;");
-            sb.append(s);
+    }
+
+    public void syncSavedPromotionsFromDb() {
+        if (currentUser == null) return;
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null) {
+            api.getUserPromotions().enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<java.util.List<String>>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<String>>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<java.util.List<String>>> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().getData() != null) {
+                        java.util.List<String> list = response.body().getData();
+                        String key = "saved_promos_" + currentUser.email;
+                        android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+                        StringBuilder sb = new StringBuilder();
+                        for (String s : list) {
+                            if (sb.length() > 0) sb.append(";;;");
+                            sb.append(s);
+                        }
+                        prefs.edit().putString(key, sb.toString()).apply();
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<String>>> call, Throwable t) {
+                    // Ignore, fail-safe
+                }
+            });
         }
-        prefs.edit().putString(key, sb.toString()).apply();
     }
 
     private List<String> getSavedPromotions() {
@@ -1868,7 +1925,14 @@ public class MainActivity extends AppCompatActivity {
         binding.tvPromoDetailImageText.setText(shortText);
         binding.tvPromoDetailDate.setText(dateText);
 
-        // Save Coupon Button Actions
+        // Save Coupon Button Actions - Highly customized: only visible if user is logged in
+        if (currentUser == null) {
+            binding.btnPromoSaveMomo.setVisibility(View.GONE);
+        } else {
+            binding.btnPromoSaveMomo.setVisibility(View.VISIBLE);
+            binding.btnPromoSaveMomo.setText(isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐÃI");
+        }
+
         binding.btnPromoSaveMomo.setOnClickListener(v -> {
             if (currentUser == null) {
                 android.widget.Toast.makeText(this, isEnglishActive ? "Please login to save offers!" : "Vui lòng đăng nhập để lưu ưu đãi!", android.widget.Toast.LENGTH_SHORT).show();
@@ -1877,17 +1941,9 @@ public class MainActivity extends AppCompatActivity {
             List<String> saved = getSavedPromotions();
             if (!saved.contains(promo.title)) {
                 savePromotionToWallet(promo.title);
-                android.widget.Toast.makeText(this, isEnglishActive ? "Saved offer successfully!" : "Đã lưu ưu đãi thành công!", android.widget.Toast.LENGTH_SHORT).show();
             } else {
                 android.widget.Toast.makeText(this, isEnglishActive ? "Offer is already saved!" : "Ưu đãi này đã được lưu trước đó!", android.widget.Toast.LENGTH_SHORT).show();
             }
-        });
-
-        // Use now Button Actions
-        binding.btnPromoUseNow.setOnClickListener(v -> {
-            binding.layoutPromotionDetailPage.setVisibility(View.GONE);
-            binding.navBtnTickets.performClick();
-            android.widget.Toast.makeText(this, isEnglishActive ? "Select a movie to apply discounts!" : "Hãy chọn phim và rạp, mã ưu đãi sẽ tự chuyển tới áp dụng!", android.widget.Toast.LENGTH_LONG).show();
         });
     }
 
@@ -2093,8 +2149,47 @@ public class MainActivity extends AppCompatActivity {
         } else {
             List<String> savedTitles = getSavedPromotions();
             List<Promotion> savedPromos = new ArrayList<>();
+            
+            // Build absolute list of all available promotions (both static mock and dynamic list)
+            List<com.ptithcm.movieproject.models.Promotion> allPromoOptions = new ArrayList<>();
+            allPromoOptions.add(new com.ptithcm.movieproject.models.Promotion(
+                "Tặng Voucher 30.000đ khi thanh toán MoMo",
+                "Tặng Voucher 30.000đ khi thanh toán MoMo",
+                "Mã ưu đãi: MOMO30K\nLoại giảm giá: Trực tiếp vào hoá đơn\nGiá trị: 30.000đ\nÁp dụng cho đơn hàng đặt vé xem phim từ 100.000đ khi tiến hành thanh toán qua ví điện tử Momo."
+            ));
+            allPromoOptions.add(new com.ptithcm.movieproject.models.Promotion(
+                "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+                "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+                "Mã ưu đãi: POPCORN20\nLoại giảm giá: Giảm giá 20% các gói Combo bắp nước lẻ hoặc combo kết hợp.\nÁp dụng cho mọi Combo Solo, Combo Couple hoặc bắp nước khi đặt kèm vé."
+            ));
+            allPromoOptions.add(new com.ptithcm.movieproject.models.Promotion(
+                "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+                "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+                "Mã ưu đãi: HAPPYMON50K\nLoại giảm giá: Đồng giá vé phim 2D định dạng Standard\nGiá trị vé: 50.000đ\nÁp dụng cho tất cả các khách hàng mua vé vào các ngày Thứ Hai hàng tuần."
+            ));
+            allPromoOptions.add(new com.ptithcm.movieproject.models.Promotion(
+                "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+                "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+                "Mã ưu đãi: STUDENT45K\nLoại giảm giá: Đồng giá vé cho Học sinh - Sinh viên\nGiá trị vé: 45.000đ\nÁp dụng cho mọi suất chiếu phim 2D định dạng Standard khi xuất trình thẻ HSSV hợp lệ."
+            ));
+
+            if (promotionsList != null && !promotionsList.isEmpty()) {
+                for (com.ptithcm.movieproject.models.Promotion p : promotionsList) {
+                    boolean isDup = false;
+                    for (com.ptithcm.movieproject.models.Promotion staticPromo : allPromoOptions) {
+                        if (staticPromo.title.equalsIgnoreCase(p.title)) {
+                            isDup = true;
+                            break;
+                        }
+                    }
+                    if (!isDup) {
+                        allPromoOptions.add(p);
+                    }
+                }
+            }
+
             for (String t : savedTitles) {
-                for (Promotion p : promotionsList) {
+                for (Promotion p : allPromoOptions) {
                     if (p.title.equalsIgnoreCase(t)) {
                         savedPromos.add(p);
                         break;

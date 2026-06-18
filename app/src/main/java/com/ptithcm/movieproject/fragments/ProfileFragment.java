@@ -100,10 +100,21 @@ public class ProfileFragment extends Fragment {
                 // Change current user status
                 activity.currentUser = null;
                 
-                // Reset layouts to login view
-                activity.binding.layoutAppContent.setVisibility(View.GONE);
-                activity.binding.layoutLogin.setVisibility(View.VISIBLE);
-                activity.navigateTo(new LoginFragment(), true);
+                // Clear active authentication token
+                com.ptithcm.movieproject.api.ApiClient.getInstance().setAuthToken(null);
+                
+                // Reset layouts safely
+                activity.binding.layoutAppContent.setVisibility(View.VISIBLE);
+                activity.binding.layoutLogin.setVisibility(View.GONE);
+                activity.binding.layoutRegister.setVisibility(View.GONE);
+                
+                // Redirect user to Home tab as guest
+                activity.navigateTo(new HomeFragment(), true);
+                activity.updateBottomNavigationFocus(activity.binding.navBtnHome);
+                
+                android.widget.Toast.makeText(activity, 
+                    activity.isEnglishActive ? "Logged out successfully" : "Đăng xuất thành công", 
+                    android.widget.Toast.LENGTH_SHORT).show();
             });
         }
         

@@ -518,7 +518,7 @@
             <FrameLayout
                 android:id="@+id/tab_container"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent" />
 
             <!-- TAB 0: HOME / MOVIES -->
             <ScrollView
@@ -2087,8 +2087,6 @@
                 </LinearLayout>
             </ScrollView>
 
-            </FrameLayout>
-
             <!-- TAB SUB-LEVEL: PROMOTIONS LIST PAGE -->
             <LinearLayout
                 android:id="@+id/layout_promotions_list_page"
@@ -2295,32 +2293,19 @@
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal"
+                                android:orientation="vertical"
                                 android:gravity="center">
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btn_promo_save_momo"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:layout_marginEnd="8dp"
-                                    android:text="LƯU GIỮ"
-                                    android:textColor="#FFFFFF"
-                                    app:backgroundTint="#2E303A"
-                                    app:cornerRadius="8dp"
-                                    android:textStyle="bold"/>
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btn_promo_use_now"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1.2"
-                                    android:layout_marginStart="8dp"
-                                    android:text="SỬ DỤNG NGAY"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="54dp"
+                                    android:text="LƯU ƯU ĐÃI"
                                     android:textColor="#FFFFFF"
                                     app:backgroundTint="#E11D48"
                                     app:cornerRadius="8dp"
-                                    android:textStyle="bold"/>
+                                    android:textStyle="bold"
+                                    android:textSize="15sp"/>
                             </LinearLayout>
 
                         </LinearLayout>

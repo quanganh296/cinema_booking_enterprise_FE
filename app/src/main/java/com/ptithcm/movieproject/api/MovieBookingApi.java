@@ -190,6 +190,12 @@ public interface MovieBookingApi {
             @Query("code") String code
     );
 
+    @POST("promotions/save")
+    Call<ApiResponse<Void>> saveUserPromotion(@Query("promoTitle") String promoTitle);
+
+    @GET("promotions/saved")
+    Call<ApiResponse<List<String>>> getUserPromotions();
+
     // ==========================================
     // PAYMENTS
     // ==========================================
