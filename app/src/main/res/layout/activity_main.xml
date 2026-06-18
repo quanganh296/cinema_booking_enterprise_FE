@@ -508,12 +508,17 @@
 
         </RelativeLayout>
 
-        <!-- Dynamic screens for active tab -->
+        <!-- Wrapping FrameLayout to preserve sibling pages on fragment replaces -->
         <FrameLayout
-            android:id="@+id/tab_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
+
+            <!-- Dynamic screens for active tab -->
+            <FrameLayout
+                android:id="@+id/tab_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
 
             <!-- TAB 0: HOME / MOVIES -->
             <ScrollView
@@ -1268,37 +1273,377 @@
             </ScrollView>
 
             <!-- TAB 1: CINEMAS -->
-            <ScrollView
+            <LinearLayout
                 android:id="@+id/view_tab_cinemas"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:background="#10141E"
                 android:visibility="gone">
 
+                <!-- MAIN LIST VIEW AREA -->
                 <LinearLayout
+                    android:id="@+id/layout_cinemas_list_view"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:visibility="visible">
 
+                    <!-- Header -->
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:id="@+id/tv_cinemas_header" android:text="HỆ THỐNG RẠP CINEPASS"
+                        android:id="@+id/tv_cinemas_header"
+                        android:text="HỆ THỐNG RẠP CINEPASS"
                         android:textColor="#FFFFFF"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        android:layout_marginBottom="16dp"/>
+                        android:layout_marginTop="16dp"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginBottom="12dp"/>
 
-                    <LinearLayout
-                        android:id="@+id/layout_cinemas_list_container"
+                    <!-- City selector Chips -->
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
-                        <!-- Dynamic list of cinemas will be populated and rendered here via MainActivity.java code -->
-                    </LinearLayout>
+                        android:scrollbars="none"
+                        android:paddingHorizontal="16dp"
+                        android:layout_marginBottom="12dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/chip_city_all"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:cardCornerRadius="16dp"
+                                app:cardBackgroundColor="#E11D48"
+                                app:strokeWidth="0dp"
+                                android:layout_marginEnd="8dp"
+                                android:clickable="true"
+                                android:focusable="true">
+                                <TextView
+                                    android:id="@+id/tv_chip_all_text"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Tất cả"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:paddingHorizontal="16dp"
+                                    android:paddingVertical="8dp"/>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/chip_city_hcm"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:cardCornerRadius="16dp"
+                                app:cardBackgroundColor="#131520"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#2E303A"
+                                android:layout_marginEnd="8dp"
+                                android:clickable="true"
+                                android:focusable="true">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Hồ Chí Minh"
+                                    android:textColor="#A0AEC0"
+                                    android:textSize="12sp"
+                                    android:paddingHorizontal="16dp"
+                                    android:paddingVertical="8dp"/>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/chip_city_hanoi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:cardCornerRadius="16dp"
+                                app:cardBackgroundColor="#131520"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#2E303A"
+                                android:clickable="true"
+                                android:focusable="true">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Hà Nội"
+                                    android:textColor="#A0AEC0"
+                                    android:textSize="12sp"
+                                    android:paddingHorizontal="16dp"
+                                    android:paddingVertical="8dp"/>
+                            </com.google.android.material.card.MaterialCardView>
+
+                        </LinearLayout>
+                    </HorizontalScrollView>
+
+                    <ScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+                        <LinearLayout
+                            android:id="@+id/layout_cinemas_list_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="16dp"
+                            android:paddingBottom="24dp">
+                            <!-- Programmatically populated list of cinemas -->
+                        </LinearLayout>
+                    </ScrollView>
 
                 </LinearLayout>
-            </ScrollView>
+
+                <!-- DEDICATED CINEMA DETAILS PAGE layout -->
+                <LinearLayout
+                    android:id="@+id/layout_cinema_detail_page"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!-- Navbar / Custom toolbar for Details Page -->
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="#131520"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageButton
+                            android:id="@+id/btn_cinema_details_back"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@android:drawable/ic_menu_revert"
+                            android:contentDescription="Back"
+                            android:tint="#FFFFFF"/>
+
+                        <TextView
+                            android:id="@+id/tv_cinema_details_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_toEndOf="@id/btn_cinema_details_back"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="12dp"
+                            android:text="Tên rạp chiếu phim"
+                            android:textColor="#FFFFFF"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"/>
+
+                    </RelativeLayout>
+
+                    <!-- Content scroll -->
+                    <ScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="#10141E">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="20dp">
+
+                            <!-- Visual Banner for Theater -->
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="match_parent"
+                                android:layout_height="140dp"
+                                app:cardCornerRadius="12dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#1F2937"
+                                android:layout_marginBottom="20dp"
+                                app:cardBackgroundColor="#1F2937">
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent">
+
+                                    <!-- Neon Gradient glow decorative container -->
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="#1E1B4B"/>
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
+                                        android:layout_alignParentBottom="true"
+                                        android:padding="16dp"
+                                        android:background="#80000000">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="CINEPASS PREMIUM THEATERS"
+                                            android:textColor="#E11D48"
+                                            android:textSize="11sp"
+                                            android:textStyle="bold"
+                                            android:letterSpacing="0.1"/>
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Trải nghiệm Điện ảnh Đỉnh cao"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold"
+                                            android:layout_marginTop="2dp"/>
+
+                                    </LinearLayout>
+
+                                </RelativeLayout>
+
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <!-- Modern Detailed Card -->
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:cardCornerRadius="16dp"
+                                app:cardBackgroundColor="#131520"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#2E303A"
+                                app:cardElevation="0dp"
+                                android:layout_marginBottom="24dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="20dp">
+
+                                    <!-- Status / Room Count Badge row -->
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        android:layout_marginBottom="16dp">
+
+                                        <TextView
+                                            android:id="@+id/tv_details_status"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="● ĐANG HOẠT ĐỘNG"
+                                            android:textColor="#10B981"
+                                            android:textSize="12sp"
+                                            android:textStyle="bold"
+                                            android:background="#1E293B"
+                                            android:paddingHorizontal="10dp"
+                                            android:paddingVertical="4dp"
+                                            android:layout_marginEnd="10dp"/>
+
+                                        <TextView
+                                            android:id="@+id/tv_details_room_info"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="6 Phòng chiếu chất lượng cao"
+                                            android:textColor="#A0AEC0"
+                                            android:textSize="12sp"
+                                            android:layout_gravity="center_vertical"/>
+
+                                    </LinearLayout>
+
+                                    <!-- Divider -->
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="1dp"
+                                        android:background="#2E303A"
+                                        android:layout_marginBottom="16dp"/>
+
+                                    <!-- Address Row -->
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="📍 Địa chỉ"
+                                        android:textColor="#718096"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"/>
+
+                                    <TextView
+                                        android:id="@+id/tv_details_address"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="..."
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="14sp"
+                                        android:layout_marginTop="4dp"
+                                        android:layout_marginBottom="16dp"/>
+
+                                    <!-- Phone Row -->
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="📞 Hotline"
+                                        android:textColor="#718096"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"/>
+
+                                    <TextView
+                                        android:id="@+id/tv_details_phone"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="..."
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="14sp"
+                                        android:layout_marginTop="4dp"
+                                        android:layout_marginBottom="16dp"/>
+
+                                    <!-- Parking Row -->
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="🅿️ Thông tin gửi xe"
+                                        android:textColor="#718096"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"/>
+
+                                    <TextView
+                                        android:id="@+id/tv_details_parking"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="..."
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="14sp"
+                                        android:layout_marginTop="4dp"
+                                        android:layout_marginBottom="16dp"/>
+
+                                    <!-- Coordinates Row -->
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="🧭 Tọa độ bản đồ"
+                                        android:textColor="#718096"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"/>
+
+                                    <TextView
+                                        android:id="@+id/tv_details_coords"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="..."
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="14sp"
+                                        android:layout_marginTop="4dp"
+                                        android:layout_marginBottom="8dp"/>
+
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                        </LinearLayout>
+                    </ScrollView>
+
+                </LinearLayout>
+
+            </LinearLayout>
 
             <!-- TAB 2: MY TICKETS (Dynamic ticket logic) -->
             <FrameLayout
@@ -1741,6 +2086,247 @@
 
                 </LinearLayout>
             </ScrollView>
+
+            </FrameLayout>
+
+            <!-- TAB SUB-LEVEL: PROMOTIONS LIST PAGE -->
+            <LinearLayout
+                android:id="@+id/layout_promotions_list_page"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:background="#10141E"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <!-- Toolbar header -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="#131520"
+                    android:paddingHorizontal="16dp">
+                    <ImageView
+                        android:id="@+id/btn_promotions_list_back"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_centerVertical="true"
+                        android:src="@drawable/ic_arrow_back"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:text="ƯU ĐÃI &amp; KHUYẾN MÃI"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:textStyle="bold"/>
+                </RelativeLayout>
+
+                <!-- Scrollable list of promos -->
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+                    <LinearLayout
+                        android:id="@+id/ll_promotions_all_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+
+            <!-- TAB SUB-LEVEL: PROMOTION DETAIL PAGE -->
+            <LinearLayout
+                android:id="@+id/layout_promotion_detail_page"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:background="#10141E"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <!-- Toolbar header -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="#131520"
+                    android:paddingHorizontal="16dp">
+                    <ImageView
+                        android:id="@+id/btn_promotion_detail_back"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_centerVertical="true"
+                        android:src="@drawable/ic_arrow_back"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:text="CHI TIẾT ƯU ĐÃI"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:textStyle="bold"/>
+                </RelativeLayout>
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingBottom="42dp">
+
+                        <!-- Promo image header with customizable color / text overlay -->
+                        <FrameLayout
+                            android:id="@+id/panel_promo_detail_image_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="220dp">
+                            <View
+                                android:id="@+id/view_promo_detail_image_bg"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="#E11D48"/>
+                            <ImageView
+                                android:id="@+id/img_promo_detail_deco"
+                                android:layout_width="120dp"
+                                android:layout_height="120dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_gift"
+                                app:tint="#FFFFFF"
+                                android:alpha="0.2"/>
+                            <TextView
+                                android:id="@+id/tv_promo_detail_image_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:paddingHorizontal="24dp"
+                                android:text="TẶNG VOUCHER\n30K KHI ĐẶT VÉ"
+                                android:gravity="center"
+                                android:textColor="#FFFFFF"
+                                android:textStyle="bold"
+                                android:textSize="22sp"
+                                android:shadowColor="#000000"
+                                android:shadowDx="2"
+                                android:shadowDy="2"
+                                android:shadowRadius="4"/>
+                        </FrameLayout>
+
+                        <!-- Content details details details -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="20dp">
+
+                            <TextView
+                                android:id="@+id/tv_promo_detail_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Tặng Voucher 30.000đ khi thanh toán MoMo"
+                                android:textColor="#FFFFFF"
+                                android:textSize="18sp"
+                                android:textStyle="bold"/>
+
+                            <!-- status -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical">
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="ĐANG DIỄN RA"
+                                    android:textColor="#10B981"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:background="#1B3B2B"
+                                    android:paddingHorizontal="8dp"
+                                    android:paddingVertical="4dp"/>
+                                <TextView
+                                    android:id="@+id/tv_promo_detail_date"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:text="Hạn dùng: 31/12/2026"
+                                    android:textColor="#A0AEC0"
+                                    android:textSize="12sp"/>
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="#2E303A"
+                                android:layout_marginVertical="16dp"/>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Thông tin chi tiết ưu đãi:"
+                                android:textColor="#FFFFFF"
+                                android:textStyle="bold"
+                                android:textSize="14sp"/>
+
+                            <TextView
+                                android:id="@+id/tv_promo_detail_description"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:lineSpacingExtra="4dp"
+                                android:text="Mã ưu đãi: MOMO30K\nLoại giảm giá: Trực tiếp vào hoá đơn\nGiá trị: 30.000đ\nÁp dụng cho đơn hàng đặt vé xem phim từ 100.000đ khi thanh toán Momo."
+                                android:textColor="#D1D5DB"
+                                android:textSize="13sp"/>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="#2E303A"
+                                android:layout_marginVertical="16dp"/>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_promo_save_momo"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="8dp"
+                                    android:text="LƯU GIỮ"
+                                    android:textColor="#FFFFFF"
+                                    app:backgroundTint="#2E303A"
+                                    app:cornerRadius="8dp"
+                                    android:textStyle="bold"/>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_promo_use_now"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1.2"
+                                    android:layout_marginStart="8dp"
+                                    android:text="SỬ DỤNG NGAY"
+                                    android:textColor="#FFFFFF"
+                                    app:backgroundTint="#E11D48"
+                                    app:cornerRadius="8dp"
+                                    android:textStyle="bold"/>
+                            </LinearLayout>
+
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
 
         </FrameLayout>
 
@@ -3175,7 +3761,6 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:padding="12dp"
-                                android:src="@drawable/qr"
                                 android:scaleType="fitCenter"
                                 android:contentDescription="Mã QR thanh toán"/>
 
@@ -3282,6 +3867,20 @@
                     android:text="XÁC NHẬN HOÀN TẤT ĐẶT VÉ"
                     android:textColor="#FFFFFF"
                     app:backgroundTint="#EF4444"
+                    app:cornerRadius="26dp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
+                    android:layout_marginBottom="12dp"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_payment_cancel"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="HUỶ ĐẶT VÉ / CHỌN LẠI"
+                    android:textColor="#FFFFFF"
+                    app:backgroundTint="#334155"
+                    app:strokeColor="#475569"
+                    app:strokeWidth="1.5dp"
                     app:cornerRadius="26dp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
@@ -3527,6 +4126,31 @@
             android:textColor="#FFFFFF"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_marginTop="16dp" />
+
+    </LinearLayout>
+
+    <!-- MAXIMUM STRICT ONLINE ERROR OVERLAY (ONLY 1 TEXTVIEW, NO BUTTONS) -->
+    <LinearLayout
+        android:id="@+id/layout_network_error_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#000000"
+        android:gravity="center"
+        android:padding="24dp"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/tv_network_error_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mất kết nối đến internet"
+            android:textColor="#EF4444"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:gravity="center" />
 
     </LinearLayout>
 

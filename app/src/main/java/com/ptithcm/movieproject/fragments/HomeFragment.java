@@ -262,7 +262,7 @@ public class HomeFragment extends Fragment {
 
         View btnViewAllPromo = view.findViewById(R.id.btn_view_all_promotions);
         if (btnViewAllPromo != null) {
-            btnViewAllPromo.setOnClickListener(v -> activity.showSavedPromotionsPage());
+            btnViewAllPromo.setOnClickListener(v -> activity.showAllPromotionsPage());
         }
     }
 

@@ -89,6 +89,13 @@ public interface MovieBookingApi {
     @GET("cinemas/city/{city}")
     Call<ApiResponse<List<CinemaResponse>>> getCinemasByCity(@Path("city") String city);
 
+    @GET("cinemas/nearby")
+    Call<ApiResponse<List<CinemaResponse>>> getNearbyCinemas(
+            @Query("lat") Double lat,
+            @Query("lng") Double lng,
+            @Query("radius") Double radius
+    );
+
     @GET("admin/theaters")
     Call<ApiResponse<List<CinemaResponse>>> getAllTheaters();
 

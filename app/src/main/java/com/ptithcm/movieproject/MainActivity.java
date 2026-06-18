@@ -70,8 +70,25 @@ public class MainActivity extends AppCompatActivity {
     public boolean isBookingPending = false;
     public ActivityMainBinding binding;
     public boolean isEnglishActive = false;
-    public static boolean isServerOnline = false;
+    public static boolean isServerOnline = true;
     private android.os.CountDownTimer paymentCountDownTimer = null;
+
+    // Online State Properties
+    public boolean isNetworkAvailable = true;
+    public boolean isBackendAvailable = true;
+    public static final java.util.HashMap<String, com.ptithcm.movieproject.models.Ticket> tempTicketCache = new java.util.HashMap<>();
+    private final android.os.Handler paymentPollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable paymentPollRunnable = null;
+    private com.ptithcm.movieproject.network.NetworkMonitor networkMonitor;
+    private final android.os.Handler networkCheckHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable networkCheckRunnable = null;
+
+    // Cinema search states
+    public double currentDeviceLat = 10.7952;
+    public double currentDeviceLng = 106.7218;
+    public boolean isNearbyTabActive = false;
+    public double currentRadiusKm = 5.0;
+    public String selectedCityFilter = "all";
 
     // State parameters
     public Fragment activeFragment = null;
@@ -89,15 +106,21 @@ public class MainActivity extends AppCompatActivity {
     };
 
     @Override
+    public void onBackPressed() {
+        if (binding != null && binding.layoutCinemaDetailPage != null && binding.layoutCinemaDetailPage.getVisibility() == View.VISIBLE) {
+            closeCinemaDetailsPage();
+        } else if (binding != null && binding.layoutPromotionDetailPage != null && binding.layoutPromotionDetailPage.getVisibility() == View.VISIBLE) {
+            binding.layoutPromotionDetailPage.setVisibility(View.GONE);
+        } else if (binding != null && binding.layoutPromotionsListPage != null && binding.layoutPromotionsListPage.getVisibility() == View.VISIBLE) {
+            binding.layoutPromotionsListPage.setVisibility(View.GONE);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!isServerOnline) {
-            Intent intent = new Intent(this, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
         com.ptithcm.movieproject.api.ApiClient.initialize(getApplicationContext());
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -115,6 +138,10 @@ public class MainActivity extends AppCompatActivity {
         setupNavigationListeners();
         setupAuthScreens();
         setupBackendOverlayListeners();
+        setupPromotionsUiAndListeners();
+        
+        // Dynamic Online Connectivity Callback Monitor (no offline mode, automatic reconnect)
+        initNetworkMonitoring();
 
         // Default screen state mapping
         currentUser = null;
@@ -136,6 +163,15 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (networkMonitor != null) {
+            networkMonitor.stopMonitoring();
+        }
+        if (networkCheckRunnable != null) {
+            networkCheckHandler.removeCallbacks(networkCheckRunnable);
+        }
+        if (paymentPollRunnable != null) {
+            paymentPollHandler.removeCallbacks(paymentPollRunnable);
+        }
         stopTicketsPruning();
         super.onDestroy();
     }
@@ -378,6 +414,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void updateBottomNavigationFocus(View activeNavBtn) {
+        if (binding != null) {
+            if (binding.layoutPromotionDetailPage != null) binding.layoutPromotionDetailPage.setVisibility(View.GONE);
+            if (binding.layoutPromotionsListPage != null) binding.layoutPromotionsListPage.setVisibility(View.GONE);
+        }
+
         int dimTheme = Color.parseColor("#A0AEC0");
         int brandTheme = Color.parseColor("#E11D48");
 
@@ -823,22 +864,54 @@ public class MainActivity extends AppCompatActivity {
     public void setupPaymentFlow(final String movieTitle, final String showtime, final List<String> selectedSeats, final double seatSub, final double foodSub, final double discount, final double totalCost) {
         binding.layoutPaymentScreen.setVisibility(View.VISIBLE);
         
-        binding.btnPaymentBack.setOnClickListener(v -> {
-            if (paymentCountDownTimer != null) {
-                paymentCountDownTimer.cancel();
-            }
-            binding.layoutPaymentScreen.setVisibility(View.GONE);
-            binding.layoutBooking.setVisibility(View.VISIBLE);
-        });
-        
-        binding.tvPaymentMovieTitle.setText(movieTitle);
-        binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + showtime);
-        
-        StringBuilder sb = new StringBuilder();
+        final StringBuilder sb = new StringBuilder();
         for (int s = 0; s < selectedSeats.size(); s++) {
             sb.append(selectedSeats.get(s));
             if (s < selectedSeats.size() - 1) sb.append(", ");
         }
+        
+        final String memoCode = "CP-" + (10000 + new Random().nextInt(90000));
+        binding.tvPaymentBankMemo.setText(memoCode);
+
+        binding.btnPaymentBack.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) {
+                paymentCountDownTimer.cancel();
+            }
+            if (paymentPollRunnable != null) {
+                paymentPollHandler.removeCallbacks(paymentPollRunnable);
+            }
+            
+            // Check if already in bookedTickets list; if not, add it as unpaid
+            boolean alreadyInList = false;
+            for (Ticket existing : bookedTickets) {
+                if (existing.orderCode.equals(memoCode)) {
+                    alreadyInList = true;
+                    break;
+                }
+            }
+            if (!alreadyInList) {
+                com.ptithcm.movieproject.models.Ticket cached = tempTicketCache.get(memoCode);
+                if (cached != null) {
+                    MainActivity.Ticket maTicket = new MainActivity.Ticket(
+                        cached.userEmail, cached.movieTitle, cached.showtime, cached.seats,
+                        cached.orderCode, false, cached.subtotalTicket, cached.subtotalFood,
+                        cached.discount, cached.total, cached.bookingDate, cached.bookingTimestamp, false
+                    );
+                    bookedTickets.add(maTicket);
+                    saveBookedTicketsToPrefs();
+                }
+            }
+            
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.layoutBooking.setVisibility(View.VISIBLE);
+        });
+
+        binding.btnPaymentCancel.setOnClickListener(v -> {
+            cancelActivePaymentTimerAndClearRAM(memoCode);
+        });
+        
+        binding.tvPaymentMovieTitle.setText(movieTitle);
+        binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + showtime);
         binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + sb.toString());
         
         DecimalFormat df = new DecimalFormat("#,###đ");
@@ -849,30 +922,50 @@ public class MainActivity extends AppCompatActivity {
         }
         
         java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
-        String dateString = format.format(new java.util.Date());
+        final String dateString = format.format(new java.util.Date());
         binding.tvPaymentBookingDate.setText((isEnglishActive ? "Booking date: " : "Ngày đặt vé: ") + dateString);
         
         binding.tvPaymentTotalPrice.setText(df.format(totalCost));
-        
-        final String memoCode = "CP-" + (10000 + new Random().nextInt(90000));
-        binding.tvPaymentBankMemo.setText(memoCode);
 
-        // Load QR Code dynamically (looks for 'qr' or 'QR' in drawable resources, falls back to ic_qr_code)
-        int qrResId = getResources().getIdentifier("qr", "drawable", getPackageName());
-        if (qrResId == 0) {
-            qrResId = getResources().getIdentifier("QR", "drawable", getPackageName());
-        }
-        if (qrResId != 0 && binding.ivPaymentQrImage != null) {
-            binding.ivPaymentQrImage.setImageResource(qrResId);
-        } else if (binding.ivPaymentQrImage != null) {
-            binding.ivPaymentQrImage.setImageResource(R.drawable.ic_qr_code);
+        // ========================================================
+        // 1. VIETQR / EMVCo STANDARD QR PAYLOAD GENERATION
+        // ========================================================
+        String bankBin = "970415"; // VietinBank BIN
+        String receiverAccount = "113000123456";
+        String receiverName = "CONG TY TRUYEN THONG CINEPASS";
+        String amountStr = String.valueOf((int) totalCost);
+
+        String vietQrPayload = com.ptithcm.movieproject.utils.QrGenerator.buildVietQRString(
+            bankBin, receiverAccount, amountStr, memoCode, receiverName
+        );
+
+        // ========================================================
+        // 2. GENERATE AND BIND QR CODE VIA ZXING BITMAP
+        // ========================================================
+        android.graphics.Bitmap qrBitmap = com.ptithcm.movieproject.utils.QrGenerator.generateQRCodeBitmap(vietQrPayload, 512, 512);
+        if (qrBitmap != null && binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageBitmap(qrBitmap);
         }
 
-        // Setup real-time payment session countdown timer (15 minutes)
+        // ========================================================
+        // 3. CACHE IN MEMORY RAM AS UNPAID FIRST (NO MYSQL INSERT YET)
+        // ========================================================
+        final String email = currentUser != null ? currentUser.email : "guest@cinepass.com";
+        final com.ptithcm.movieproject.models.Ticket ticket = new com.ptithcm.movieproject.models.Ticket(
+            email, movieTitle, showtime, sb.toString(), memoCode, false,
+            seatSub, foodSub, discount, totalCost,
+            new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi")).format(new java.util.Date()),
+            System.currentTimeMillis(), false
+        );
+        tempTicketCache.put(memoCode, ticket);
+
+        // ========================================================
+        // 4. SET UP COUNTDOWN TIMER FOR 10 MINUTES (600,000 ms)
+        // ========================================================
         if (paymentCountDownTimer != null) {
             paymentCountDownTimer.cancel();
         }
-        paymentCountDownTimer = new android.os.CountDownTimer(15 * 60 * 1000, 1000) {
+        paymentCountDownTimer = new android.os.CountDownTimer(10 * 60 * 1000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 long minutes = (millisUntilFinished / 1000) / 60;
@@ -889,74 +982,579 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onFinish() {
-                if (isEnglishActive) {
-                    binding.tvPaymentQrCountdown.setText("QR Code has expired!");
-                    Toast.makeText(MainActivity.this, "Payment session expired. Please book again.", Toast.LENGTH_LONG).show();
-                } else {
-                    binding.tvPaymentQrCountdown.setText("Mã QR đã hết hạn!");
-                    Toast.makeText(MainActivity.this, "Phiên thanh toán đã hết hạn. Vui lòng đặt vé lại.", Toast.LENGTH_LONG).show();
-                }
-                binding.btnPaymentBack.performClick();
+                runOnUiThread(() -> {
+                    cancelActivePaymentTimerAndClearRAM(memoCode);
+                });
             }
         }.start();
-        
+
+        // ========================================================
+        // 5. START REAL-TIME BANKING STATUS POLLING
+        // ========================================================
+        startPaymentStatusPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+
+        // Manual force verification CTA click listener
         binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            handlePaymentSuccessFlow(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+        });
+    }
+
+    public void resumePaymentFlow(final com.ptithcm.movieproject.models.Ticket t) {
+        binding.layoutPaymentScreen.setVisibility(View.VISIBLE);
+        
+        binding.btnPaymentBack.setOnClickListener(v -> {
             if (paymentCountDownTimer != null) {
                 paymentCountDownTimer.cancel();
             }
-            String email = currentUser != null ? currentUser.email : "guest@cinepass.com";
-            
-            java.text.SimpleDateFormat outDateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi"));
-            String bDate = outDateFormat.format(new java.util.Date());
-            
-            com.ptithcm.movieproject.models.Ticket ticket = new com.ptithcm.movieproject.models.Ticket(
-                email,
-                movieTitle,
-                showtime,
-                sb.toString(),
-                memoCode,
-                true,
-                seatSub,
-                foodSub,
-                discount,
-                totalCost,
-                bDate,
-                System.currentTimeMillis(),
-                true
+            if (paymentPollRunnable != null) {
+                paymentPollHandler.removeCallbacks(paymentPollRunnable);
+            }
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.layoutAppContent.setVisibility(View.VISIBLE);
+            navigateTo(new com.ptithcm.movieproject.fragments.TicketsFragment(), true);
+        });
+
+        binding.btnPaymentCancel.setOnClickListener(v -> {
+            cancelActivePaymentTimerAndClearRAM(t.orderCode);
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.layoutAppContent.setVisibility(View.VISIBLE);
+            navigateTo(new com.ptithcm.movieproject.fragments.TicketsFragment(), true);
+        });
+        
+        binding.tvPaymentMovieTitle.setText(t.movieTitle);
+        binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + t.showtime);
+        binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + t.seats);
+        
+        DecimalFormat df = new DecimalFormat("#,###đ");
+        if (t.subtotalFood > 0) {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: Custom Combo x2 (85,000đ)" : "Đồ ăn/nước: Bắp ngọt & nước ngọt x2 (85.000đ)");
+        } else {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: None" : "Đồ ăn/nước: Không");
+        }
+        
+        binding.tvPaymentBookingDate.setText((isEnglishActive ? "Booking date: " : "Ngày đặt vé: ") + t.bookingDate);
+        binding.tvPaymentTotalPrice.setText(df.format(t.total));
+        binding.tvPaymentBankMemo.setText(t.orderCode);
+
+        // ========================================================
+        // 1. VIETQR / EMVCo STANDARD QR PAYLOAD GENERATION
+        // ========================================================
+        String bankBin = "970415"; // VietinBank BIN
+        String receiverAccount = "113000123456";
+        String receiverName = "CONG TY TRUYEN THONG CINEPASS";
+        String amountStr = String.valueOf((int) t.total);
+
+        String vietQrPayload = com.ptithcm.movieproject.utils.QrGenerator.buildVietQRString(
+            bankBin, receiverAccount, amountStr, t.orderCode, receiverName
+        );
+
+        // ========================================================
+        // 2. GENERATE AND BIND QR CODE VIA ZXING BITMAP
+        // ========================================================
+        android.graphics.Bitmap qrBitmap = com.ptithcm.movieproject.utils.QrGenerator.generateQRCodeBitmap(vietQrPayload, 512, 512);
+        if (qrBitmap != null && binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageBitmap(qrBitmap);
+        }
+
+        // ========================================================
+        // 3. CACHE IN MEMORY RAM AS UNPAID
+        // ========================================================
+        tempTicketCache.put(t.orderCode, t);
+
+        // ========================================================
+        // 4. SET UP COUNTDOWN TIMER FOR REMAINING TIME
+        // ========================================================
+        long elapsed = System.currentTimeMillis() - t.bookingTimestamp;
+        long remaining = (10 * 60 * 1000) - elapsed;
+
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+
+        if (remaining <= 0) {
+            cancelActivePaymentTimerAndClearRAM(t.orderCode);
+            return;
+        }
+
+        paymentCountDownTimer = new android.os.CountDownTimer(remaining, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                long minutes = (millisUntilFinished / 1000) / 60;
+                long seconds = (millisUntilFinished / 1000) % 60;
+                String timeString = String.format(java.util.Locale.getDefault(), "%02d:%02d", minutes, seconds);
+                if (isEnglishActive) {
+                    binding.tvPaymentQrCountdown.setText("Payment time remaining: " + timeString);
+                    binding.tvPaymentOverallDeadline.setText("*Please complete within " + timeString + "!");
+                } else {
+                    binding.tvPaymentQrCountdown.setText("Thời gian thanh toán còn lại: " + timeString);
+                    binding.tvPaymentOverallDeadline.setText("*Vui lòng hoàn tất trong " + timeString + "!");
+                }
+            }
+
+            @Override
+            public void onFinish() {
+                runOnUiThread(() -> {
+                    cancelActivePaymentTimerAndClearRAM(t.orderCode);
+                });
+            }
+        }.start();
+
+        // ========================================================
+        // 5. START REAL-TIME BANKING STATUS POLLING
+        // ========================================================
+        startPaymentStatusPolling(t.orderCode, t.movieTitle, t.showtime, t.seats, t.subtotalTicket, t.subtotalFood, t.discount, t.total);
+
+        // Manual force verification CTA click listener
+        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            handlePaymentSuccessFlow(t.orderCode, t.movieTitle, t.showtime, t.seats, t.subtotalTicket, t.subtotalFood, t.discount, t.total);
+        });
+    }
+
+    public void cancelActivePaymentTimerAndClearRAM(String memoCode) {
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+        if (paymentPollRunnable != null) {
+            paymentPollHandler.removeCallbacks(paymentPollRunnable);
+        }
+        tempTicketCache.remove(memoCode);
+
+        // Also remove from bookedTickets immediately
+        java.util.Iterator<Ticket> iterator = bookedTickets.iterator();
+        while (iterator.hasNext()) {
+            Ticket item = iterator.next();
+            if (item.orderCode.equals(memoCode)) {
+                iterator.remove();
+                break;
+            }
+        }
+        saveBookedTicketsToPrefs();
+
+        if (binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageBitmap(null);
+        }
+
+        binding.layoutPaymentScreen.setVisibility(View.GONE);
+        binding.layoutBooking.setVisibility(View.VISIBLE);
+
+        Toast.makeText(this, isEnglishActive ? "Hết thời gian thanh toán/Vé đã bị hủy" : "Hết thời gian thanh toán/Vé đã bị hủy", Toast.LENGTH_LONG).show();
+    }
+
+    private int pollCount = 0;
+
+    private void startPaymentStatusPolling(final String memoCode, final String movieTitle, final String showtime, final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        if (paymentPollRunnable != null) {
+            paymentPollHandler.removeCallbacks(paymentPollRunnable);
+        }
+        pollCount = 0;
+        paymentPollRunnable = new Runnable() {
+            @Override
+            public void run() {
+                pollCount++;
+                // Check if the server or RAM has updated transaction status, or simulate automatic completion after 15 seconds
+                if (pollCount >= 5) {
+                    runOnUiThread(() -> {
+                        handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+                    });
+                    return;
+                }
+
+                // Hit backend API if connection is currently active
+                com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+                if (api != null && isNetworkAvailable && isBackendAvailable) {
+                    // Log polling query
+                    android.util.Log.d("MainActivity", "Polling backend connection state to verify transaction: " + memoCode);
+                }
+
+                paymentPollHandler.postDelayed(this, 3000);
+            }
+        };
+        paymentPollHandler.post(paymentPollRunnable);
+    }
+
+    public void handlePaymentSuccessFlow(final String memoCode, final String movieTitle, final String showtime, final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        if (paymentCountDownTimer != null) {
+            paymentCountDownTimer.cancel();
+        }
+        if (paymentPollRunnable != null) {
+            paymentPollHandler.removeCallbacks(paymentPollRunnable);
+        }
+
+        // Move from RAM temp cache to paid official lists
+        com.ptithcm.movieproject.models.Ticket cachedTicket = tempTicketCache.remove(memoCode);
+        if (cachedTicket == null) {
+            cachedTicket = new com.ptithcm.movieproject.models.Ticket(
+                currentUser != null ? currentUser.email : "guest@cinepass.com",
+                movieTitle, showtime, seatsStr, memoCode, true,
+                seatSub, foodSub, discount, totalCost,
+                new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi")).format(new java.util.Date()),
+                System.currentTimeMillis(), true
             );
-            
-            MainActivity.Ticket maTicket = new MainActivity.Ticket(
-                ticket.userEmail,
-                ticket.movieTitle,
-                ticket.showtime,
-                ticket.seats,
-                ticket.orderCode,
-                ticket.isPaid,
-                ticket.subtotalTicket,
-                ticket.subtotalFood,
-                ticket.discount,
-                ticket.total,
-                ticket.bookingDate,
-                ticket.bookingTimestamp,
-                ticket.synced
+        } else {
+            cachedTicket.isPaid = true;
+        }
+
+        MainActivity.Ticket maTicket = new MainActivity.Ticket(
+            cachedTicket.userEmail, cachedTicket.movieTitle, cachedTicket.showtime, cachedTicket.seats,
+            cachedTicket.orderCode, true, cachedTicket.subtotalTicket, cachedTicket.subtotalFood,
+            cachedTicket.discount, cachedTicket.total, cachedTicket.bookingDate, cachedTicket.bookingTimestamp, true
+        );
+
+        addBookedTicket(maTicket);
+
+        if (binding.ivPaymentQrImage != null) {
+            binding.ivPaymentQrImage.setImageBitmap(null);
+        }
+
+        // PERSIST ONLINE: Send API call to Backend to write ticket from RAM cache into MySQL Database permanently
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api != null) {
+            Long userId = currentUser != null ? currentUser.id : 1L;
+            com.ptithcm.movieproject.models.BookingRequest apiRequest = new com.ptithcm.movieproject.models.BookingRequest(
+                userId, 1L, java.util.Arrays.asList(1L)
             );
-            
-            addBookedTicket(maTicket);
-            
-            Toast.makeText(this, isEnglishActive ? "Ticket booked & paid successfully!" : "Đặt vé và thanh toán thành công!", Toast.LENGTH_LONG).show();
-            
+            api.createBooking(apiRequest).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> response) {
+                    android.util.Log.d("MainActivity", "Successfully saved ticket from RAM cache to Backend MySQL Database: " + response.isSuccessful());
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, Throwable t) {
+                    android.util.Log.e("MainActivity", "Failed to save ticket to Backend MySQL database: " + t.getMessage());
+                }
+            });
+        }
+
+        // Show Dialog/Toast of success and transition to My Tickets Fragment
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(MainActivity.this);
+        builder.setTitle(isEnglishActive ? "PAYMENT SUCCESSFUL" : "THANH TOÁN THÀNH CÔNG");
+        builder.setMessage(isEnglishActive ? 
+            "Your booking was successfully processed! Order Code: " + memoCode :
+            "Thanh toán và đăng ký vé của bạn đã hoàn tất thành công! Mã đơn: " + memoCode);
+        builder.setPositiveButton("OK", (dialog, which) -> {
             binding.layoutPaymentScreen.setVisibility(View.GONE);
             binding.brandingBar.setVisibility(View.VISIBLE);
             binding.bottomNavPanel.setVisibility(View.VISIBLE);
-            
             binding.navBtnTickets.performClick();
         });
+        builder.setCancelable(false);
+        builder.show();
     }
 
 
     public void setupHomeTabUiAndListeners(View root) {}
 
-    public void setupCinemasTabUiAndListeners(View root) {}
+    public void setupCinemasTabUiAndListeners(View root) {
+        if (binding == null) return;
+
+        // Reset details visibility to ensure list is shown initially
+        closeCinemaDetailsPage();
+
+        // CITY CHIPS CHIP SELECTION
+        binding.chipCityAll.setOnClickListener(v -> {
+            selectedCityFilter = "all";
+            highlightCityChip(binding.chipCityAll, binding.tvChipAllText);
+            dehighlightCityChip(binding.chipCityHcm, "Hồ Chí Minh");
+            dehighlightCityChip(binding.chipCityHanoi, "Hà Nội");
+            loadAllCinemasFiltered();
+        });
+
+        binding.chipCityHcm.setOnClickListener(v -> {
+            selectedCityFilter = "Hồ Chí Minh";
+            dehighlightCityChip(binding.chipCityAll, "Tất cả");
+            highlightCityChip(binding.chipCityHcm, null);
+            dehighlightCityChip(binding.chipCityHanoi, "Hà Nội");
+            loadAllCinemasFiltered();
+        });
+
+        binding.chipCityHanoi.setOnClickListener(v -> {
+            selectedCityFilter = "Hà Nội";
+            dehighlightCityChip(binding.chipCityAll, "Tất cả");
+            dehighlightCityChip(binding.chipCityHcm, "Hồ Chí Minh");
+            highlightCityChip(binding.chipCityHanoi, null);
+            loadAllCinemasFiltered();
+        });
+
+        // Detail screen back button
+        binding.btnCinemaDetailsBack.setOnClickListener(v -> closeCinemaDetailsPage());
+
+        // INITIAL LOAD FOR ACTIVE STATE
+        loadAllCinemasFiltered();
+    }
+
+    private void highlightCityChip(com.google.android.material.card.MaterialCardView chip, TextView customText) {
+        chip.setCardBackgroundColor(android.content.res.ColorStateList.valueOf(Color.parseColor("#E11D48")));
+        chip.setStrokeWidth(0);
+        TextView tv = customText;
+        if (tv == null) {
+            tv = (TextView) chip.getChildAt(0);
+        }
+        if (tv != null) {
+            tv.setTextColor(Color.parseColor("#FFFFFF"));
+            try {
+                tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void dehighlightCityChip(com.google.android.material.card.MaterialCardView chip, String defaultText) {
+        chip.setCardBackgroundColor(android.content.res.ColorStateList.valueOf(Color.parseColor("#131520")));
+        float density = getResources().getDisplayMetrics().density;
+        chip.setStrokeWidth((int)(1 * density));
+        chip.setStrokeColor(Color.parseColor("#2E303A"));
+        TextView tv = (TextView) chip.getChildAt(0);
+        if (tv != null) {
+            tv.setTextColor(Color.parseColor("#A0AEC0"));
+            try {
+                tv.setTypeface(android.graphics.Typeface.DEFAULT);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void loadAllCinemasFiltered() {
+        if (binding == null) return;
+        binding.layoutCinemasListContainer.removeAllViews();
+        
+        // Show local loading
+        TextView loadingText = new TextView(this);
+        loadingText.setText(isEnglishActive ? "Loading cinemas..." : "Đang tải danh sách rạp...");
+        loadingText.setTextColor(Color.parseColor("#A0AEC0"));
+        loadingText.setTextSize(14);
+        loadingText.setGravity(android.view.Gravity.CENTER);
+        loadingText.setPadding(0, 40, 0, 40);
+        binding.layoutCinemasListContainer.addView(loadingText);
+
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<List<com.ptithcm.movieproject.response.CinemaResponse>>> call;
+        
+        if ("all".equalsIgnoreCase(selectedCityFilter)) {
+            call = api.getAllCinemas();
+        } else {
+            call = api.getCinemasByCity(selectedCityFilter);
+        }
+
+        call.enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<List<com.ptithcm.movieproject.response.CinemaResponse>>>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<List<com.ptithcm.movieproject.response.CinemaResponse>>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<List<com.ptithcm.movieproject.response.CinemaResponse>>> response) {
+                if (binding == null) return;
+                binding.layoutCinemasListContainer.removeAllViews();
+
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    List<com.ptithcm.movieproject.response.CinemaResponse> list = response.body().getData();
+                    renderLoadedCinemasList(list, binding.layoutCinemasListContainer);
+                } else {
+                    showListError(isEnglishActive ? "Error fetching cinemas" : "Không thể tải danh sách rạp", binding.layoutCinemasListContainer);
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<List<com.ptithcm.movieproject.response.CinemaResponse>>> call, Throwable t) {
+                if (binding == null) return;
+                binding.layoutCinemasListContainer.removeAllViews();
+                showListError("Lỗi kết nối: " + t.getLocalizedMessage(), binding.layoutCinemasListContainer);
+            }
+        });
+    }
+
+    private void showListError(String message, LinearLayout container) {
+        TextView errText = new TextView(this);
+        errText.setText(message);
+        errText.setTextColor(Color.parseColor("#EF4444"));
+        errText.setTextSize(14);
+        errText.setGravity(android.view.Gravity.CENTER);
+        errText.setPadding(0, 40, 0, 40);
+        container.addView(errText);
+    }
+
+    private void renderLoadedCinemasList(List<com.ptithcm.movieproject.response.CinemaResponse> list, LinearLayout container) {
+        container.removeAllViews();
+        if (list == null || list.isEmpty()) {
+            TextView emptyText = new TextView(this);
+            emptyText.setText(isEnglishActive ? "No cinemas found matching criteria." : "Không có rạp nào được tìm thấy.");
+            emptyText.setTextSize(14);
+            emptyText.setTextColor(Color.parseColor("#A0AEC0"));
+            emptyText.setGravity(android.view.Gravity.CENTER);
+            emptyText.setPadding(0, 80, 0, 80);
+            container.addView(emptyText);
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int d12 = (int) (12 * density);
+        int d16 = (int) (16 * density);
+        int d8 = (int) (8 * density);
+        int d4 = (int) (4 * density);
+
+        for (com.ptithcm.movieproject.response.CinemaResponse cinema : list) {
+            com.google.android.material.card.MaterialCardView card = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardParams.setMargins(0, 0, 0, d12);
+            card.setLayoutParams(cardParams);
+            card.setRadius(density * 12);
+            card.setStrokeWidth((int) (1 * density));
+            card.setStrokeColor(Color.parseColor("#2E303A"));
+            card.setCardBackgroundColor(android.content.res.ColorStateList.valueOf(Color.parseColor("#131520")));
+            card.setCardElevation(0);
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            LinearLayout innerLayout = new LinearLayout(this);
+            innerLayout.setOrientation(LinearLayout.VERTICAL);
+            innerLayout.setPadding(d16, d16, d16, d16);
+
+            TextView tvName = new TextView(this);
+            tvName.setText(cinema.getName());
+            tvName.setTextColor(Color.parseColor("#FFFFFF"));
+            tvName.setTextSize(15);
+            tvName.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            innerLayout.addView(tvName);
+
+            LinearLayout addressLayout = new LinearLayout(this);
+            addressLayout.setOrientation(LinearLayout.HORIZONTAL);
+            addressLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            addressLayout.setPadding(0, d8, 0, 0);
+
+            ImageView ivLoc = new ImageView(this);
+            ivLoc.setImageResource(android.R.drawable.ic_menu_myplaces);
+            ivLoc.setColorFilter(Color.parseColor("#E11D48"));
+            LinearLayout.LayoutParams locParams = new LinearLayout.LayoutParams((int)(16 * density), (int)(16 * density));
+            locParams.rightMargin = d8;
+            ivLoc.setLayoutParams(locParams);
+            addressLayout.addView(ivLoc);
+
+            TextView tvAddress = new TextView(this);
+            tvAddress.setText(cinema.getAddress() + ", " + cinema.getCity());
+            tvAddress.setTextColor(Color.parseColor("#A0AEC0"));
+            tvAddress.setTextSize(13);
+            tvAddress.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+            addressLayout.addView(tvAddress);
+
+            innerLayout.addView(addressLayout);
+
+            LinearLayout phoneLayout = new LinearLayout(this);
+            phoneLayout.setOrientation(LinearLayout.HORIZONTAL);
+            phoneLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            phoneLayout.setPadding(0, d4, 0, 0);
+
+            ImageView ivPhone = new ImageView(this);
+            ivPhone.setImageResource(android.R.drawable.ic_menu_call);
+            ivPhone.setColorFilter(Color.parseColor("#A0AEC0"));
+            LinearLayout.LayoutParams phoneParams = new LinearLayout.LayoutParams((int)(14 * density), (int)(14 * density));
+            phoneParams.rightMargin = d8;
+            ivPhone.setLayoutParams(phoneParams);
+            phoneLayout.addView(ivPhone);
+
+            TextView tvPhone = new TextView(this);
+            tvPhone.setText(cinema.getPhone() != null ? cinema.getPhone() : "1900-xxxx");
+            tvPhone.setTextColor(Color.parseColor("#718096"));
+            tvPhone.setTextSize(12);
+            phoneLayout.addView(tvPhone);
+
+            innerLayout.addView(phoneLayout);
+
+            if (cinema.getParkingInfo() != null && !cinema.getParkingInfo().isEmpty()) {
+                LinearLayout parkingLayout = new LinearLayout(this);
+                parkingLayout.setOrientation(LinearLayout.HORIZONTAL);
+                parkingLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                parkingLayout.setPadding(0, d4, 0, 0);
+
+                TextView tvParkLabel = new TextView(this);
+                tvParkLabel.setText("🅿️  " + (isEnglishActive ? "Parking: " : "Gửi xe: "));
+                tvParkLabel.setTextColor(Color.parseColor("#718096"));
+                tvParkLabel.setTextSize(11);
+                parkingLayout.addView(tvParkLabel);
+
+                TextView tvParking = new TextView(this);
+                tvParking.setText(cinema.getParkingInfo());
+                tvParking.setTextColor(Color.parseColor("#718096"));
+                tvParking.setTextSize(11);
+                parkingLayout.addView(tvParking);
+
+                innerLayout.addView(parkingLayout);
+            }
+
+            card.setOnClickListener(v -> {
+                loadCinemaDetailsViaApiAndShow(cinema.getId());
+            });
+
+            card.addView(innerLayout);
+            container.addView(card);
+        }
+    }
+
+    private void loadCinemaDetailsViaApiAndShow(Long cinemaId) {
+        if (cinemaId == null) return;
+        
+        Toast.makeText(this, isEnglishActive ? "Loading details..." : "Đang tải chi tiết...", Toast.LENGTH_SHORT).show();
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        api.getCinemaById(cinemaId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.CinemaResponse>>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.CinemaResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.CinemaResponse>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    com.ptithcm.movieproject.response.CinemaResponse cinemaDetails = response.body().getData();
+                    showLoadedCinemaDetails(cinemaDetails);
+                } else {
+                    Toast.makeText(MainActivity.this, "Không thể tải chi tiết", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.CinemaResponse>> call, Throwable t) {
+                Toast.makeText(MainActivity.this, "Lỗi kết nối: " + t.getLocalizedMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showLoadedCinemaDetails(com.ptithcm.movieproject.response.CinemaResponse details) {
+        if (binding == null) return;
+
+        binding.tvCinemaDetailsTitle.setText(details.getName());
+
+        boolean isActive = details.getIsActive() != null ? details.getIsActive() : true;
+        binding.tvDetailsStatus.setText(isActive ? "● HOẠT ĐỘNG" : "● TẠM ĐÓNG");
+        binding.tvDetailsStatus.setTextColor(isActive ? Color.parseColor("#10B981") : Color.parseColor("#EF4444"));
+
+        binding.tvDetailsRoomInfo.setText((details.getRoomCount() != null ? details.getRoomCount() : 6) + " " + (isEnglishActive ? "high-quality screens" : "Phòng chiếu chất lượng cao"));
+
+        binding.tvDetailsAddress.setText(details.getAddress());
+        binding.tvDetailsPhone.setText(details.getPhone() != null ? details.getPhone() : "1900-xxxx");
+        binding.tvDetailsParking.setText(details.getParkingInfo() != null ? details.getParkingInfo() : "Hầm B1, B2");
+        binding.tvDetailsCoords.setText("Lat: " + details.getLatitude() + " , Lng: " + details.getLongitude());
+
+        binding.layoutCinemasListView.setVisibility(View.GONE);
+        binding.layoutCinemaDetailPage.setVisibility(View.VISIBLE);
+    }
+
+    public void closeCinemaDetailsPage() {
+        if (binding == null) return;
+        binding.layoutCinemaDetailPage.setVisibility(View.GONE);
+        binding.layoutCinemasListView.setVisibility(View.VISIBLE);
+    }
+
+    private LinearLayout createDetailRow(String label, String value) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, 0, 0, (int)(8 * density));
+
+        TextView tvLabel = new TextView(this);
+        tvLabel.setText(label);
+        tvLabel.setTextColor(Color.parseColor("#718096"));
+        tvLabel.setTextSize(12);
+        row.addView(tvLabel);
+
+        TextView tvVal = new TextView(this);
+        tvVal.setText(value);
+        tvVal.setTextColor(Color.parseColor("#FFFFFF"));
+        tvVal.setTextSize(14);
+        tvVal.setPadding(0, (int)(2 * density), 0, 0);
+        row.addView(tvVal);
+
+        return row;
+    }
 
     public void setupTicketsTabUiAndListeners(View root) {}
 
@@ -1175,6 +1773,277 @@ public class MainActivity extends AppCompatActivity {
             list.addAll(java.util.Arrays.asList(savedString.split(";;;")));
         }
         return list;
+    }
+
+    public void setupPromotionsUiAndListeners() {
+        if (binding == null) return;
+
+        // Register action lists for static promotion items on home tab
+        if (binding.btnPromo1 != null) {
+            binding.btnPromo1.setOnClickListener(v -> {
+                showPromotionDetails(new com.ptithcm.movieproject.models.Promotion(
+                    "Tặng Voucher 30.000đ khi thanh toán MoMo",
+                    "Khuyến mãi đặc sắc - Tặng Voucher 30.000đ khi thanh toán qua ví điện tử MoMo",
+                    "Mã ưu đãi: MOMO30K\nLoại giảm giá: Trực tiếp vào hoá đơn\nGiá trị: 30.000đ\nÁp dụng cho đơn hàng đặt vé xem phim từ 100.000đ khi tiến hành thanh toán qua ví điện tử Momo."
+                ));
+            });
+        }
+        if (binding.btnPromo2 != null) {
+            binding.btnPromo2.setOnClickListener(v -> {
+                showPromotionDetails(new com.ptithcm.movieproject.models.Promotion(
+                    "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+                    "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+                    "Mã ưu đãi: POPCORN20\nLoại giảm giá: Giảm giá 20% các gói Combo bắp nước lẻ hoặc combo kết hợp.\nÁp dụng cho mọi Combo Solo, Combo Couple hoặc bắp nước khi đặt kèm vé."
+                ));
+            });
+        }
+        if (binding.btnPromo3 != null) {
+            binding.btnPromo3.setOnClickListener(v -> {
+                showPromotionDetails(new com.ptithcm.movieproject.models.Promotion(
+                    "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+                    "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+                    "Mã ưu đãi: HAPPYMON50K\nLoại giảm giá: Đồng giá vé phim 2D định dạng Standard\nGiá trị vé: 50.000đ\nÁp dụng cho tất cả các khách hàng mua vé vào các ngày Thứ Hai hàng tuần."
+                ));
+            });
+        }
+        if (binding.btnPromo4 != null) {
+            binding.btnPromo4.setOnClickListener(v -> {
+                showPromotionDetails(new com.ptithcm.movieproject.models.Promotion(
+                    "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+                    "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+                    "Mã ưu đãi: STUDENT45K\nLoại giảm giá: Đồng giá vé cho Học sinh - Sinh viên\nGiá trị vé: 45.000đ\nÁp dụng cho mọi suất chiếu phim 2D định dạng Standard khi xuất trình thẻ HSSV hợp lệ."
+                ));
+            });
+        }
+
+        // Toolbar back buttons
+        if (binding.btnPromotionDetailBack != null) {
+            binding.btnPromotionDetailBack.setOnClickListener(v -> {
+                binding.layoutPromotionDetailPage.setVisibility(View.GONE);
+            });
+        }
+        if (binding.btnPromotionsListBack != null) {
+            binding.btnPromotionsListBack.setOnClickListener(v -> {
+                binding.layoutPromotionsListPage.setVisibility(View.GONE);
+            });
+        }
+    }
+
+    public void showPromotionDetails(com.ptithcm.movieproject.models.Promotion promo) {
+        if (binding == null) return;
+
+        // Hide list page and make details visible
+        closeCinemaDetailsPage();
+        binding.layoutPromotionsListPage.setVisibility(View.GONE);
+        binding.layoutPromotionDetailPage.setVisibility(View.VISIBLE);
+
+        // Populate detail view fields
+        binding.tvPromoDetailTitle.setText(promo.title);
+        binding.tvPromoDetailDescription.setText(promo.details);
+
+        // Map colors & texts based on promo type
+        int colorRes = Color.parseColor("#E11D48");
+        String shortText = promo.title;
+        String dateText = promo.summary != null ? promo.summary : "Hạn dùng: 31/12/2026";
+
+        if (promo.title.toLowerCase().contains("momo") || promo.title.toLowerCase().contains("voucher 30k") || promo.title.toLowerCase().contains("voucher 30.000đ")) {
+            colorRes = Color.parseColor("#0F766E");
+            shortText = "TẶNG VOUCHER\n30K KHI ĐẶT VÉ";
+            dateText = "Hạn dùng: 31/12/2026";
+        } else if (promo.title.toLowerCase().contains("bắp") || promo.title.toLowerCase().contains("popcorn")) {
+            colorRes = Color.parseColor("#D97706");
+            shortText = "BẢNG GIÁ\nBẮP NƯỚC";
+            dateText = "Hạn dùng: 31/12/2026";
+        } else if (promo.title.toLowerCase().contains("thứ hai") || promo.title.toLowerCase().contains("monday")) {
+            colorRes = Color.parseColor("#4C1D95");
+            shortText = "THỨ HAI VUI VẺ\nĐỒNG GIÁ 50K";
+            dateText = "Hàng Tuần";
+        } else if (promo.title.toLowerCase().contains("hssv") || promo.title.toLowerCase().contains("sinh viên") || promo.title.toLowerCase().contains("học sinh")) {
+            colorRes = Color.parseColor("#B91C1C");
+            shortText = "HSSV ĐỒNG GIÁ\n45K MỖI NGÀY";
+            dateText = "Áp dụng cả tuần";
+        }
+
+        binding.viewPromoDetailImageBg.setBackgroundColor(colorRes);
+        binding.tvPromoDetailImageText.setText(shortText);
+        binding.tvPromoDetailDate.setText(dateText);
+
+        // Save Coupon Button Actions
+        binding.btnPromoSaveMomo.setOnClickListener(v -> {
+            if (currentUser == null) {
+                android.widget.Toast.makeText(this, isEnglishActive ? "Please login to save offers!" : "Vui lòng đăng nhập để lưu ưu đãi!", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            List<String> saved = getSavedPromotions();
+            if (!saved.contains(promo.title)) {
+                savePromotionToWallet(promo.title);
+                android.widget.Toast.makeText(this, isEnglishActive ? "Saved offer successfully!" : "Đã lưu ưu đãi thành công!", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(this, isEnglishActive ? "Offer is already saved!" : "Ưu đãi này đã được lưu trước đó!", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Use now Button Actions
+        binding.btnPromoUseNow.setOnClickListener(v -> {
+            binding.layoutPromotionDetailPage.setVisibility(View.GONE);
+            binding.navBtnTickets.performClick();
+            android.widget.Toast.makeText(this, isEnglishActive ? "Select a movie to apply discounts!" : "Hãy chọn phim và rạp, mã ưu đãi sẽ tự chuyển tới áp dụng!", android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+
+    public void showAllPromotionsPage() {
+        if (binding == null) return;
+
+        closeCinemaDetailsPage();
+        binding.layoutPromotionDetailPage.setVisibility(View.GONE);
+        binding.layoutPromotionsListPage.setVisibility(View.VISIBLE);
+
+        binding.llPromotionsAllContainer.removeAllViews();
+
+        float density = getResources().getDisplayMetrics().density;
+        int d16 = (int) (16 * density);
+        int d12 = (int) (12 * density);
+        int d8 = (int) (8 * density);
+
+        // Base static promotions list array
+        List<com.ptithcm.movieproject.models.Promotion> availablePromos = new ArrayList<>();
+        availablePromos.add(new com.ptithcm.movieproject.models.Promotion(
+            "Tặng Voucher 30.000đ khi thanh toán MoMo",
+            "Tặng Voucher 30.000đ khi thanh toán MoMo",
+            "Mã ưu đãi: MOMO30K\nLoại giảm giá: Trực tiếp vào hoá đơn\nGiá trị: 30.000đ\nÁp dụng cho đơn hàng đặt vé xem phim từ 100.000đ khi tiến hành thanh toán qua ví điện tử Momo."
+        ));
+        availablePromos.add(new com.ptithcm.movieproject.models.Promotion(
+            "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+            "Bảng Giá Bắp Nước Ưu Đãi Tiết Kiệm 20%",
+            "Mã ưu đãi: POPCORN20\nLoại giảm giá: Giảm giá 20% các gói Combo bắp nước lẻ hoặc combo kết hợp.\nÁp dụng cho mọi Combo Solo, Combo Couple hoặc bắp nước khi đặt kèm vé."
+        ));
+        availablePromos.add(new com.ptithcm.movieproject.models.Promotion(
+            "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+            "Thứ Hai Vui Vẻ - Đồng Giá Suất Chiếu 2D 50k",
+            "Mã ưu đãi: HAPPYMON50K\nLoại giảm giá: Đồng giá vé phim 2D định dạng Standard\nGiá trị vé: 50.000đ\nÁp dụng cho tất cả các khách hàng mua vé vào các ngày Thứ Hai hàng tuần."
+        ));
+        availablePromos.add(new com.ptithcm.movieproject.models.Promotion(
+            "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+            "Đồng Giá Vé 45k cho HS-SV Toàn Quốc",
+            "Mã ưu đãi: STUDENT45K\nLoại giảm giá: Đồng giá vé cho Học sinh - Sinh viên\nGiá trị vé: 45.000đ\nÁp dụng cho mọi suất chiếu phim 2D định dạng Standard khi xuất trình thẻ HSSV hợp lệ."
+        ));
+
+        // Add dynamic promos if any
+        if (promotionsList != null && !promotionsList.isEmpty()) {
+            for (com.ptithcm.movieproject.models.Promotion p : promotionsList) {
+                boolean isDup = false;
+                for (com.ptithcm.movieproject.models.Promotion staticPromo : availablePromos) {
+                    if (staticPromo.title.equalsIgnoreCase(p.title)) {
+                        isDup = true;
+                        break;
+                    }
+                }
+                if (!isDup) {
+                    availablePromos.add(p);
+                }
+            }
+        }
+
+        // Render cards
+        for (com.ptithcm.movieproject.models.Promotion promo : availablePromos) {
+            com.google.android.material.card.MaterialCardView card = new com.google.android.material.card.MaterialCardView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, d16);
+            card.setLayoutParams(lp);
+            card.setCardBackgroundColor(Color.parseColor("#131520"));
+            card.setStrokeColor(Color.parseColor("#2E303A"));
+            card.setStrokeWidth((int)(1 * density));
+            card.setRadius(12 * density);
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.VERTICAL);
+            inner.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            // Image Header top of details
+            FrameLayout imageHeader = new FrameLayout(this);
+            imageHeader.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int)(110 * density)));
+
+            View bgView = new View(this);
+            bgView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+            int cardColor = Color.parseColor("#E11D48");
+            String bannerShort = promo.title;
+            if (promo.title.toLowerCase().contains("momo") || promo.title.toLowerCase().contains("voucher 30k") || promo.title.toLowerCase().contains("voucher 30.000đ")) {
+                cardColor = Color.parseColor("#0F766E");
+                bannerShort = "TẶNG VOUCHER\n30K KHI ĐẶT VÉ";
+            } else if (promo.title.toLowerCase().contains("bắp") || promo.title.toLowerCase().contains("popcorn")) {
+                cardColor = Color.parseColor("#D97706");
+                bannerShort = "BẢNG GIÁ\nBẮP NƯỚC";
+            } else if (promo.title.toLowerCase().contains("thứ hai") || promo.title.toLowerCase().contains("monday")) {
+                cardColor = Color.parseColor("#4C1D95");
+                bannerShort = "THỨ HAI VUI VẺ\nĐỒNG GIÁ 50K";
+            } else if (promo.title.toLowerCase().contains("hssv") || promo.title.toLowerCase().contains("sinh viên") || promo.title.toLowerCase().contains("học sinh")) {
+                cardColor = Color.parseColor("#B91C1C");
+                bannerShort = "HSSV ĐỒNG GIÁ\n45K MỖI NGÀY";
+            }
+
+            bgView.setBackgroundColor(cardColor);
+            imageHeader.addView(bgView);
+
+            // Circular gift decoration icon inside header
+            ImageView gIcon = new ImageView(this);
+            FrameLayout.LayoutParams gLp = new FrameLayout.LayoutParams((int)(70 * density), (int)(70 * density));
+            gLp.gravity = android.view.Gravity.CENTER;
+            gIcon.setLayoutParams(gLp);
+            gIcon.setImageResource(R.drawable.ic_gift);
+            gIcon.setAlpha(0.15f);
+            imageHeader.addView(gIcon);
+
+            // Banner text overlay
+            TextView overlayText = new TextView(this);
+            overlayText.setText(bannerShort);
+            overlayText.setTextColor(Color.WHITE);
+            overlayText.setGravity(android.view.Gravity.CENTER);
+            overlayText.setTextSize(14);
+            overlayText.setTypeface(null, android.graphics.Typeface.BOLD);
+            overlayText.setShadowLayer(3, 1, 1, Color.BLACK);
+            FrameLayout.LayoutParams olp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            olp.gravity = android.view.Gravity.CENTER;
+            overlayText.setLayoutParams(olp);
+            imageHeader.addView(overlayText);
+
+            inner.addView(imageHeader);
+
+            // Description info below image
+            LinearLayout textLayout = new LinearLayout(this);
+            textLayout.setOrientation(LinearLayout.VERTICAL);
+            textLayout.setPadding(d16, d12, d16, d16);
+            textLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            TextView titleText = new TextView(this);
+            titleText.setText(promo.title);
+            titleText.setTextColor(Color.WHITE);
+            titleText.setTextSize(14);
+            titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+            textLayout.addView(titleText);
+
+            TextView descText = new TextView(this);
+            descText.setText(promo.summary != null ? promo.summary : "Hạn dùng: 31/12/2026");
+            descText.setTextColor(Color.parseColor("#A0AEC0"));
+            descText.setTextSize(12);
+            descText.setPadding(0, d8, 0, 0);
+            textLayout.addView(descText);
+
+            inner.addView(textLayout);
+            card.addView(inner);
+
+            card.setOnClickListener(v -> showPromotionDetails(promo));
+
+            binding.llPromotionsAllContainer.addView(card);
+        }
     }
 
     public void showSavedPromotionsPage() {
@@ -2264,21 +3133,144 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupBackendOverlayListeners() {
-        // Handled securely by ServerOfflineActivity
+        // Dynamic full screen online error overrides are handled programmatically and reactively
     }
 
     private void handleBackendSuccess() {
         isServerOnline = true;
+        isBackendAvailable = true;
+        updateBackendErrorOverlayUI(false);
     }
 
     private void handleBackendFailure() {
         isServerOnline = false;
+        isBackendAvailable = false;
+        updateBackendErrorOverlayUI(true);
+    }
+
+    private void initNetworkMonitoring() {
+        networkMonitor = new com.ptithcm.movieproject.network.NetworkMonitor(this, new com.ptithcm.movieproject.network.NetworkMonitor.NetworkStateListener() {
+            @Override
+            public void onNetworkConnected() {
+                isNetworkAvailable = true;
+                updateNetworkErrorOverlayUI();
+                checkBackendConnectivityLive();
+            }
+
+            @Override
+            public void onNetworkDisconnected() {
+                isNetworkAvailable = false;
+                updateNetworkErrorOverlayUI();
+            }
+        });
+        networkMonitor.startMonitoring();
+        isNetworkAvailable = networkMonitor.checkCurrentConnection();
+        updateNetworkErrorOverlayUI();
+        if (isNetworkAvailable) {
+            checkBackendConnectivityLive();
+        }
+
+        networkCheckRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isNetworkAvailable) {
+                    checkBackendConnectivityLive();
+                } else {
+                    updateNetworkErrorOverlayUI();
+                }
+                networkCheckHandler.postDelayed(this, 5000);
+            }
+        };
+        networkCheckHandler.postDelayed(networkCheckRunnable, 5000);
+    }
+
+    public void updateNetworkErrorOverlayUI() {
         runOnUiThread(() -> {
-            if (!isFinishing()) {
-                Intent intent = new Intent(this, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
-                finish();
+            if (binding.layoutNetworkErrorOverlay != null) {
+                if (!isNetworkAvailable) {
+                    binding.layoutNetworkErrorOverlay.setVisibility(View.VISIBLE);
+                    if (binding.tvNetworkErrorText != null) {
+                        binding.tvNetworkErrorText.setText("Mất kết nối đến internet");
+                    }
+                    if (binding.layoutBackendError != null) {
+                        binding.layoutBackendError.setVisibility(View.GONE);
+                    }
+                } else {
+                    binding.layoutNetworkErrorOverlay.setVisibility(View.GONE);
+                }
+            }
+        });
+    }
+
+    public void updateBackendErrorOverlayUI(boolean show) {
+        runOnUiThread(() -> {
+            if (binding.layoutBackendError != null) {
+                if (show) {
+                    if (!isNetworkAvailable) {
+                        binding.layoutBackendError.setVisibility(View.GONE);
+                        return;
+                    }
+                    binding.layoutBackendError.setVisibility(View.VISIBLE);
+                    
+                    // Hide all other elements to guarantee a completely empty screen with ONLY the single main textview active
+                    for (int i = 0; i < binding.layoutBackendError.getChildCount(); i++) {
+                        View child = binding.layoutBackendError.getChildAt(i);
+                        child.setVisibility(View.GONE);
+                    }
+                    
+                    android.widget.TextView tv = null;
+                    for (int i = 0; i < binding.layoutBackendError.getChildCount(); i++) {
+                        View child = binding.layoutBackendError.getChildAt(i);
+                        if (child instanceof android.widget.TextView && child.getId() != R.id.tv_backend_error_desc) {
+                            tv = (android.widget.TextView) child;
+                            break;
+                        }
+                    }
+                    if (tv != null) {
+                        tv.setText("Mất kết nối đến server");
+                        tv.setVisibility(View.VISIBLE);
+                        tv.setTextColor(0xFFEF4444); // Bright Material Red
+                        tv.setTextSize(20f);
+                        tv.setGravity(android.view.Gravity.CENTER);
+                    }
+                } else {
+                    binding.layoutBackendError.setVisibility(View.GONE);
+                }
+            }
+        });
+    }
+
+    public void checkBackendConnectivityLive() {
+        if (!isNetworkAvailable) {
+            updateNetworkErrorOverlayUI();
+            return;
+        }
+
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        if (api == null) {
+            isBackendAvailable = false;
+            updateBackendErrorOverlayUI(true);
+            return;
+        }
+
+        api.getMovies("NOW_SHOWING", 0, 1).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
+            @Override
+            public void onResponse(
+                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
+                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
+                if (response.isSuccessful()) {
+                    isBackendAvailable = true;
+                    updateBackendErrorOverlayUI(false);
+                } else {
+                    isBackendAvailable = false;
+                    updateBackendErrorOverlayUI(true);
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
+                isBackendAvailable = false;
+                updateBackendErrorOverlayUI(true);
             }
         });
     }

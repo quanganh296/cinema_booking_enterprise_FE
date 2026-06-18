@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -165,13 +166,20 @@ public class TicketsFragment extends Fragment {
                     badgeCard.setLayoutParams(bLp);
 
                     TextView tvBadge = new TextView(getContext());
-                    tvBadge.setText(activity.isEnglishActive ? "PAID" : "ĐÃ thanh toán");
-                    tvBadge.setTextColor(Color.parseColor("#10B981"));
                     tvBadge.setTextSize(10);
                     tvBadge.setTypeface(null, android.graphics.Typeface.BOLD);
                     tvBadge.setPadding(16, 8, 16, 8);
+                    
+                    if (t.isPaid) {
+                        tvBadge.setText(activity.isEnglishActive ? "PAID" : "ĐÃ THANH TOÁN");
+                        tvBadge.setTextColor(Color.parseColor("#10B981"));
+                        badgeCard.setCardBackgroundColor(Color.parseColor("#1A2D2A"));
+                    } else {
+                        tvBadge.setText(activity.isEnglishActive ? "UNPAID (TAP TO PAY)" : "CHƯA THANH TOÁN (ẤN ĐỂ THANH TOÁN)");
+                        tvBadge.setTextColor(Color.parseColor("#F59E0B"));
+                        badgeCard.setCardBackgroundColor(Color.parseColor("#2D251A"));
+                    }
                     badgeCard.addView(tvBadge);
-                    badgeCard.setCardBackgroundColor(Color.parseColor("#1A2D2A"));
                     row1.addView(badgeCard);
 
                     cardInner.addView(row1);
@@ -220,48 +228,105 @@ public class TicketsFragment extends Fragment {
                     tvCode.setLayoutParams(codeLp);
                     cardInner.addView(tvCode);
 
-                    // QR Code Image Holder
-                    MaterialCardView qrImageCard = new MaterialCardView(getContext());
-                    LinearLayout.LayoutParams qrCardLp = new LinearLayout.LayoutParams(250, 250);
-                    qrCardLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                    qrCardLp.setMargins(0, 24, 0, 12);
-                    qrImageCard.setLayoutParams(qrCardLp);
-                    qrImageCard.setRadius(16.0f);
-                    qrImageCard.setStrokeWidth(0);
-                    qrImageCard.setCardBackgroundColor(Color.WHITE);
+                    // Countdown text for unpaid ticket
+                    if (!t.isPaid) {
+                        TextView tvCountdown = new TextView(getContext());
+                        tvCountdown.setTag("countdown_" + t.orderCode);
+                        tvCountdown.setTextSize(13);
+                        tvCountdown.setTextColor(Color.parseColor("#EF4444"));
+                        tvCountdown.setTypeface(null, android.graphics.Typeface.BOLD);
+                        
+                        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        countLp.setMargins(0, 16, 0, 0);
+                        tvCountdown.setLayoutParams(countLp);
+                        
+                        long elapsed = System.currentTimeMillis() - t.bookingTimestamp;
+                        long remaining = (10 * 60 * 1000) - elapsed;
+                        if (remaining > 0) {
+                            long mins = (remaining / 1000) / 60;
+                            long secs = (remaining / 1000) % 60;
+                            tvCountdown.setText((activity.isEnglishActive ? "Time remaining: " : "Thời gian thanh toán còn lại: ") + String.format(java.util.Locale.US, "%02d:%02d", mins, secs));
+                        } else {
+                            tvCountdown.setText(activity.isEnglishActive ? "Expired" : "Đã hết hạn/Bị hủy");
+                        }
+                        
+                        cardInner.addView(tvCountdown);
 
-                    android.widget.ImageView ivQrCode = new android.widget.ImageView(getContext());
-                    ivQrCode.setPadding(12, 12, 12, 12);
-                    ivQrCode.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-
-                    // Dynamic QR drawable check ('qr' / 'QR' -> fallback to 'ic_qr_code')
-                    int qrResId = getResources().getIdentifier("qr", "drawable", activity.getPackageName());
-                    if (qrResId == 0) {
-                        qrResId = getResources().getIdentifier("QR", "drawable", activity.getPackageName());
+                        // Card click to resume payment
+                        ticketCard.setOnClickListener(v -> {
+                            long now = System.currentTimeMillis();
+                            long tRemaining = (10 * 60 * 1000) - (now - t.bookingTimestamp);
+                            if (tRemaining <= 0) {
+                                Toast.makeText(getContext(), activity.isEnglishActive ? "This payment session has expired." : "Phiên thanh toán này đã hết hạn.", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            activity.binding.layoutAppContent.setVisibility(View.GONE);
+                            activity.resumePaymentFlow(t);
+                        });
                     }
-                    if (qrResId != 0) {
-                        ivQrCode.setImageResource(qrResId);
-                    } else {
-                        ivQrCode.setImageResource(R.drawable.ic_qr_code);
-                    }
-                    qrImageCard.addView(ivQrCode);
-                    cardInner.addView(qrImageCard);
-
-                    // Scan instruction
-                    TextView tvScan = new TextView(getContext());
-                    tvScan.setText(activity.isEnglishActive ? "SCAN THIS CODE AT THE DOOR" : "QUÉT MÃ TẠI CỬA VÀO PHÒNG CHIẾU");
-                    tvScan.setTextColor(Color.parseColor("#10B981"));
-                    tvScan.setTextSize(11);
-                    tvScan.setTypeface(null, android.graphics.Typeface.BOLD);
-                    tvScan.setGravity(android.view.Gravity.CENTER);
-                    LinearLayout.LayoutParams scanLp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                    scanLp.setMargins(0, 24, 0, 0);
-                    tvScan.setLayoutParams(scanLp);
-                    cardInner.addView(tvScan);
 
                     ticketCard.addView(cardInner);
                     listContainer.addView(ticketCard);
+                }
+            }
+        }
+    }
+
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable countdownRunnable = null;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        startCountdownTimer();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        stopCountdownTimer();
+    }
+
+    private void startCountdownTimer() {
+        if (countdownRunnable != null) return;
+        countdownRunnable = new Runnable() {
+            @Override
+            public void run() {
+                updateAllCountdowns();
+                handler.postDelayed(this, 1000);
+            }
+        };
+        handler.post(countdownRunnable);
+    }
+
+    private void stopCountdownTimer() {
+        if (countdownRunnable != null) {
+            handler.removeCallbacks(countdownRunnable);
+            countdownRunnable = null;
+        }
+    }
+
+    private void updateAllCountdowns() {
+        if (activity == null || getView() == null) return;
+        LinearLayout listContainer = getView().findViewById(R.id.layout_tickets_list_container);
+        if (listContainer == null) return;
+        
+        long now = System.currentTimeMillis();
+        for (Ticket t : activity.bookedTickets) {
+            if (!t.isPaid) {
+                TextView tv = listContainer.findViewWithTag("countdown_" + t.orderCode);
+                if (tv != null) {
+                    long elapsed = now - t.bookingTimestamp;
+                    long remaining = (10 * 60 * 1000) - elapsed;
+                    if (remaining > 0) {
+                        long mins = (remaining / 1000) / 60;
+                        long secs = (remaining / 1000) % 60;
+                        tv.setText((activity.isEnglishActive ? "Time remaining: " : "Thời gian thanh toán còn lại: ") + String.format(java.util.Locale.US, "%02d:%02d", mins, secs));
+                    } else {
+                        tv.setText(activity.isEnglishActive ? "Expired" : "Đã hết hạn/Bị hủy");
+                        tv.setTextColor(Color.parseColor("#EF4444"));
+                    }
                 }
             }
         }
