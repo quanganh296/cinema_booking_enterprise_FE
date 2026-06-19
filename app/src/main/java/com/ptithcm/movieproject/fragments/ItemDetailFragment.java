@@ -438,7 +438,7 @@ public class ItemDetailFragment extends Fragment {
                     movieMetadataLayout.setVisibility(View.VISIBLE);
                     TextView metaDurationTv = root.findViewById(R.id.tv_detail_meta_duration);
                     if (metaDurationTv != null) {
-                        metaDurationTv.setText(durationMinutes[0] + " phút");
+                        metaDurationTv.setText(durationMinutes[0] + (activity.isEnglishActive ? " mins" : " phút"));
                     }
                     TextView metaCountryTv = root.findViewById(R.id.tv_detail_meta_country);
                     if (metaCountryTv != null) {

@@ -620,8 +620,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
                                     android:scaleType="centerCrop"
-                                    android:background="#1A202C"
-                                    android:tint="#80000000" />
+                                    android:background="#1A202C" />
 
                                 <!-- Text inside banner -->
                                 <LinearLayout
@@ -3388,11 +3387,37 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 1. SELECT DATE SECTION -->
+                <!-- 1. SELECT CINEMA SECTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:id="@+id/tv_showtime_date_header" android:text="1. CHỌN NGÀY LỊCH CHIẾU:"
+                    android:text="1. CHỌN RẠP CHIẾU PHIM:"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="12dp"
+                    android:letterSpacing="0.03"/>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:layout_marginBottom="24dp">
+
+                    <LinearLayout
+                        android:id="@+id/layout_showtime_cinemas_container"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <!-- Populated via Java -->
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- 2. SELECT DATE SECTION -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2. CHỌN NGÀY LỊCH CHIẾU:"
                     android:textColor="#94A3B8"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -3420,11 +3445,11 @@
                     </LinearLayout>
                 </HorizontalScrollView>
 
-                <!-- 2. SELECT TIME CLOCK SECTION -->
+                <!-- 3. SELECT TIME CLOCK SECTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:id="@+id/tv_showtime_clock_header" android:text="2. CHỌN KHUNG GIỜ CHIẾU:"
+                    android:text="3. CHỌN KHUNG GIỜ CHIẾU:"
                     android:textColor="#94A3B8"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -3434,7 +3459,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:id="@+id/tv_showtime_clock_hint" android:text="* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn."
+                    android:text="* Các suất chiếu đã diễn ra trong ngày sẽ bị làm mờ và không thể chọn."
                     android:textColor="#64748B"
                     android:textSize="11sp"
                     android:layout_marginBottom="16dp"

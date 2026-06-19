@@ -4,6 +4,11 @@ public class ShowtimeSeatResponse {
     private Long id;
     private Long showtimeId;
     private Long seatId;
+    private String row;
+    private Integer seatNumber;
+    private String seatName;
+    private Long seatTypeId;
+    private String seatTypeName;
     private String status;
     private Double price;
     private String bookedAt;
@@ -18,6 +23,21 @@ public class ShowtimeSeatResponse {
 
     public Long getSeatId() { return seatId; }
     public void setSeatId(Long seatId) { this.seatId = seatId; }
+
+    public String getRow() { return row; }
+    public void setRow(String row) { this.row = row; }
+
+    public Integer getSeatNumber() { return seatNumber; }
+    public void setSeatNumber(Integer seatNumber) { this.seatNumber = seatNumber; }
+
+    public String getSeatName() { return seatName; }
+    public void setSeatName(String seatName) { this.seatName = seatName; }
+
+    public Long getSeatTypeId() { return seatTypeId; }
+    public void setSeatTypeId(Long seatTypeId) { this.seatTypeId = seatTypeId; }
+
+    public String getSeatTypeName() { return seatTypeName; }
+    public void setSeatTypeName(String seatTypeName) { this.seatTypeName = seatTypeName; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
