@@ -65,14 +65,14 @@ public class ApiClient {
                     if (!isConnected) {
                         if (com.ptithcm.movieproject.MainActivity.isServerOnline) {
                             com.ptithcm.movieproject.MainActivity.isServerOnline = false;
-                        }
-                        try {
-                            android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
-                            intent.putExtra("no_internet", true);
-                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            appContext.startActivity(intent);
-                        } catch (Exception ex) {
-                            ex.printStackTrace();
+                            try {
+                                android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                                intent.putExtra("no_internet", true);
+                                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                appContext.startActivity(intent);
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
                         }
                         throw new IOException("No connection to database: Internet disconnected immediately!");
                     }
@@ -83,15 +83,15 @@ public class ApiClient {
                 } catch (IOException e) {
                     if (com.ptithcm.movieproject.MainActivity.isServerOnline) {
                         com.ptithcm.movieproject.MainActivity.isServerOnline = false;
-                    }
-                    if (appContext != null) {
-                        try {
-                            android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
-                            intent.putExtra("no_internet", false);
-                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            appContext.startActivity(intent);
-                        } catch (Exception ex) {
-                            ex.printStackTrace();
+                        if (appContext != null) {
+                            try {
+                                android.content.Intent intent = new android.content.Intent(appContext, com.ptithcm.movieproject.activities.ServerOfflineActivity.class);
+                                intent.putExtra("no_internet", false);
+                                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                appContext.startActivity(intent);
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
                         }
                     }
                     throw e;

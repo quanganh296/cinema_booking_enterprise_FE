@@ -154,6 +154,9 @@ public class MainActivity extends AppCompatActivity {
         applyLanguage();
         startTicketsPruning();
 
+        // Automatically bypass login screen (auto Guest mode if no saved session)
+        onAuthSuccess();
+
         // Navigate to Home initially
         navigateTo(new HomeFragment(), true);
         updateBottomNavigationFocus(binding.navBtnHome);
@@ -404,18 +407,13 @@ public class MainActivity extends AppCompatActivity {
         // Sync saved promotions from MySQL db
         syncSavedPromotionsFromDb();
         
-        // Instantly force-render the pre-inflated profile and tickets views with the logged-in state
+        // Hide the sibling pre-inflated profile & tickets views so they never overlap the Home or other active screens in the parent FrameLayout
         try {
-            View profileView = binding.viewTabProfile;
-            if (profileView != null) {
-                ProfileFragment tempProfile = new ProfileFragment();
-                // Pass getActivity context properly
-                tempProfile.onViewCreated(profileView, null);
+            if (binding.viewTabProfile != null) {
+                binding.viewTabProfile.setVisibility(View.GONE);
             }
-            View ticketsView = binding.viewTabTickets;
-            if (ticketsView != null) {
-                TicketsFragment tempTickets = new TicketsFragment();
-                tempTickets.onViewCreated(ticketsView, null);
+            if (binding.viewTabTickets != null) {
+                binding.viewTabTickets.setVisibility(View.GONE);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -637,6 +635,7 @@ public class MainActivity extends AppCompatActivity {
                     radioGroup.setOrientation(LinearLayout.HORIZONTAL);
 
                     android.widget.RadioButton rbAdult = new android.widget.RadioButton(MainActivity.this);
+                    rbAdult.setId(View.generateViewId());
                     rbAdult.setText("Người lớn");
                     rbAdult.setTextColor(Color.WHITE);
                     rbAdult.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#E11D48")));
@@ -644,6 +643,7 @@ public class MainActivity extends AppCompatActivity {
                     rbAdult.setPadding(0, 0, (int)(16 * density), 0);
 
                     android.widget.RadioButton rbChild = new android.widget.RadioButton(MainActivity.this);
+                    rbChild.setId(View.generateViewId());
                     rbChild.setText("Trẻ em (-20k)");
                     rbChild.setTextColor(Color.parseColor("#94A3B8"));
                     rbChild.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#3B82F6")));
@@ -2153,7 +2153,7 @@ public class MainActivity extends AppCompatActivity {
             binding.btnPromoSaveMomo.setVisibility(View.GONE);
         } else {
             binding.btnPromoSaveMomo.setVisibility(View.VISIBLE);
-            binding.btnPromoSaveMomo.setText(isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐẠI");
+            binding.btnPromoSaveMomo.setText(isEnglishActive ? "SAVE PROMOTION" : "LƯU ƯU ĐÃI");
         }
 
         binding.btnPromoSaveMomo.setOnClickListener(v -> {
@@ -2575,11 +2575,13 @@ public class MainActivity extends AppCompatActivity {
         android.widget.TextView labelUrl = new android.widget.TextView(this);
         labelUrl.setText(isEnglishActive ? "Backend Base URL:" : "Địa chỉ API Backend (Base URL):");
         labelUrl.setPadding(0, 30, 0, 10);
+        labelUrl.setVisibility(android.view.View.GONE);
         layout.addView(labelUrl);
 
         android.widget.EditText editUrl = new android.widget.EditText(this);
         editUrl.setText(com.ptithcm.movieproject.api.ApiClient.getBaseUrl());
         editUrl.setSingleLine(true);
+        editUrl.setVisibility(android.view.View.GONE);
         layout.addView(editUrl);
 
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)

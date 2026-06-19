@@ -36,6 +36,7 @@ public class ServerOfflineActivity extends AppCompatActivity {
     private Button btnConfig;
     private TextView tvStatusDesc;
     private boolean isChecking = false;
+    private static int retryCount = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -146,7 +147,10 @@ public class ServerOfflineActivity extends AppCompatActivity {
         );
         btnLp.bottomMargin = (int) (16 * getResources().getDisplayMetrics().density);
         btnRetry.setLayoutParams(btnLp);
-        btnRetry.setOnClickListener(v -> checkConnectionOnline());
+        btnRetry.setOnClickListener(v -> {
+            retryCount = 0;
+            checkConnectionOnline();
+        });
         mainLayout.addView(btnRetry);
 
         // Configure Server URL Button
@@ -169,6 +173,23 @@ public class ServerOfflineActivity extends AppCompatActivity {
 
     private void checkConnectionOnline() {
         if (isChecking) return;
+
+        if (retryCount >= 3) {
+            isChecking = false;
+            btnRetry.setEnabled(true);
+            btnConfig.setEnabled(true);
+            progressBar.setVisibility(View.GONE);
+            tvStatusDesc.setText("Đã thử kết nối 3 lần thất bại.\nVui lòng khởi động backend server hoặc kiểm tra cấu hình.");
+            new AlertDialog.Builder(this)
+                    .setTitle("KẾT NỐI SERVER THẤT BẠI")
+                    .setMessage("Ứng dụng không thể kết nối tới Server sau 3 lần thử. Vui lòng mở server IntelliJ/Spring Boot hoặc kiểm tra lại mạng trước khi thử lại.")
+                    .setPositiveButton("Hủy", null)
+                    .setNeutralButton("Đã hiểu", null)
+                    .show();
+            return;
+        }
+
+        retryCount++;
         isChecking = true;
 
         btnRetry.setEnabled(false);
@@ -200,6 +221,7 @@ public class ServerOfflineActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         Toast.makeText(ServerOfflineActivity.this, "Kết nối Server thành công!", Toast.LENGTH_SHORT).show();
                         isChecking = false;
+                        retryCount = 0;
                         com.ptithcm.movieproject.MainActivity.isServerOnline = true;
                         Intent intent = new Intent(ServerOfflineActivity.this, MainActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -252,6 +274,7 @@ public class ServerOfflineActivity extends AppCompatActivity {
                     if (!newUrl.isEmpty()) {
                         ApiClient.updateBaseUrl(ServerOfflineActivity.this, newUrl);
                         Toast.makeText(ServerOfflineActivity.this, "Đã lưu Base URL mới!", Toast.LENGTH_SHORT).show();
+                        retryCount = 0;
                         checkConnectionOnline(); // auto check on update
                     }
                 })
