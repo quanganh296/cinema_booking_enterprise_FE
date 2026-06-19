@@ -2930,13 +2930,112 @@
                 <!-- Detailed Info Block -->
                 <TextView
                     android:id="@+id/tv_detail_title"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="TÊN PHIM / CHƯƠNG TRÌNH"
                     android:textColor="#FFFFFF"
-                    android:textSize="24sp"
+                    android:textSize="26sp"
                     android:textStyle="bold"
-                    android:layout_marginBottom="16dp"/>
+                    android:layout_marginBottom="4dp"/>
+
+                <!-- Movie Subtitle/English Title -->
+                <TextView
+                    android:id="@+id/tv_detail_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Never-Ending Summer"
+                    android:textColor="#F59E0B"
+                    android:textSize="15sp"
+                    android:textStyle="normal"
+                    android:layout_marginBottom="16dp"
+                    android:visibility="gone"/>
+
+                <!-- Badges row (IMDb, Age limit, Year...) -->
+                <LinearLayout
+                    android:id="@+id/layout_detail_badges_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="14dp"
+                    android:visibility="gone">
+
+                    <!-- IMDb Badge -->
+                    <LinearLayout
+                        android:id="@+id/badge_detail_imdb"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:background="@drawable/bg_imdb_badge"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:layout_marginEnd="10dp"
+                        android:gravity="center">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="IMDb"
+                            android:textColor="#F59E0B"
+                            android:textSize="11sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tv_detail_imdb_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=" 0.0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11sp"
+                            android:textStyle="bold"/>
+                    </LinearLayout>
+
+                    <!-- Age Limit Badge -->
+                    <TextView
+                        android:id="@+id/badge_detail_age"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="T16"
+                        android:textColor="#111827"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/bg_age_badge"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:layout_marginEnd="10dp"
+                        android:gravity="center"/>
+
+                    <!-- Year Badge -->
+                    <TextView
+                        android:id="@+id/badge_detail_year"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="2026"
+                        android:textColor="#E2E8F0"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/bg_year_badge"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:layout_marginEnd="10dp"
+                        android:gravity="center"/>
+                </LinearLayout>
+
+                <!-- Genres row of pills (horizontal scroll list) -->
+                <HorizontalScrollView
+                    android:id="@+id/layout_detail_genres_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:layout_marginBottom="18dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/layout_detail_genres_container"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
 
                 <!-- Specific details container (Showtimes, dates, tickets etc.) -->
                 <com.google.android.material.card.MaterialCardView
@@ -3015,24 +3114,110 @@
 
                 <!-- Full Summary/Terms Overview -->
                 <TextView
+                    android:id="@+id/tv_detail_synopsis_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="NỘI DUNG / MÔ TẢ CHI TIẾT"
-                    android:textColor="#94A3B8"
-                    android:textSize="13sp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
                     android:textStyle="bold"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.05"/>
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.02"/>
 
                 <TextView
                     android:id="@+id/tv_detail_synopsis"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Nội dung tóm tắt chi tiết của bộ phim hoặc thể lệ, các đặc quyền chi tiết liên quan đến chương trình khuyến mãi ưu đãi này sẽ được hiển thị ở đây đầy đủ."
-                    android:textColor="#E2E8F0"
+                    android:textColor="#94A3B8"
                     android:textSize="14sp"
                     android:lineSpacingExtra="5dp"
-                    android:layout_marginBottom="32dp"/>
+                    android:layout_marginBottom="24dp"/>
+
+                <!-- Bottom structured detailed metadata attributes -->
+                <LinearLayout
+                    android:id="@+id/layout_detail_movie_metadata"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="28dp"
+                    android:visibility="gone">
+
+                    <!-- Duration row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_duration_label"
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:text="Thời lượng:"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_duration"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="130m"
+                            android:textColor="#94A3B8"
+                            android:textSize="15sp"/>
+                    </LinearLayout>
+
+                    <!-- Country row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_country_label"
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:text="Quốc gia:"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_country"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Việt Nam"
+                            android:textColor="#94A3B8"
+                            android:textSize="15sp"/>
+                    </LinearLayout>
+
+                    <!-- Director row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_director_label"
+                            android:layout_width="100dp"
+                            android:layout_height="wrap_content"
+                            android:text="Đạo diễn:"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tv_detail_meta_director"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Lý Hải"
+                            android:textColor="#94A3B8"
+                            android:textSize="15sp"/>
+                    </LinearLayout>
+                </LinearLayout>
 
                 <!-- TRAILER SECTION -->
                 <LinearLayout

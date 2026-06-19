@@ -1,6 +1,7 @@
 package com.ptithcm.movieproject.fragments;
 
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -76,180 +77,33 @@ public class ItemDetailFragment extends Fragment {
         String summary = args.getString("summary", "");
         String genre = args.getString("genre", "");
         String type = args.getString("type", "");
-        
-        if (titleTv != null) titleTv.setText(title);
+               if (titleTv != null) titleTv.setText(title);
         
         View row1 = view.findViewById(R.id.layout_detail_row1);
         View row2 = view.findViewById(R.id.layout_detail_row2);
-
         View rowsContainer = view.findViewById(R.id.card_detail_rows_container);
 
-        if ("COMING_SOON".equalsIgnoreCase(type)) {
-            if (headerTitleTv != null) headerTitleTv.setText(activity.isEnglishActive ? "MOVIE DETAILS" : "CHI TIẾT PHIM");
-            if (tagTv != null) {
-                tagTv.setText(activity.isEnglishActive ? "COMING SOON" : "SẮP CHIẾU");
-                tagTv.setBackgroundColor(Color.parseColor("#F59E0B"));
-            }
-            if (rowsContainer != null) {
-                rowsContainer.setVisibility(View.GONE);
-            }
-            if (row1 != null) row1.setVisibility(View.GONE);
-            if (row2 != null) row2.setVisibility(View.GONE);
-            
-            String description = details;
-            if (synopsisTv != null) {
-                synopsisTv.setText(description);
-                synopsisTv.setVisibility(View.VISIBLE);
-            }
-            if (actionBtn != null) {
-                actionBtn.setVisibility(View.GONE);
-            }
-        } else if ("NOW_SHOWING".equalsIgnoreCase(type)) {
-            if (headerTitleTv != null) headerTitleTv.setText(activity.isEnglishActive ? "MOVIE DETAILS" : "CHI TIẾT PHIM");
-            if (tagTv != null) {
-                tagTv.setText(activity.isEnglishActive ? "NOW SHOWING" : "ĐANG CHIẾU");
-                tagTv.setBackgroundColor(Color.parseColor("#10B981"));
-            }
-            if (rowsContainer != null) {
-                rowsContainer.setVisibility(View.VISIBLE);
-            }
-            if (row1 != null) row1.setVisibility(View.VISIBLE);
-            if (row2 != null) row2.setVisibility(View.VISIBLE);
-            
-            // Default fallbacks represent system standard values
-            final int[] durationMinutes = {120};
-            final int[] ageLimit = {18};
-            final String[] country = {"Mỹ"};
-            final String[] description = {details};
-            final String[] language = {"Tiếng Anh (Phụ đề Tiếng Việt)"};
-
-            // SQLite / Local Helper fallback mapper logic
-            if (activity.getMovieDbHelper() != null) {
-                try {
-                    android.database.sqlite.SQLiteDatabase db = activity.getMovieDbHelper().getReadableDatabase();
-                    android.database.Cursor cursor = db.query("movies", new String[]{"duration", "genre", "release_date"}, "title = ?", new String[]{title}, null, null, null);
-                    if (cursor != null) {
-                        if (cursor.moveToFirst()) {
-                            durationMinutes[0] = cursor.getInt(0);
-                            String dbRelease = cursor.getString(2);
-                            if (dbRelease != null && dbRelease.startsWith("T")) {
-                                try {
-                                    ageLimit[0] = Integer.parseInt(dbRelease.substring(1));
-                                } catch (Exception ignored) {}
-                            }
-                        }
-                        cursor.close();
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Failed reading fallback SQlite data", e);
-                }
-            }
-            
-            // Setup precise cultural representations based on title patterns
-            String lowercaseTitle = title.toLowerCase();
-            if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
-                country[0] = "Nhật Bản";
-                language[0] = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
-                ageLimit[0] = 13;
-            } else if (lowercaseTitle.contains("parasite") || lowercaseTitle.contains("exhuma")) {
-                country[0] = "Hàn Quốc";
-                language[0] = "Tiếng Hàn (Phụ đề Tiếng Việt)";
-                ageLimit[0] = 18;
-            } else if (lowercaseTitle.contains("lat mat") || lowercaseTitle.contains("lật mặt") || lowercaseTitle.contains("mai")) {
-                country[0] = "Việt Nam";
-                language[0] = "Tiếng Việt";
-                ageLimit[0] = 16;
-            }
-
-            // Simple UI update helper
-            final TextView finalLabel1 = label1Tv;
-            final TextView finalValue1 = value1Tv;
-            final TextView finalLabel2 = label2Tv;
-            final TextView finalValue2 = value2Tv;
-            final TextView finalSynopsis = synopsisTv;
-
-            Runnable updateUi = () -> {
-                if (finalLabel1 != null) finalLabel1.setText(activity.isEnglishActive ? "COUNTRY / AGE LIMIT:" : "QUỐC GIA & GIỚI HẠN ĐỘ TUỔI:");
-                if (finalValue1 != null) {
-                    String standardAgeLimit = "T" + ageLimit[0];
-                    finalValue1.setText(country[0] + " • " + standardAgeLimit + " (Khán giả trên " + ageLimit[0] + " tuổi)");
-                }
-                
-                if (finalLabel2 != null) finalLabel2.setText(activity.isEnglishActive ? "DURATION & LANGUAGE:" : "THỜI LƯỢNG & NGÔN NGỮ PHIM:");
-                if (finalValue2 != null) {
-                    finalValue2.setText(durationMinutes[0] + " phút • " + language[0]);
-                }
-                
-                if (finalSynopsis != null) {
-                    finalSynopsis.setText(description[0]);
-                    finalSynopsis.setVisibility(View.VISIBLE);
-                }
-            };
-
-            // Run initial UI rendering with fallbacks
-            updateUi.run();
-
-            // Fire dynamic async Retrofit API query to fetch properties from Live Database Backend (Java Spring Boot)
-            com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-            if (api != null) {
-                api.getMovies(null, 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
-                    @Override
-                    public void onResponse(
-                            retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
-                            retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                            java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> content = response.body().getData().getContent();
-                            if (content != null) {
-                                for (com.ptithcm.movieproject.response.MovieResponseDTO dto : content) {
-                                    if (dto.getTitle() != null && dto.getTitle().equalsIgnoreCase(title)) {
-                                        if (dto.getCountry() != null && !dto.getCountry().isEmpty()) {
-                                            country[0] = dto.getCountry();
-                                            if (dto.getCountry().equalsIgnoreCase("Việt Nam")) {
-                                                language[0] = "Tiếng Việt";
-                                            } else if (dto.getCountry().equalsIgnoreCase("Hàn Quốc")) {
-                                                language[0] = "Tiếng Hàn (Phụ đề Tiếng Việt)";
-                                            } else if (dto.getCountry().equalsIgnoreCase("Nhật Bản")) {
-                                                language[0] = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
-                                            } else {
-                                                language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
-                                            }
-                                        }
-                                        if (dto.getAgeLimit() != null && dto.getAgeLimit() > 0) {
-                                            ageLimit[0] = dto.getAgeLimit();
-                                        }
-                                        if (dto.getDurationMinutes() != null && dto.getDurationMinutes() > 0) {
-                                            durationMinutes[0] = dto.getDurationMinutes();
-                                        }
-                                        if (dto.getDescription() != null && !dto.getDescription().isEmpty()) {
-                                            description[0] = dto.getDescription();
-                                        }
-                                        // Update UI dynamically with Spring Boot sync data
-                                        updateUi.run();
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
-                        Log.e(TAG, "Dynamic properties fetch failed: " + t.getMessage());
-                    }
-                });
-            }
-
-            if (actionBtn != null) {
-                actionBtn.setVisibility(View.VISIBLE);
-                actionBtn.setText(activity.isEnglishActive ? "BOOK NOW" : "ĐẶT VÉ NGAY");
-                actionBtn.setOnClickListener(v -> {
-                    com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
-                    Bundle bundle = new Bundle();
-                    bundle.putString("movie_title", title);
-                    showtimeFrag.setArguments(bundle);
-                    activity.navigateTo(showtimeFrag, false);
-                });
-            }
+        boolean isMovie = "COMING_SOON".equalsIgnoreCase(type) || "NOW_SHOWING".equalsIgnoreCase(type);
+        if (isMovie) {
+            FrameLayout visualBg = view.findViewById(R.id.layout_detail_visual_bg);
+            loadMovieDataAndTrailer(
+                    view,
+                    title,
+                    type,
+                    details,
+                    visualBg,
+                    headerTitleTv,
+                    tagTv,
+                    label1Tv,
+                    value1Tv,
+                    label2Tv,
+                    value2Tv,
+                    synopsisTv,
+                    row1,
+                    row2,
+                    rowsContainer,
+                    actionBtn
+            );
         } else {
             if (rowsContainer != null) {
                 rowsContainer.setVisibility(View.VISIBLE);
@@ -266,6 +120,21 @@ public class ItemDetailFragment extends Fragment {
             if (value1Tv != null) value1Tv.setText(summary);
             if (label2Tv != null) label2Tv.setText(activity.isEnglishActive ? "APPLICABLE CONDITIONS:" : "ĐIỀU KIỆN ÁP DỤNG:");
             if (value2Tv != null) value2Tv.setText(activity.isEnglishActive ? "Applies only for online booking" : "Áp dụng duy nhất khi mua vé trực tuyến");
+            
+            // Hide movie-specific detailed elements
+            TextView subtitleTv = view.findViewById(R.id.tv_detail_subtitle);
+            if (subtitleTv != null) subtitleTv.setVisibility(View.GONE);
+            View badgesRow = view.findViewById(R.id.layout_detail_badges_row);
+            if (badgesRow != null) badgesRow.setVisibility(View.GONE);
+            View genresScroll = view.findViewById(R.id.layout_detail_genres_scroll);
+            if (genresScroll != null) genresScroll.setVisibility(View.GONE);
+            View movieMetadataLayout = view.findViewById(R.id.layout_detail_movie_metadata);
+            if (movieMetadataLayout != null) movieMetadataLayout.setVisibility(View.GONE);
+            TextView synopsisTitleTv = view.findViewById(R.id.tv_detail_synopsis_title);
+            if (synopsisTitleTv != null) {
+                synopsisTitleTv.setText(activity.isEnglishActive ? "PROMOTION DETAILS" : "NỘI DUNG / MÔ TẢ CHI TIẾT");
+            }
+
             if (actionBtn != null) {
                 if (activity.currentUser == null) {
                     actionBtn.setVisibility(View.GONE);
@@ -277,65 +146,42 @@ public class ItemDetailFragment extends Fragment {
                     });
                 }
             }
-        }
-        
-        FrameLayout visualBg = view.findViewById(R.id.layout_detail_visual_bg);
-        if (visualBg != null) {
-            visualBg.removeAllViews();
-            
-            if ("COMING_SOON".equalsIgnoreCase(type) || "NOW_SHOWING".equalsIgnoreCase(type)) {
-                // Play movie video trailer directly into Layout Detail Visual Bg instead of static poster image
-                setupTrailerPlayerDirect(title, visualBg);
-            } else {
+
+            FrameLayout visualBg = view.findViewById(R.id.layout_detail_visual_bg);
+            if (visualBg != null) {
+                visualBg.removeAllViews();
+                
                 ImageView img = new ImageView(getContext());
                 img.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 String posterUrl = activity.getPosterUrlFlexible(title);
                 
-                // Yêu cầu 2: Loading poster with full error/debug listener
                 String resolvedPoster = ImageUtils.resolveImageUrl(posterUrl);
-                Log.i(TAG, "Attempting to load Movie poster: " + resolvedPoster);
+                Log.i(TAG, "Attempting to load Promotion poster: " + resolvedPoster);
                 
                 Glide.with(this)
                     .load(resolvedPoster)
                     .placeholder(R.drawable.ic_ticket)
                     .error(R.drawable.ic_ticket)
-                    .listener(new RequestListener<android.graphics.drawable.Drawable>() {
-                        @Override
-                        public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
-                            Log.e(TAG, "❌ SQLite/API Poster Load Failed for title: " + title + ". Error: " + (e != null ? e.getMessage() : "null"));
-                            if (e != null) {
-                                e.logRootCauses(TAG);
-                            }
-                            return false; 
-                        }
-
-                        @Override
-                        public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model, Target<android.graphics.drawable.Drawable> target, DataSource dataSource, boolean isFirstResource) {
-                            Log.i(TAG, "✅ Movie Poster Loaded Successfully for title: " + title);
-                            return false;
-                        }
-                    })
                     .into(img);
                     
                 visualBg.addView(img);
-            }
 
-            if (tagTv != null) {
-                if (tagTv.getParent() != null) {
-                    ((ViewGroup) tagTv.getParent()).removeView(tagTv);
+                if (tagTv != null) {
+                    if (tagTv.getParent() != null) {
+                        ((ViewGroup) tagTv.getParent()).removeView(tagTv);
+                    }
+                    FrameLayout.LayoutParams tagLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                    tagLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
+                    tagLp.setMargins(32, 32, 32, 32);
+                    tagTv.setLayoutParams(tagLp);
+                    visualBg.addView(tagTv);
                 }
-                FrameLayout.LayoutParams tagLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                tagLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
-                tagLp.setMargins(32, 32, 32, 32);
-                tagTv.setLayoutParams(tagLp);
-                visualBg.addView(tagTv);
             }
         }
-        
-        // Yêu cầu 4: Initialize inline Video Trailer Player in WebView for non-movie promotions or items only
+
+        // Hide inline trailerWebView and container container since we are showing full trailer on top visual area
         final View trailerContainer = view.findViewById(R.id.layout_detail_trailer_container);
-        final WebView trailerWebView = view.findViewById(R.id.web_detail_trailer_player);
         if (trailerContainer != null) {
             trailerContainer.setVisibility(View.GONE);
         }
@@ -347,10 +193,27 @@ public class ItemDetailFragment extends Fragment {
         }
     }
 
-    private void setupTrailerPlayerDirect(String title, FrameLayout visualBg) {
-        if (getContext() == null) return;
+    private void loadMovieDataAndTrailer(
+            final View root,
+            final String title,
+            final String type,
+            final String details,
+            final FrameLayout visualBg,
+            final TextView headerTitleTv,
+            final TextView tagTv,
+            final TextView label1Tv,
+            final TextView value1Tv,
+            final TextView label2Tv,
+            final TextView value2Tv,
+            final TextView synopsisTv,
+            final View row1,
+            final View row2,
+            final View rowsContainer,
+            final com.google.android.material.button.MaterialButton actionBtn) {
+            
+        if (getContext() == null || visualBg == null) return;
         
-        WebView webView = new WebView(getContext());
+        final WebView webView = new WebView(getContext());
         webView.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         
         WebSettings ws = webView.getSettings();
@@ -363,9 +226,103 @@ public class ItemDetailFragment extends Fragment {
         visualBg.removeAllViews();
         visualBg.addView(webView);
 
-        // Default fallbacks for direct experience if API/DB isn't synced
-        String targetVideoId = "vG9tD-Y_R-I"; // Default: Lật mặt 7
+        if (tagTv != null) {
+            if (tagTv.getParent() != null) {
+                ((ViewGroup) tagTv.getParent()).removeView(tagTv);
+            }
+            FrameLayout.LayoutParams tagLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            tagLp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.START;
+            tagLp.setMargins(32, 32, 32, 32);
+            tagTv.setLayoutParams(tagLp);
+            visualBg.addView(tagTv);
+        }
+
+        final int[] durationMinutes = {120};
+        final int[] ageLimit = {18};
+        final String[] country = {"Mỹ"};
+        final String[] description = {details};
+        final String[] language = {"Tiếng Anh (Phụ đề Tiếng Việt)"};
+        final String[] releaseDate = {"2026"};
+        final String[] director = {"Lý Hải"};
+        final String[] finalGenres = {getArguments() != null ? getArguments().getString("genre", "") : ""};
+
+        // SQLite / Local Helper fallback mapper logic
+        if (activity.getMovieDbHelper() != null) {
+            try {
+                android.database.sqlite.SQLiteDatabase db = activity.getMovieDbHelper().getReadableDatabase();
+                android.database.Cursor cursor = db.query("movies", new String[]{"duration", "genre", "release_date"}, "title = ?", new String[]{title}, null, null, null);
+                if (cursor != null) {
+                    if (cursor.moveToFirst()) {
+                        durationMinutes[0] = cursor.getInt(0);
+                        String dbGenre = cursor.getString(1);
+                        if (dbGenre != null && !dbGenre.isEmpty()) {
+                            finalGenres[0] = dbGenre;
+                        }
+                        String dbRelease = cursor.getString(2);
+                        if (dbRelease != null) {
+                            if (dbRelease.startsWith("T")) {
+                                try {
+                                    ageLimit[0] = Integer.parseInt(dbRelease.substring(1));
+                                } catch (Exception ignored) {}
+                            } else if (dbRelease.length() >= 4) {
+                                releaseDate[0] = dbRelease.substring(0, 4);
+                            }
+                        }
+                    }
+                    cursor.close();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed reading fallback SQlite data", e);
+            }
+        }
+        
+        // Setup precise cultural representations based on title patterns
         String lowercaseTitle = title.toLowerCase();
+        if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
+            country[0] = "Nhật Bản";
+            language[0] = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
+            ageLimit[0] = 13;
+            director[0] = "Yuzuru Tachikawa";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("parasite") || lowercaseTitle.contains("exhuma")) {
+            country[0] = "Hàn Quốc";
+            language[0] = "Tiếng Hàn (Phụ đề Tiếng Việt)";
+            ageLimit[0] = 18;
+            director[0] = "Jang Jae-hyun";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("lat mat") || lowercaseTitle.contains("lật mặt")) {
+            country[0] = "Việt Nam";
+            language[0] = "Tiếng Việt";
+            ageLimit[0] = 16;
+            director[0] = "Lý Hải";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("mai")) {
+            country[0] = "Việt Nam";
+            language[0] = "Tiếng Việt";
+            ageLimit[0] = 18;
+            director[0] = "Trấn Thành";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("mùa hè nồng nhiệt") || lowercaseTitle.contains("mua he nong nhiet")) {
+            country[0] = "Trung Quốc";
+            language[0] = "Phụ đề kỹ thuật số";
+            ageLimit[0] = 16;
+            director[0] = "Hứa Triệu Nhân, Hoàng Trường Tác";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("avengers")) {
+            country[0] = "Mỹ";
+            language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
+            ageLimit[0] = 16;
+            director[0] = "Anthony Russo, Joe Russo";
+            releaseDate[0] = "2026";
+        } else if (lowercaseTitle.contains("dune")) {
+            country[0] = "Mỹ";
+            language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
+            ageLimit[0] = 13;
+            director[0] = "Denis Villeneuve";
+            releaseDate[0] = "2026";
+        }
+
+        String targetVideoId = "vG9tD-Y_R-I"; // Default general fallback: Lật Mặt 7
         if (lowercaseTitle.contains("lật mặt") || lowercaseTitle.contains("lat mat")) {
             targetVideoId = "vG9tD-Y_R-I"; // Lật mặt 7 official trailer
         } else if (lowercaseTitle.contains("avengers")) {
@@ -379,16 +336,157 @@ public class ItemDetailFragment extends Fragment {
         } else if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
             targetVideoId = "b9mKzL15_N8"; // Conan Movie official trailer
         }
+        final String fallbackVideoId = targetVideoId;
 
-        // Try to query dynamically from Api Client to see if we can get a live trailerUrl
+        Runnable updateUi = () -> {
+            if (headerTitleTv != null) headerTitleTv.setText(activity.isEnglishActive ? "MOVIE DETAILS" : "CHI TIẾT PHIM");
+            if (tagTv != null) {
+                if ("COMING_SOON".equalsIgnoreCase(type)) {
+                    tagTv.setText(activity.isEnglishActive ? "COMING SOON" : "SẮP CHIẾU");
+                    tagTv.setBackgroundColor(Color.parseColor("#F59E0B"));
+                } else {
+                    tagTv.setText(activity.isEnglishActive ? "NOW SHOWING" : "ĐANG CHIẾU");
+                    tagTv.setBackgroundColor(Color.parseColor("#10B981"));
+                }
+            }
+
+            // Hide old card detail rows container for movies
+            if (rowsContainer != null) rowsContainer.setVisibility(View.GONE);
+            if (row1 != null) row1.setVisibility(View.GONE);
+            if (row2 != null) row2.setVisibility(View.GONE);
+
+            // 1. Bind Subtitle
+            TextView subtitleTv = root.findViewById(R.id.tv_detail_subtitle);
+            if (subtitleTv != null) {
+                String englishTitle = getEnglishTitle(title);
+                if (englishTitle != null && !englishTitle.isEmpty()) {
+                    subtitleTv.setText(englishTitle);
+                    subtitleTv.setVisibility(View.VISIBLE);
+                } else {
+                    subtitleTv.setVisibility(View.GONE);
+                }
+            }
+
+            // 2. Bind Badges row (IMDb, Age limit, Release Year)
+            View badgesRow = root.findViewById(R.id.layout_detail_badges_row);
+            if (badgesRow != null) {
+                badgesRow.setVisibility(View.VISIBLE);
+            }
+            TextView imdbValueTv = root.findViewById(R.id.tv_detail_imdb_value);
+            if (imdbValueTv != null) {
+                double imdbRating = 0.0;
+                String lowerTitle = title.toLowerCase();
+                if (lowerTitle.contains("lật mặt") || lowerTitle.contains("lat mat")) imdbRating = 8.8;
+                else if (lowerTitle.contains("mai")) imdbRating = 8.2;
+                else if (lowerTitle.contains("avengers")) imdbRating = 9.0;
+                else if (lowerTitle.contains("dune")) imdbRating = 8.6;
+                else if (lowerTitle.contains("conan")) imdbRating = 7.9;
+                else if (lowerTitle.contains("mùa hè nồng nhiệt") || lowerTitle.contains("mua he nong nhiet")) imdbRating = 8.5;
+                
+                imdbValueTv.setText(" " + (imdbRating > 0 ? String.valueOf(imdbRating) : "0.0"));
+            }
+            TextView ageValueTv = root.findViewById(R.id.badge_detail_age);
+            if (ageValueTv != null) {
+                ageValueTv.setText("T" + ageLimit[0]);
+            }
+            TextView yearValueTv = root.findViewById(R.id.badge_detail_year);
+            if (yearValueTv != null) {
+                yearValueTv.setText(releaseDate[0]);
+            }
+
+            // 3. Bind dynamic category pills (genres scroll list)
+            View genresScroll = root.findViewById(R.id.layout_detail_genres_scroll);
+            LinearLayout genresContainer = root.findViewById(R.id.layout_detail_genres_container);
+            if (genresScroll != null && genresContainer != null) {
+                genresContainer.removeAllViews();
+                String currGenres = finalGenres[0];
+                if (currGenres != null && !currGenres.isEmpty()) {
+                    genresScroll.setVisibility(View.VISIBLE);
+                    String[] genresArray = currGenres.split("[,•|]");
+                    for (String g : genresArray) {
+                        String trimmed = g.trim();
+                        if (trimmed.isEmpty()) continue;
+                        TextView gTv = new TextView(getContext());
+                        gTv.setText(trimmed);
+                        gTv.setTextColor(Color.parseColor("#E2E8F0"));
+                        gTv.setTextSize(12);
+                        gTv.setTypeface(null, Typeface.BOLD);
+                        gTv.setBackgroundResource(R.drawable.bg_genre_pill);
+                        gTv.setPadding(30, 12, 30, 12);
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        );
+                        lp.setMargins(0, 0, 16, 0);
+                        gTv.setLayoutParams(lp);
+                        genresContainer.addView(gTv);
+                    }
+                } else {
+                    genresScroll.setVisibility(View.GONE);
+                }
+            }
+
+            // 4. Update Synopsis & heading
+            TextView synopsisTitleTv = root.findViewById(R.id.tv_detail_synopsis_title);
+            if (synopsisTitleTv != null) {
+                synopsisTitleTv.setText(activity.isEnglishActive ? "Introduction:" : "Giới thiệu:");
+            }
+            if (synopsisTv != null) {
+                synopsisTv.setText(description[0]);
+                synopsisTv.setVisibility(View.VISIBLE);
+            }
+
+            // 5. Update bottom structured metadata fields
+            View movieMetadataLayout = root.findViewById(R.id.layout_detail_movie_metadata);
+            if (movieMetadataLayout != null) {
+                if ("COMING_SOON".equalsIgnoreCase(type)) {
+                    movieMetadataLayout.setVisibility(View.GONE);
+                } else {
+                    movieMetadataLayout.setVisibility(View.VISIBLE);
+                    TextView metaDurationTv = root.findViewById(R.id.tv_detail_meta_duration);
+                    if (metaDurationTv != null) {
+                        metaDurationTv.setText(durationMinutes[0] + " phút");
+                    }
+                    TextView metaCountryTv = root.findViewById(R.id.tv_detail_meta_country);
+                    if (metaCountryTv != null) {
+                        metaCountryTv.setText(country[0]);
+                    }
+                    TextView metaDirectorTv = root.findViewById(R.id.tv_detail_meta_director);
+                    if (metaDirectorTv != null) {
+                        metaDirectorTv.setText(director[0]);
+                    }
+                }
+            }
+
+            // 6. Action Button for booking ticket
+            if (actionBtn != null) {
+                if ("COMING_SOON".equalsIgnoreCase(type)) {
+                    actionBtn.setVisibility(View.GONE);
+                } else {
+                    actionBtn.setVisibility(View.VISIBLE);
+                    actionBtn.setText(activity.isEnglishActive ? "BOOK NOW" : "ĐẶT VÉ NGAY");
+                    actionBtn.setOnClickListener(v -> {
+                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                        Bundle bundle = new Bundle();
+                        bundle.putString("movie_title", title);
+                        showtimeFrag.setArguments(bundle);
+                        activity.navigateTo(showtimeFrag, false);
+                    });
+                }
+            }
+        };
+
+        // Render UI with local database fallbacks
+        updateUi.run();
+
+        // Single live Retrofit callback
         com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
         if (api != null) {
-            final String fallbackId = targetVideoId;
             api.getMovies(null, 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
                 @Override
                 public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
+                        retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
+                        retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
                     
                     String liveTrailerUrl = null;
                     if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
@@ -396,6 +494,41 @@ public class ItemDetailFragment extends Fragment {
                         if (content != null) {
                             for (com.ptithcm.movieproject.response.MovieResponseDTO dto : content) {
                                 if (dto.getTitle() != null && dto.getTitle().equalsIgnoreCase(title)) {
+                                    if (dto.getCountry() != null && !dto.getCountry().isEmpty()) {
+                                        country[0] = dto.getCountry();
+                                        if (dto.getCountry().equalsIgnoreCase("Việt Nam")) {
+                                            language[0] = "Tiếng Việt";
+                                        } else if (dto.getCountry().equalsIgnoreCase("Hàn Quốc")) {
+                                            language[0] = "Tiếng Hàn (Phụ đề Tiếng Việt)";
+                                        } else if (dto.getCountry().equalsIgnoreCase("Nhật Bản")) {
+                                            language[0] = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
+                                        } else {
+                                            language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
+                                        }
+                                    }
+                                    if (dto.getAgeLimit() != null && dto.getAgeLimit() > 0) {
+                                        ageLimit[0] = dto.getAgeLimit();
+                                    }
+                                    if (dto.getDurationMinutes() != null && dto.getDurationMinutes() > 0) {
+                                        durationMinutes[0] = dto.getDurationMinutes();
+                                    }
+                                    if (dto.getDescription() != null && !dto.getDescription().isEmpty()) {
+                                        description[0] = dto.getDescription();
+                                    }
+                                    if (dto.getReleaseDate() != null && dto.getReleaseDate().length() >= 4) {
+                                        releaseDate[0] = dto.getReleaseDate().substring(0, 4);
+                                    }
+                                    if (dto.getDirectorName() != null && !dto.getDirectorName().isEmpty()) {
+                                        director[0] = dto.getDirectorName();
+                                    }
+                                    if (dto.getGenreNames() != null && !dto.getGenreNames().isEmpty()) {
+                                        StringBuilder sb = new StringBuilder();
+                                        for (int i = 0; i < dto.getGenreNames().size(); i++) {
+                                            if (i > 0) sb.append(", ");
+                                            sb.append(dto.getGenreNames().get(i));
+                                        }
+                                        finalGenres[0] = sb.toString();
+                                    }
                                     liveTrailerUrl = dto.getTrailerUrl();
                                     break;
                                 }
@@ -403,106 +536,51 @@ public class ItemDetailFragment extends Fragment {
                         }
                     }
                     
+                    // Render UI with latest retrieved data
+                    updateUi.run();
+                    
+                    // Load live YouTube trailer or fallback
                     String finalVideoId = extractYoutubeVideoId(liveTrailerUrl);
                     if (finalVideoId == null) {
-                        finalVideoId = fallbackId;
+                        finalVideoId = fallbackVideoId;
                     }
-                    
                     loadYoutubeVideo(webView, finalVideoId);
                 }
 
                 @Override
                 public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
-                    loadYoutubeVideo(webView, fallbackId);
+                    Log.e(TAG, "API fetch failed, reading fallback video id", t);
+                    loadYoutubeVideo(webView, fallbackVideoId);
                 }
             });
         } else {
-            loadYoutubeVideo(webView, targetVideoId);
+            loadYoutubeVideo(webView, fallbackVideoId);
         }
     }
 
-    private void setupTrailerPlayer(String title, String type, View trailerContainer, WebView webView) {
-        // Default fallbacks for direct experience if API/DB isn't synced
-        String targetVideoId = "vG9tD-Y_R-I"; // Default general fallback: Lật Mặt 7
-        String lowercaseTitle = title.toLowerCase();
-        if (lowercaseTitle.contains("lật mặt") || lowercaseTitle.contains("lat mat")) {
-            targetVideoId = "vG9tD-Y_R-I"; // Lật mặt 7 official trailer
-        } else if (lowercaseTitle.contains("avengers")) {
-            targetVideoId = "fT4p87PZtGk"; // Avengers: Secret Wars fan/official
-        } else if (lowercaseTitle.contains("dune")) {
-            targetVideoId = "Way9DexNy3w"; // Dune 3
-        } else if (lowercaseTitle.contains("deadpool")) {
-            targetVideoId = "I7vN_Zrk02A"; // Deadpool 3
-        } else if (lowercaseTitle.contains("mai")) {
-            targetVideoId = "ex3N_N0K86A"; // Mai official trailer
-        } else if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
-            targetVideoId = "b9mKzL15_N8"; // Conan Movie official trailer
+    private String getEnglishTitle(String title) {
+        if (title == null) return "";
+        String t = title.toLowerCase();
+        if (t.contains("mùa hè nồng nhiệt") || t.contains("mua he nong nhiet")) {
+            return "Never-Ending Summer";
+        } else if (t.contains("lật mặt 7") || t.contains("lat mat 7")) {
+            return "One Wish";
+        } else if (t.contains("avengers")) {
+            return "Secret Wars";
+        } else if (t.contains("dune")) {
+            return "Part Three - Messiah";
+        } else if (t.contains("deadpool")) {
+            return "Deadpool & Wolverine";
+        } else if (t.contains("mai")) {
+            return "Mai";
         }
-
-        // Configure WebView parameters for optimal fullscreen autoplaying video stream
-        WebSettings ws = webView.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setDomStorageEnabled(true);
-        ws.setMediaPlaybackRequiresUserGesture(false);
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
-
-        // Try to query dynamically from Api Client to see if we can get a live trailerUrl
-        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api != null) {
-            final String fallbackId = targetVideoId;
-            api.getMovies(null, 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
-                @Override
-                public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
-                    
-                    String liveTrailerUrl = null;
-                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                        java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> content = response.body().getData().getContent();
-                        if (content != null) {
-                            for (com.ptithcm.movieproject.response.MovieResponseDTO dto : content) {
-                                if (dto.getTitle() != null && dto.getTitle().equalsIgnoreCase(title)) {
-                                    liveTrailerUrl = dto.getTrailerUrl();
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    
-                    String finalVideoId = extractYoutubeVideoId(liveTrailerUrl);
-                    if (finalVideoId == null) {
-                        finalVideoId = fallbackId;
-                    }
-                    
-                    if (finalVideoId != null) {
-                        loadYoutubeVideo(webView, finalVideoId);
-                        trailerContainer.setVisibility(View.VISIBLE);
-                    } else {
-                        trailerContainer.setVisibility(View.GONE);
-                    }
-                }
-
-                @Override
-                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
-                    // Fall back to targetVideoId
-                    if (fallbackId != null) {
-                        loadYoutubeVideo(webView, fallbackId);
-                        trailerContainer.setVisibility(View.VISIBLE);
-                    } else {
-                        trailerContainer.setVisibility(View.GONE);
-                    }
-                }
-            });
-        } else {
-            // Offline/Local lookup fallback
-            if (targetVideoId != null) {
-                loadYoutubeVideo(webView, targetVideoId);
-                trailerContainer.setVisibility(View.VISIBLE);
-            } else {
-                trailerContainer.setVisibility(View.GONE);
+        if (title.contains(":")) {
+            String[] parts = title.split(":");
+            if (parts.length > 1) {
+                return parts[1].trim();
             }
         }
+        return "";
     }
 
     private String extractYoutubeVideoId(String ytUrl) {
