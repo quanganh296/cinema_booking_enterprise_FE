@@ -1,13 +1,28 @@
 package com.ptithcm.movieproject.response;
 
+import com.google.gson.annotations.SerializedName;
+
 public class ShowtimeResponse {
     private Long id;
+
+    @SerializedName("movie_id")
     private Long movieId;
+
+    @SerializedName("room_id")
     private Long roomId;
+
+    @SerializedName("start_time")
     private String startTime;
+
+    @SerializedName("end_time")
     private String endTime;
+
+    @SerializedName("base_price")
     private Double basePrice;
+
     private String status;
+
+    @SerializedName("created_at")
     private String createdAt;
 
     public ShowtimeResponse() {}

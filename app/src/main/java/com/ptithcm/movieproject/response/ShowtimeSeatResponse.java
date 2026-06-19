@@ -1,16 +1,36 @@
 package com.ptithcm.movieproject.response;
 
+import com.google.gson.annotations.SerializedName;
+
 public class ShowtimeSeatResponse {
     private Long id;
+
+    @SerializedName("showtime_id")
     private Long showtimeId;
+
+    @SerializedName("seat_id")
     private Long seatId;
+
+    @SerializedName("seat_row")
     private String row;
+
+    @SerializedName("seat_number")
     private Integer seatNumber;
+
+    @SerializedName("seat_code")
     private String seatName;
+
+    @SerializedName("seat_type_id")
     private Long seatTypeId;
+
+    @SerializedName("seat_type_name")
     private String seatTypeName;
+
     private String status;
+
     private Double price;
+
+    @SerializedName("booked_at")
     private String bookedAt;
 
     public ShowtimeSeatResponse() {}
