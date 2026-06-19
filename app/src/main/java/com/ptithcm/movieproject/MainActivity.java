@@ -2830,11 +2830,15 @@ public class MainActivity extends AppCompatActivity {
             card.addView(cardInner);
 
             card.setOnClickListener(v -> {
-                com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
                 Bundle bundle = new Bundle();
-                bundle.putString("movie_title", item.title);
-                showtimeFrag.setArguments(bundle);
-                navigateTo(showtimeFrag, false);
+                bundle.putString("title", item.title);
+                bundle.putString("summary", "");
+                bundle.putString("genre", item.genre);
+                bundle.putString("details", "");
+                bundle.putString("type", "NOW_SHOWING");
+                detailsFrag.setArguments(bundle);
+                navigateTo(detailsFrag, false);
             });
 
             binding.llHotSectionContainer.addView(card);
@@ -3156,11 +3160,15 @@ public class MainActivity extends AppCompatActivity {
 
                         card.setOnClickListener(v -> {
                             dialog.dismiss();
-                            com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                            com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
                             Bundle bundle = new Bundle();
-                            bundle.putString("movie_title", item.title);
-                            showtimeFrag.setArguments(bundle);
-                            navigateTo(showtimeFrag, false);
+                            bundle.putString("title", item.title);
+                            bundle.putString("summary", "");
+                            bundle.putString("genre", item.genre);
+                            bundle.putString("details", "");
+                            bundle.putString("type", "NOW_SHOWING");
+                            detailsFrag.setArguments(bundle);
+                            navigateTo(detailsFrag, false);
                         });
 
                         listContainer.addView(card);

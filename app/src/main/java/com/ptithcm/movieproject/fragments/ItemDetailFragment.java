@@ -250,7 +250,7 @@ public class ItemDetailFragment extends Fragment {
         if (activity.getMovieDbHelper() != null) {
             try {
                 android.database.sqlite.SQLiteDatabase db = activity.getMovieDbHelper().getReadableDatabase();
-                android.database.Cursor cursor = db.query("movies", new String[]{"duration", "genre", "release_date"}, "title = ?", new String[]{title}, null, null, null);
+                android.database.Cursor cursor = db.query("movies", new String[]{"duration", "genre", "release_date", "synopsis"}, "title = ?", new String[]{title}, null, null, null);
                 if (cursor != null) {
                     if (cursor.moveToFirst()) {
                         durationMinutes[0] = cursor.getInt(0);
@@ -267,6 +267,10 @@ public class ItemDetailFragment extends Fragment {
                             } else if (dbRelease.length() >= 4) {
                                 releaseDate[0] = dbRelease.substring(0, 4);
                             }
+                        }
+                        String dbSynopsis = cursor.getString(3);
+                        if (dbSynopsis != null && !dbSynopsis.isEmpty()) {
+                            description[0] = dbSynopsis;
                         }
                     }
                     cursor.close();
@@ -469,6 +473,11 @@ public class ItemDetailFragment extends Fragment {
                         com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
                         Bundle bundle = new Bundle();
                         bundle.putString("movie_title", title);
+                        Bundle fragmentArgs = getArguments();
+                        bundle.putString("movie_summary", fragmentArgs != null ? fragmentArgs.getString("summary", "") : "");
+                        bundle.putString("movie_genre", fragmentArgs != null ? fragmentArgs.getString("genre", "") : "");
+                        bundle.putString("movie_details", details);
+                        bundle.putString("movie_type", type);
                         showtimeFrag.setArguments(bundle);
                         activity.navigateTo(showtimeFrag, false);
                     });

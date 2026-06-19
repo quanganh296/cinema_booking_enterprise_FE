@@ -125,17 +125,25 @@ public class HomeFragment extends Fragment {
             });
         }
 
-        // Configure banner click to open ticket booking
+        // Configure banner click to open movie info
         if (cardBigBanner != null) {
             cardBigBanner.setOnClickListener(v -> {
                 if (!activity.bannerSlides.isEmpty() && activeBannerIndex[0] < activity.bannerSlides.size()) {
                     BannerSlide slide = activity.bannerSlides.get(activeBannerIndex[0]);
-                    if (slide.movieTitleToBook != null && !slide.movieTitleToBook.isEmpty()) {
-                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                    String targetTitle = slide.movieTitleToBook;
+                    if (targetTitle == null || targetTitle.isEmpty()) {
+                        targetTitle = slide.title;
+                    }
+                    if (targetTitle != null && !targetTitle.isEmpty()) {
+                        com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
                         Bundle bundle = new Bundle();
-                        bundle.putString("movie_title", slide.movieTitleToBook);
-                        showtimeFrag.setArguments(bundle);
-                        activity.navigateTo(showtimeFrag, false);
+                        bundle.putString("title", targetTitle);
+                        bundle.putString("summary", "");
+                        bundle.putString("genre", "");
+                        bundle.putString("details", "");
+                        bundle.putString("type", "NOW_SHOWING");
+                        detailsFrag.setArguments(bundle);
+                        activity.navigateTo(detailsFrag, false);
                     }
                 }
             });
@@ -296,12 +304,14 @@ public class HomeFragment extends Fragment {
         row.addView(divider);
 
         row.setOnClickListener(v -> {
+            com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
+            Bundle bundle = new Bundle();
+            bundle.putString("title", title);
             if (isNowShowing) {
-                com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
-                Bundle bundle = new Bundle();
-                bundle.putString("movie_title", title);
-                showtimeFrag.setArguments(bundle);
-                activity.navigateTo(showtimeFrag, false);
+                bundle.putString("summary", "");
+                bundle.putString("genre", genre);
+                bundle.putString("details", "");
+                bundle.putString("type", "NOW_SHOWING");
             } else {
                 com.ptithcm.movieproject.models.ComingSoonMovie found = null;
                 for (com.ptithcm.movieproject.models.ComingSoonMovie m : activity.comingSoonMoviesList) {
@@ -314,16 +324,13 @@ public class HomeFragment extends Fragment {
                 String genreStr = found != null ? found.genre : "";
                 String descStr = found != null ? found.synopsis : "";
 
-                com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
-                Bundle bundle = new Bundle();
-                bundle.putString("title", title);
                 bundle.putString("summary", releaseStr);
                 bundle.putString("genre", genreStr);
                 bundle.putString("details", descStr);
                 bundle.putString("type", "COMING_SOON");
-                detailsFrag.setArguments(bundle);
-                activity.navigateTo(detailsFrag, false);
             }
+            detailsFrag.setArguments(bundle);
+            activity.navigateTo(detailsFrag, false);
         });
         return row;
     }
@@ -406,11 +413,15 @@ public class HomeFragment extends Fragment {
                     itemLayout.setClickable(true);
                     itemLayout.setFocusable(true);
                     itemLayout.setOnClickListener(v -> {
-                        com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment showtimeFrag = new com.ptithcm.movieproject.fragments.ShowtimeSelectionFragment();
+                        com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
                         Bundle bundle = new Bundle();
-                        bundle.putString("movie_title", movie.title);
-                        showtimeFrag.setArguments(bundle);
-                        activity.navigateTo(showtimeFrag, false);
+                        bundle.putString("title", movie.title);
+                        bundle.putString("summary", "");
+                        bundle.putString("genre", movie.genre);
+                        bundle.putString("details", "");
+                        bundle.putString("type", "NOW_SHOWING");
+                        detailsFrag.setArguments(bundle);
+                        activity.navigateTo(detailsFrag, false);
                     });
 
                     llNowShowing.addView(itemLayout);

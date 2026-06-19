@@ -53,6 +53,7 @@ public class ShowtimeSelectionFragment extends Fragment {
         } else {
             activity.bookingMovieTitle = movieTitle;
         }
+        final String finalMovieTitle = movieTitle;
         
         TextView movieTitleTv = view.findViewById(R.id.tv_showtime_movie_title);
         if (movieTitleTv != null) movieTitleTv.setText(movieTitle);
@@ -74,7 +75,15 @@ public class ShowtimeSelectionFragment extends Fragment {
         android.widget.ImageButton backBtn = view.findViewById(R.id.btn_showtime_back);
         if (backBtn != null) {
             backBtn.setOnClickListener(v -> {
-                activity.navigateTo(new com.ptithcm.movieproject.fragments.HomeFragment(), true);
+                com.ptithcm.movieproject.fragments.ItemDetailFragment detailsFrag = new com.ptithcm.movieproject.fragments.ItemDetailFragment();
+                Bundle bundle = new Bundle();
+                bundle.putString("title", args != null ? args.getString("movie_title", finalMovieTitle) : finalMovieTitle);
+                bundle.putString("summary", args != null ? args.getString("movie_summary", "") : "");
+                bundle.putString("genre", args != null ? args.getString("movie_genre", "") : "");
+                bundle.putString("details", args != null ? args.getString("movie_details", "") : "");
+                bundle.putString("type", args != null ? args.getString("movie_type", "NOW_SHOWING") : "NOW_SHOWING");
+                detailsFrag.setArguments(bundle);
+                activity.navigateTo(detailsFrag, false);
             });
         }
         
