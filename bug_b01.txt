@@ -1,0 +1,22 @@
+BUG REPORT: B01 - UI NOT RENDERING DESPITE BACKEND CONNECTIVITY
+
+Symptoms:
+1. The application screen appears completely black on the emulator.
+2. Logcat indicates that backend API calls are successful (e.g., GET /api/v1/movies?status=NOW_SHOWING returns HTTP 200 with data).
+3. UI inspection shows the hierarchy is present but elements may not be rendering correctly or are obscured.
+4. MainActivity seems to be in focus, but the content inside `tab_container` or other layout parts is not visible.
+
+Logs Analysis:
+- Backend calls to 10.0.2.2:8080 are succeeding.
+- Some "Davey!" logs indicate frame skips and potential main thread blocking (e.g., duration=3722ms).
+- No fatal crash logs were found in the immediate vicinity of the issue, suggesting a layout inflation or rendering logic error rather than a crash.
+
+UI State:
+- hierarchy shows `com.aistudio.cinepass.mbooking:id/layout_app_content` is present.
+- `com.aistudio.cinepass.mbooking:id/tab_container` is present but appears to have no children or is not rendering its child fragments correctly.
+
+Possible Causes:
+1. Fragment transaction issue: `navigateTo(new HomeFragment(), true)` might be failing to correctly attach the fragment to the container.
+2. Visibility conflict: Multiple layouts in `activity_main.xml` (login, register, app_content) might have visibility set to `GONE` or overlapping incorrectly.
+3. Data binding issue: If data binding is used, it might not be properly initialized or executing on the main thread.
+4. Resource issues: Images or other resources might be failing to load, causing the UI to hang or render as black if the background color is black.

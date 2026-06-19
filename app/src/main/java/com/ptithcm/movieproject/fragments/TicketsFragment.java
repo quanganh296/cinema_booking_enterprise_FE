@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -270,11 +271,72 @@ public class TicketsFragment extends Fragment {
                         });
                     }
 
+                    // Click paid ticket to view details + QR
+                    if (t.isPaid) {
+                        ticketCard.setOnClickListener(v -> showTicketDetailDialog(t));
+                    }
+
                     ticketCard.addView(cardInner);
                     listContainer.addView(ticketCard);
                 }
             }
         }
+    }
+
+    private void showTicketDetailDialog(Ticket t) {
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getContext());
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(getContext());
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(48, 32, 48, 32);
+
+        float density = getResources().getDisplayMetrics().density;
+
+        // Ticket info
+        String[] lines = {
+            (activity.isEnglishActive ? "Movie" : "Phim") + ": " + t.movieTitle,
+            (activity.isEnglishActive ? "Showtime" : "Suất chiếu") + ": " + t.showtime,
+            (activity.isEnglishActive ? "Seats" : "Ghế") + ": " + t.seats,
+            (activity.isEnglishActive ? "Total" : "Tổng tiền") + ": " + new java.text.DecimalFormat("#,###đ").format(t.total),
+            (activity.isEnglishActive ? "Order Code" : "Mã đơn") + ": " + t.orderCode,
+        };
+        for (String line : lines) {
+            TextView tv = new TextView(getContext());
+            tv.setText(line);
+            tv.setTextColor(Color.parseColor("#E2E8F0"));
+            tv.setTextSize(14);
+            tv.setPadding(0, 0, 0, 8);
+            layout.addView(tv);
+        }
+
+        // Divider
+        View divider = new View(getContext());
+        divider.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, (int)(1 * density)));
+        divider.setBackgroundColor(Color.parseColor("#334155"));
+        divider.setPadding(0, 8, 0, 8);
+        layout.addView(divider);
+
+        // QR Code
+        ImageView ivQr = new ImageView(getContext());
+        int qrSize = (int)(280 * density);
+        ivQr.setLayoutParams(new LinearLayout.LayoutParams(qrSize, qrSize));
+        ivQr.setPadding(0, 16, 0, 16);
+
+        String qrContent = "CINEPASS:" + t.orderCode + "|" + t.movieTitle + "|" + t.seats;
+        android.graphics.Bitmap qrBitmap = com.ptithcm.movieproject.utils.QrGenerator.generateQRCodeBitmap(qrContent, qrSize, qrSize);
+        if (qrBitmap != null) {
+            ivQr.setImageBitmap(qrBitmap);
+        }
+        layout.addView(ivQr);
+
+        builder.setView(layout);
+        builder.setPositiveButton(activity.isEnglishActive ? "SAVE QR" : "LƯU QR", (d, w) -> {
+            if (qrBitmap != null && activity != null) {
+                activity.saveQrBitmapToGallery(qrBitmap);
+            }
+        });
+        builder.setNegativeButton(activity.isEnglishActive ? "CLOSE" : "ĐÓNG", null);
+        builder.show();
     }
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
