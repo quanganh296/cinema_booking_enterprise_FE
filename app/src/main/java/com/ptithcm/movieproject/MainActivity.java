@@ -810,7 +810,7 @@ public class MainActivity extends AppCompatActivity {
             qtyLayout.setOrientation(LinearLayout.HORIZONTAL);
             qtyLayout.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-            com.google.android.material.button.MaterialButton btnMinus = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonStyle);
+            com.google.android.material.button.MaterialButton btnMinus = new com.google.android.material.button.MaterialButton(this, null);
             btnMinus.setText("-");
             btnMinus.setTextColor(Color.WHITE);
             LinearLayout.LayoutParams pLink = new LinearLayout.LayoutParams((int)(34 * density), (int)(34 * density));
@@ -827,7 +827,7 @@ public class MainActivity extends AppCompatActivity {
             tvQty.setPadding((int)(12 * density), 0, (int)(12 * density), 0);
             tvQty.setGravity(android.view.Gravity.CENTER);
 
-            com.google.android.material.button.MaterialButton btnPlus = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonStyle);
+            com.google.android.material.button.MaterialButton btnPlus = new com.google.android.material.button.MaterialButton(this, null);
             btnPlus.setText("+");
             btnPlus.setTextColor(Color.WHITE);
             btnPlus.setLayoutParams(pLink);
@@ -2719,7 +2719,7 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
-    private void chooseRandomHotMovies() {
+    public void chooseRandomHotMovies() {
         if (nowShowingMoviesList.isEmpty()) {
             initDataLists();
         }
@@ -3468,13 +3468,13 @@ public class MainActivity extends AppCompatActivity {
         // Dynamic full screen online error overrides are handled programmatically and reactively
     }
 
-    private void handleBackendSuccess() {
+    public void handleBackendSuccess() {
         isServerOnline = true;
         isBackendAvailable = true;
         updateBackendErrorOverlayUI(false);
     }
 
-    private void handleBackendFailure() {
+    public void handleBackendFailure() {
         isServerOnline = false;
         isBackendAvailable = false;
         updateBackendErrorOverlayUI(true);
@@ -3611,192 +3611,6 @@ public class MainActivity extends AppCompatActivity {
         if (movieDbHelper == null) {
             movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
         }
-        
-        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api == null) {
-            android.util.Log.e("MainActivity", "API Client is null, skipping sync.");
-            handleBackendFailure();
-            return;
-        }
-
-        // 1. Sync NOW_SHOWING (Now Playing) Movies
-        api.getMovies("NOW_SHOWING", 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
-            @Override
-            public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                    handleBackendSuccess();
-                    java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> list = response.body().getData().getContent();
-                    if (list != null && !list.isEmpty()) {
-                        movieDbHelper.clearAllMoviesByType("NOW_SHOWING");
-                        for (com.ptithcm.movieproject.response.MovieResponseDTO item : list) {
-                            String genres = "Hành động, Viễn tưởng";
-                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                    genres = String.join(", ", item.getGenreNames());
-                                } else {
-                                    StringBuilder sb = new StringBuilder();
-                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
-                                        sb.append(item.getGenreNames().get(s));
-                                        if (s < item.getGenreNames().size() - 1) {
-                                            sb.append(", ");
-                                        }
-                                    }
-                                    genres = sb.toString();
-                                }
-                            }
-                            String ageLimitStr = "P";
-                            if (item.getAgeLimit() != null) {
-                                if (item.getAgeLimit() >= 18) ageLimitStr = "T18";
-                                else if (item.getAgeLimit() >= 16) ageLimitStr = "T16";
-                                else if (item.getAgeLimit() >= 13) ageLimitStr = "T13";
-                            }
-                            movieDbHelper.insertOrUpdateMovie(
-                                item.getTitle(),
-                                genres,
-                                ageLimitStr,
-                                item.getDescription(),
-                                item.getPosterUrl(),
-                                item.getPosterUrl(),
-                                "NOW_SHOWING",
-                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
-                            );
-                        }
-                        runOnUiThread(() -> {
-                            nowShowingMoviesList.clear();
-                            nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
-                            chooseRandomHotMovies();
-                        });
-                    }
-                } else {
-                    handleBackendFailure();
-                }
-            }
-
-            @Override
-            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
-                android.util.Log.e("MainActivity", "Failed to fetch NOW_SHOWING: " + t.getMessage());
-                handleBackendFailure();
-            }
-        });
-
-        // 2. Sync COMING_SOON Movies
-        api.getComingSoonMovies(0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
-            @Override
-            public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                    java.util.List<com.ptithcm.movieproject.response.MovieResponseDTO> list = response.body().getData().getContent();
-                    if (list != null && !list.isEmpty()) {
-                        movieDbHelper.clearAllMoviesByType("COMING_SOON");
-                        for (com.ptithcm.movieproject.response.MovieResponseDTO item : list) {
-                            String genres = "Hành động, Viễn tưởng";
-                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                    genres = String.join(", ", item.getGenreNames());
-                                } else {
-                                    StringBuilder sb = new StringBuilder();
-                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
-                                        sb.append(item.getGenreNames().get(s));
-                                        if (s < item.getGenreNames().size() - 1) {
-                                            sb.append(", ");
-                                        }
-                                    }
-                                    genres = sb.toString();
-                                }
-                            }
-                            movieDbHelper.insertOrUpdateMovie(
-                                item.getTitle(),
-                                genres,
-                                item.getReleaseDate() != null ? item.getReleaseDate() : "Coming soon",
-                                item.getDescription(),
-                                item.getPosterUrl(),
-                                item.getPosterUrl(),
-                                "COMING_SOON",
-                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
-                            );
-                        }
-                        runOnUiThread(() -> {
-                            comingSoonMoviesList.clear();
-                            comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
-                        });
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call, Throwable t) {
-                android.util.Log.e("MainActivity", "Failed to fetch COMING_SOON: " + t.getMessage());
-            }
-        });
-
-        // 3. Sync Cinemas
-        api.getAllCinemas().enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>>() {
-            @Override
-            public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                    java.util.List<com.ptithcm.movieproject.response.CinemaResponse> list = response.body().getData();
-                    if (list != null && !list.isEmpty()) {
-                        runOnUiThread(() -> {
-                            cinemasList.clear();
-                            String[] colors = {"#1E3A8A", "#7C2D12", "#065F46", "#B91C1C", "#6B21A8"};
-                            int colorIdx = 0;
-                            for (com.ptithcm.movieproject.response.CinemaResponse cr : list) {
-                                String color = colors[colorIdx % colors.length];
-                                colorIdx++;
-                                cinemasList.add(new com.ptithcm.movieproject.models.Cinema(
-                                    cr.getName(),
-                                    cr.getAddress(),
-                                    "08:30 - Midnight",
-                                    cr.getPhone() != null ? cr.getPhone() : "1900 1234",
-                                    color
-                                ));
-                            }
-                        });
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.CinemaResponse>>> call, Throwable t) {
-                android.util.Log.e("MainActivity", "Failed to load cinemas: " + t.getMessage());
-            }
-        });
-
-        // 4. Sync Promotions
-        api.getAllPromotions().enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>>() {
-            @Override
-            public void onResponse(
-                    retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> call,
-                    retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                    java.util.List<com.ptithcm.movieproject.response.PromotionResponse> list = response.body().getData();
-                    if (list != null && !list.isEmpty()) {
-                        runOnUiThread(() -> {
-                            promotionsList.clear();
-                            for (com.ptithcm.movieproject.response.PromotionResponse pr : list) {
-                                String details = "Mã ưu đãi: " + pr.getCode() + "\nLoại giảm giá: " + pr.getDiscountType() + "\nGiá trị: " + pr.getDiscountValue() + "\nÁp dụng cho đơn từ: " + pr.getMinOrderValue() + "đ\nHạn sử dụng: " + pr.getEndTime();
-                                com.ptithcm.movieproject.models.Promotion p = new com.ptithcm.movieproject.models.Promotion(
-                                    pr.getCode(),
-                                    pr.getDescription() != null ? pr.getDescription() : "Khuyến mãi hấp dẫn",
-                                    details,
-                                    "ic_gift"
-                                );
-                                promotionsList.add(p);
-                            }
-                        });
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<java.util.List<com.ptithcm.movieproject.response.PromotionResponse>>> call, Throwable t) {
-                android.util.Log.e("MainActivity", "Failed to load promotions: " + t.getMessage());
-            }
-        });
+        com.ptithcm.movieproject.network.DataSyncManager.syncDataWithBackendApi(this, movieDbHelper);
     }
 }
