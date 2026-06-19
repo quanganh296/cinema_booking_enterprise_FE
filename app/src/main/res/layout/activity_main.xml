@@ -12,7 +12,7 @@
         android:id="@+id/layout_login"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:visibility="visible">
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -114,16 +114,7 @@
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Guest Mode button -->
-            <Button
-                android:id="@+id/btn_login_guest"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:text="Trải nghiệm trước với tư cách Khách"
-                android:textColor="#CBD5E0"
-                android:textSize="13sp"/>
+            <!-- Guest Mode button removed -->
 
         </LinearLayout>
     </ScrollView>
@@ -428,7 +419,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:visibility="visible">
 
         <!-- Top branding bar -->
         <RelativeLayout
@@ -2949,6 +2940,7 @@
 
                 <!-- Specific details container (Showtimes, dates, tickets etc.) -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_detail_rows_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="12dp"
@@ -3041,6 +3033,41 @@
                     android:textSize="14sp"
                     android:lineSpacingExtra="5dp"
                     android:layout_marginBottom="32dp"/>
+
+                <!-- TRAILER SECTION -->
+                <LinearLayout
+                    android:id="@+id/layout_detail_trailer_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="24dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TRAILER VIDEO"
+                        android:textColor="#94A3B8"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="8dp"
+                        android:letterSpacing="0.05"/>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="200dp"
+                        app:cardCornerRadius="16dp"
+                        app:cardBackgroundColor="#000000"
+                        app:strokeColor="#2E303A"
+                        app:strokeWidth="1dp">
+
+                        <WebView
+                            android:id="@+id/web_detail_trailer_player"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#000000"/>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
                 <!-- Custom Action Button -->
                 <com.google.android.material.button.MaterialButton

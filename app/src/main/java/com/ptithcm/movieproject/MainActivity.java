@@ -248,12 +248,6 @@ public class MainActivity extends AppCompatActivity {
     private void setupAuthScreens() {
         // --- 1. Login Screen Actions ---
         
-        // Guest mode bypass
-        binding.btnLoginGuest.setOnClickListener(v -> {
-            currentUser = null;
-            onAuthSuccess();
-        });
-        
         // Link to switch to Registration Screen
         binding.tvGoRegister.setOnClickListener(v -> {
             binding.layoutLogin.setVisibility(View.GONE);
@@ -3508,10 +3502,10 @@ public class MainActivity extends AppCompatActivity {
                 } else {
                     updateNetworkErrorOverlayUI();
                 }
-                networkCheckHandler.postDelayed(this, 5000);
+                networkCheckHandler.postDelayed(this, 60000);
             }
         };
-        networkCheckHandler.postDelayed(networkCheckRunnable, 5000);
+        networkCheckHandler.postDelayed(networkCheckRunnable, 60000);
     }
 
     public void updateNetworkErrorOverlayUI() {
