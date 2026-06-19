@@ -14,7 +14,7 @@ import java.util.List;
 
 public class MovieDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "movies.db";
-    private static final int DATABASE_VERSION = 5;
+    private static final int DATABASE_VERSION = 6;
 
     public static final String TABLE_MOVIES = "movies";
     public static final String COLUMN_ID = "id";
@@ -42,7 +42,12 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
                 COLUMN_ORIGINAL_URL + " TEXT, " +
                 COLUMN_RESOLVED_URL + " TEXT, " +
                 COLUMN_TYPE + " TEXT, " +
-                COLUMN_DURATION + " INTEGER DEFAULT 120)";
+                COLUMN_DURATION + " INTEGER DEFAULT 120, " +
+                "age_limit INTEGER DEFAULT 16, " +
+                "country TEXT, " +
+                "director TEXT, " +
+                "language TEXT, " +
+                "trailer_url TEXT)";
         db.execSQL(createTable);
 
         String createTicketsTable = "CREATE TABLE tickets (" +
@@ -103,10 +108,14 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
     }
 
     public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type) {
-        insertOrUpdateMovie(title, genre, releaseDate, synopsis, originalUrl, resolvedUrl, type, 120);
+        insertOrUpdateMovie(title, genre, releaseDate, synopsis, originalUrl, resolvedUrl, type, 120, 16, "Việt Nam", "Lý Hải", "Tiếng Việt", "");
     }
 
     public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type, int duration) {
+        insertOrUpdateMovie(title, genre, releaseDate, synopsis, originalUrl, resolvedUrl, type, duration, 16, "Việt Nam", "Lý Hải", "Tiếng Việt", "");
+    }
+
+    public void insertOrUpdateMovie(String title, String genre, String releaseDate, String synopsis, String originalUrl, String resolvedUrl, String type, int duration, int ageLimit, String country, String director, String language, String trailerUrl) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COLUMN_TITLE, title);
@@ -117,12 +126,17 @@ public class MovieDatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_RESOLVED_URL, resolvedUrl);
         values.put(COLUMN_TYPE, type);
         values.put(COLUMN_DURATION, duration);
+        values.put("age_limit", ageLimit);
+        values.put("country", country);
+        values.put("director", director);
+        values.put("language", language);
+        values.put("trailer_url", trailerUrl);
 
         long result = db.insertWithOnConflict(TABLE_MOVIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         if (result == -1) {
             Log.e("MovieDatabaseHelper", "Failed to insert/update movie: " + title);
         } else {
-            Log.d("MovieDatabaseHelper", "Successfully saved movie: " + title + " with pattern: " + resolvedUrl);
+            Log.d("MovieDatabaseHelper", "Successfully saved movie: " + title + " with duration: " + duration);
         }
     }
 

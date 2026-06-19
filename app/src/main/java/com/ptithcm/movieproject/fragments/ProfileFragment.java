@@ -107,11 +107,10 @@ public class ProfileFragment extends Fragment {
             tvProfileDetails.setText(details);
         }
 
-        // Setup Avatar clicks and retrieve from DB
+        // Setup Avatar clicks and retrieve from Prefs
         if (activity.currentUser.avatarUriString == null || activity.currentUser.avatarUriString.isEmpty()) {
-            if (activity.movieDbHelper != null) {
-                activity.currentUser.avatarUriString = activity.movieDbHelper.getUserAvatar(activity.currentUser.email);
-            }
+            android.content.SharedPreferences prefs = activity.getSharedPreferences("CinePass_Avatars", android.content.Context.MODE_PRIVATE);
+            activity.currentUser.avatarUriString = prefs.getString(activity.currentUser.email, null);
         }
         displayAvatar(activity.currentUser.avatarUriString);
 
@@ -225,10 +224,9 @@ public class ProfileFragment extends Fragment {
                 
                 String path = destinationFile.getAbsolutePath();
                 
-                // Save to SQLite Database
-                if (activity.movieDbHelper != null) {
-                    activity.movieDbHelper.saveUserAvatar(activity.currentUser.email, path);
-                }
+                // Save to SharedPreferences
+                android.content.SharedPreferences prefs = activity.getSharedPreferences("CinePass_Avatars", android.content.Context.MODE_PRIVATE);
+                prefs.edit().putString(activity.currentUser.email, path).apply();
                 
                 // Also update memory state
                 activity.currentUser.avatarUriString = path;

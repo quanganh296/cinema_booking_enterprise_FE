@@ -26,6 +26,13 @@ import java.util.List;
 public class HomeFragment extends Fragment {
 
     private MainActivity activity;
+    private Runnable updateBannerUiRunnable;
+
+    public void refreshBannerUI() {
+        if (updateBannerUiRunnable != null) {
+            updateBannerUiRunnable.run();
+        }
+    }
 
     @Nullable
     @Override
@@ -81,7 +88,10 @@ public class HomeFragment extends Fragment {
             }
 
             // Fetch dynamic poster url for the banner from movieDbHelper
-            String posterUrl = activity.getPosterUrlFlexible(slide.movieTitleToBook);
+            String posterUrl = slide.posterUrl;
+            if (posterUrl == null || posterUrl.isEmpty()) {
+                posterUrl = activity.getPosterUrlFlexible(slide.movieTitleToBook);
+            }
             if (bannerBg != null) {
                 if (posterUrl != null && !posterUrl.isEmpty()) {
                     com.bumptech.glide.Glide.with(this)
@@ -108,6 +118,7 @@ public class HomeFragment extends Fragment {
                 }
             }
         };
+        updateBannerUiRunnable = updateBannerUi;
 
         // Configure banner prev/next arrows
         View prevBtn = view.findViewById(R.id.btn_banner_prev);

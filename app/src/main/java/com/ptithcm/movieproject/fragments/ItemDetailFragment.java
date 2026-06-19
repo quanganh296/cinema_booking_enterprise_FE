@@ -243,90 +243,74 @@ public class ItemDetailFragment extends Fragment {
         final String[] description = {details};
         final String[] language = {"Tiếng Anh (Phụ đề Tiếng Việt)"};
         final String[] releaseDate = {"2026"};
-        final String[] director = {"Lý Hải"};
+        final String[] director = {"Christopher Nolan"};
         final String[] finalGenres = {getArguments() != null ? getArguments().getString("genre", "") : ""};
+        final String[] initialTrailerUrl = {null};
 
-        // SQLite / Local Helper fallback mapper logic
-        if (activity.getMovieDbHelper() != null) {
-            try {
-                android.database.sqlite.SQLiteDatabase db = activity.getMovieDbHelper().getReadableDatabase();
-                android.database.Cursor cursor = db.query("movies", new String[]{"duration", "genre", "release_date", "synopsis"}, "title = ?", new String[]{title}, null, null, null);
-                if (cursor != null) {
-                    if (cursor.moveToFirst()) {
-                        durationMinutes[0] = cursor.getInt(0);
-                        String dbGenre = cursor.getString(1);
-                        if (dbGenre != null && !dbGenre.isEmpty()) {
-                            finalGenres[0] = dbGenre;
-                        }
-                        String dbRelease = cursor.getString(2);
-                        if (dbRelease != null) {
-                            if (dbRelease.startsWith("T")) {
-                                try {
-                                    ageLimit[0] = Integer.parseInt(dbRelease.substring(1));
-                                } catch (Exception ignored) {}
-                            } else if (dbRelease.length() >= 4) {
-                                releaseDate[0] = dbRelease.substring(0, 4);
-                            }
-                        }
-                        String dbSynopsis = cursor.getString(3);
-                        if (dbSynopsis != null && !dbSynopsis.isEmpty()) {
-                            description[0] = dbSynopsis;
-                        }
-                    }
-                    cursor.close();
+        // In-memory MySQL cache representation direct from live backend
+        com.ptithcm.movieproject.response.MovieResponseDTO foundMovieDto = null;
+        if (activity != null && activity.movieResponseDTOList != null) {
+            for (com.ptithcm.movieproject.response.MovieResponseDTO dto : activity.movieResponseDTOList) {
+                if (dto.getTitle() != null && dto.getTitle().equalsIgnoreCase(title)) {
+                    foundMovieDto = dto;
+                    break;
                 }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed reading fallback SQlite data", e);
+            }
+        }
+        if (foundMovieDto != null) {
+            durationMinutes[0] = foundMovieDto.getDurationMinutes() != null ? foundMovieDto.getDurationMinutes() : 120;
+            if (foundMovieDto.getGenreNames() != null && !foundMovieDto.getGenreNames().isEmpty()) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    finalGenres[0] = String.join(", ", foundMovieDto.getGenreNames());
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    for (int s = 0; s < foundMovieDto.getGenreNames().size(); s++) {
+                        sb.append(foundMovieDto.getGenreNames().get(s));
+                        if (s < foundMovieDto.getGenreNames().size() - 1) sb.append(", ");
+                    }
+                    finalGenres[0] = sb.toString();
+                }
+            }
+            if (foundMovieDto.getReleaseDate() != null) {
+                if (foundMovieDto.getReleaseDate().length() >= 4) {
+                    releaseDate[0] = foundMovieDto.getReleaseDate().substring(0, 4);
+                } else {
+                    releaseDate[0] = foundMovieDto.getReleaseDate();
+                }
+            }
+            if (foundMovieDto.getDescription() != null && !foundMovieDto.getDescription().isEmpty()) {
+                description[0] = foundMovieDto.getDescription();
+            }
+            if (foundMovieDto.getAgeLimit() != null && foundMovieDto.getAgeLimit() > 0) {
+                ageLimit[0] = foundMovieDto.getAgeLimit();
+            }
+            if (foundMovieDto.getCountry() != null && !foundMovieDto.getCountry().isEmpty()) {
+                country[0] = foundMovieDto.getCountry();
+            }
+            if (foundMovieDto.getDirectorName() != null && !foundMovieDto.getDirectorName().isEmpty()) {
+                director[0] = foundMovieDto.getDirectorName();
+            }
+            
+            // Build direct language representations based on country
+            String countryValue = foundMovieDto.getCountry() != null ? foundMovieDto.getCountry() : "Việt Nam";
+            String langValue = "Tiếng Anh (Phụ đề Tiếng Việt)";
+            if (countryValue.equalsIgnoreCase("Việt Nam")) {
+                langValue = "Tiếng Việt";
+            } else if (countryValue.equalsIgnoreCase("Hàn Quốc")) {
+                langValue = "Tiếng Hàn (Phụ đề Tiếng Việt)";
+            } else if (countryValue.equalsIgnoreCase("Nhật Bản")) {
+                langValue = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
+            }
+            language[0] = langValue;
+
+            if (foundMovieDto.getTrailerUrl() != null && !foundMovieDto.getTrailerUrl().isEmpty()) {
+                initialTrailerUrl[0] = foundMovieDto.getTrailerUrl();
             }
         }
         
-        // Setup precise cultural representations based on title patterns
-        String lowercaseTitle = title.toLowerCase();
-        if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
-            country[0] = "Nhật Bản";
-            language[0] = "Tiếng Nhật (Lồng tiếng & Phụ đề)";
-            ageLimit[0] = 13;
-            director[0] = "Yuzuru Tachikawa";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("parasite") || lowercaseTitle.contains("exhuma")) {
-            country[0] = "Hàn Quốc";
-            language[0] = "Tiếng Hàn (Phụ đề Tiếng Việt)";
-            ageLimit[0] = 18;
-            director[0] = "Jang Jae-hyun";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("lat mat") || lowercaseTitle.contains("lật mặt")) {
-            country[0] = "Việt Nam";
-            language[0] = "Tiếng Việt";
-            ageLimit[0] = 16;
-            director[0] = "Lý Hải";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("mai")) {
-            country[0] = "Việt Nam";
-            language[0] = "Tiếng Việt";
-            ageLimit[0] = 18;
-            director[0] = "Trấn Thành";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("mùa hè nồng nhiệt") || lowercaseTitle.contains("mua he nong nhiet")) {
-            country[0] = "Trung Quốc";
-            language[0] = "Phụ đề kỹ thuật số";
-            ageLimit[0] = 16;
-            director[0] = "Hứa Triệu Nhân, Hoàng Trường Tác";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("avengers")) {
-            country[0] = "Mỹ";
-            language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
-            ageLimit[0] = 16;
-            director[0] = "Anthony Russo, Joe Russo";
-            releaseDate[0] = "2026";
-        } else if (lowercaseTitle.contains("dune")) {
-            country[0] = "Mỹ";
-            language[0] = "Tiếng Anh (Phụ đề Tiếng Việt)";
-            ageLimit[0] = 13;
-            director[0] = "Denis Villeneuve";
-            releaseDate[0] = "2026";
-        }
-
+        // Setup precise cultural representations based on title patterns as fallbacks if not in DB
         String targetVideoId = "vG9tD-Y_R-I"; // Default general fallback: Lật Mặt 7
+        String lowercaseTitle = title.toLowerCase();
         if (lowercaseTitle.contains("lật mặt") || lowercaseTitle.contains("lat mat")) {
             targetVideoId = "vG9tD-Y_R-I"; // Lật mặt 7 official trailer
         } else if (lowercaseTitle.contains("avengers")) {
@@ -339,6 +323,11 @@ public class ItemDetailFragment extends Fragment {
             targetVideoId = "ex3N_N0K86A"; // Mai official trailer
         } else if (lowercaseTitle.contains("conan") || lowercaseTitle.contains("manga")) {
             targetVideoId = "b9mKzL15_N8"; // Conan Movie official trailer
+        }
+
+        String dbExtractedVideoId = extractYoutubeVideoId(initialTrailerUrl[0]);
+        if (dbExtractedVideoId != null) {
+            targetVideoId = dbExtractedVideoId;
         }
         final String fallbackVideoId = targetVideoId;
 
@@ -491,7 +480,13 @@ public class ItemDetailFragment extends Fragment {
         // Single live Retrofit callback
         com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
         if (api != null) {
-            api.getMovies(null, 0, 100).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
+            retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> movieCall;
+            if ("COMING_SOON".equalsIgnoreCase(type)) {
+                movieCall = api.getComingSoonMovies(0, 100);
+            } else {
+                movieCall = api.getMovies("NOW_SHOWING", 0, 100);
+            }
+            movieCall.enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>>() {
                 @Override
                 public void onResponse(
                         retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO>> call,
@@ -526,6 +521,8 @@ public class ItemDetailFragment extends Fragment {
                                     }
                                     if (dto.getReleaseDate() != null && dto.getReleaseDate().length() >= 4) {
                                         releaseDate[0] = dto.getReleaseDate().substring(0, 4);
+                                    } else if (dto.getReleaseDate() != null) {
+                                        releaseDate[0] = dto.getReleaseDate();
                                     }
                                     if (dto.getDirectorName() != null && !dto.getDirectorName().isEmpty()) {
                                         director[0] = dto.getDirectorName();

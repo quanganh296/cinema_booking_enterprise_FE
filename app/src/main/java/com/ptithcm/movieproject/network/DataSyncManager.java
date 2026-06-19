@@ -11,7 +11,6 @@ import com.ptithcm.movieproject.response.CinemaResponse;
 import com.ptithcm.movieproject.response.MovieResponseDTO;
 import com.ptithcm.movieproject.response.PagedResponseMovieResponseDTO;
 import com.ptithcm.movieproject.response.PromotionResponse;
-import com.ptithcm.movieproject.storage.MovieDatabaseHelper;
 import java.util.List;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -20,9 +19,9 @@ import retrofit2.Response;
 public class DataSyncManager {
     private static final String TAG = "DataSyncManager";
 
-    public static void syncDataWithBackendApi(final MainActivity activity, final MovieDatabaseHelper movieDbHelper) {
-        if (movieDbHelper == null || activity == null) {
-            Log.e(TAG, "Database helper or Activity is null, skipping sync.");
+    public static void syncDataWithBackendApi(final MainActivity activity) {
+        if (activity == null) {
+            Log.e(TAG, "Activity is null, skipping sync.");
             return;
         }
         
@@ -33,7 +32,7 @@ public class DataSyncManager {
             return;
         }
 
-        // 1. Sync NOW_SHOWING (Now Playing) Movies
+        // 1. Sync NOW_SHOWING (Now Playing) Movies directly from MySQL Backend
         api.getMovies("NOW_SHOWING", 0, 100).enqueue(new Callback<ApiResponse<PagedResponseMovieResponseDTO>>() {
             @Override
             public void onResponse(
@@ -43,43 +42,47 @@ public class DataSyncManager {
                     activity.handleBackendSuccess();
                     List<MovieResponseDTO> list = response.body().getData().getContent();
                     if (list != null && !list.isEmpty()) {
-                        movieDbHelper.clearAllMoviesByType("NOW_SHOWING");
+                        // Merge into main movieResponseDTOList cache
                         for (MovieResponseDTO item : list) {
-                            String genres = "Hành động, Viễn tưởng";
-                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                    genres = String.join(", ", item.getGenreNames());
-                                } else {
-                                    StringBuilder sb = new StringBuilder();
-                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
-                                        sb.append(item.getGenreNames().get(s));
-                                        if (s < item.getGenreNames().size() - 1) {
-                                            sb.append(", ");
-                                        }
-                                    }
-                                    genres = sb.toString();
+                            boolean exists = false;
+                            for (MovieResponseDTO existing : activity.movieResponseDTOList) {
+                                if (existing.getId() != null && existing.getId().equals(item.getId())) {
+                                    exists = true;
+                                    break;
                                 }
                             }
-                            String ageLimitStr = "P";
-                            if (item.getAgeLimit() != null) {
-                                if (item.getAgeLimit() >= 18) ageLimitStr = "T18";
-                                else if (item.getAgeLimit() >= 16) ageLimitStr = "T16";
-                                else if (item.getAgeLimit() >= 13) ageLimitStr = "T13";
+                            if (!exists) {
+                                activity.movieResponseDTOList.add(item);
                             }
-                            movieDbHelper.insertOrUpdateMovie(
-                                item.getTitle(),
-                                genres,
-                                ageLimitStr,
-                                item.getDescription(),
-                                item.getPosterUrl(),
-                                item.getPosterUrl(),
-                                "NOW_SHOWING",
-                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
-                            );
                         }
+
+                        // Map directly to UI model list without using SQLite
                         activity.runOnUiThread(() -> {
                             activity.nowShowingMoviesList.clear();
-                            activity.nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
+                            for (MovieResponseDTO item : list) {
+                                String genres = "Hành động, Viễn tưởng";
+                                if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                        genres = String.join(", ", item.getGenreNames());
+                                    } else {
+                                        StringBuilder sb = new StringBuilder();
+                                        for (int s = 0; s < item.getGenreNames().size(); s++) {
+                                            sb.append(item.getGenreNames().get(s));
+                                            if (s < item.getGenreNames().size() - 1) {
+                                                sb.append(", ");
+                                            }
+                                        }
+                                        genres = sb.toString();
+                                    }
+                                }
+                                com.ptithcm.movieproject.models.NowShowingMovie nowMovie = new com.ptithcm.movieproject.models.NowShowingMovie(
+                                    item.getTitle(),
+                                    genres,
+                                    item.getPosterUrl() != null ? item.getPosterUrl() : "",
+                                    item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
+                                );
+                                activity.nowShowingMoviesList.add(nowMovie);
+                            }
                             activity.chooseRandomHotMovies();
                         });
                     }
@@ -95,7 +98,7 @@ public class DataSyncManager {
             }
         });
 
-        // 2. Sync COMING_SOON Movies
+        // 2. Sync COMING_SOON Movies directly from MySQL Backend
         api.getComingSoonMovies(0, 100).enqueue(new Callback<ApiResponse<PagedResponseMovieResponseDTO>>() {
             @Override
             public void onResponse(
@@ -104,37 +107,49 @@ public class DataSyncManager {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
                     List<MovieResponseDTO> list = response.body().getData().getContent();
                     if (list != null && !list.isEmpty()) {
-                        movieDbHelper.clearAllMoviesByType("COMING_SOON");
+                        // Merge into main movieResponseDTOList cache
                         for (MovieResponseDTO item : list) {
-                            String genres = "Hành động, Viễn tưởng";
-                            if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                    genres = String.join(", ", item.getGenreNames());
-                                } else {
-                                    StringBuilder sb = new StringBuilder();
-                                    for (int s = 0; s < item.getGenreNames().size(); s++) {
-                                        sb.append(item.getGenreNames().get(s));
-                                        if (s < item.getGenreNames().size() - 1) {
-                                            sb.append(", ");
-                                        }
-                                    }
-                                    genres = sb.toString();
+                            boolean exists = false;
+                            for (MovieResponseDTO existing : activity.movieResponseDTOList) {
+                                if (existing.getId() != null && existing.getId().equals(item.getId())) {
+                                    exists = true;
+                                    break;
                                 }
                             }
-                            movieDbHelper.insertOrUpdateMovie(
-                                item.getTitle(),
-                                genres,
-                                item.getReleaseDate() != null ? item.getReleaseDate() : "Coming soon",
-                                item.getDescription(),
-                                item.getPosterUrl(),
-                                item.getPosterUrl(),
-                                "COMING_SOON",
-                                item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
-                            );
+                            if (!exists) {
+                                activity.movieResponseDTOList.add(item);
+                            }
                         }
+
+                        // Map directly to UI model list without using SQLite
                         activity.runOnUiThread(() -> {
                             activity.comingSoonMoviesList.clear();
-                            activity.comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
+                            for (MovieResponseDTO item : list) {
+                                String genres = "Hành động, Viễn tưởng";
+                                if (item.getGenreNames() != null && !item.getGenreNames().isEmpty()) {
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                        genres = String.join(", ", item.getGenreNames());
+                                    } else {
+                                        StringBuilder sb = new StringBuilder();
+                                        for (int s = 0; s < item.getGenreNames().size(); s++) {
+                                            sb.append(item.getGenreNames().get(s));
+                                            if (s < item.getGenreNames().size() - 1) {
+                                                sb.append(", ");
+                                            }
+                                        }
+                                        genres = sb.toString();
+                                    }
+                                }
+                                com.ptithcm.movieproject.models.ComingSoonMovie soonMovie = new com.ptithcm.movieproject.models.ComingSoonMovie(
+                                    item.getTitle(),
+                                    item.getReleaseDate() != null ? item.getReleaseDate() : "Coming soon",
+                                    genres,
+                                    item.getDescription() != null ? item.getDescription() : "",
+                                    item.getPosterUrl() != null ? item.getPosterUrl() : "",
+                                    item.getDurationMinutes() != null ? item.getDurationMinutes() : 120
+                                );
+                                activity.comingSoonMoviesList.add(soonMovie);
+                            }
                         });
                     }
                 }

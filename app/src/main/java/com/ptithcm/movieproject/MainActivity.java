@@ -63,10 +63,10 @@ public class MainActivity extends AppCompatActivity {
     public final List<Ticket> bookedTickets = new ArrayList<>();
     public final List<NowShowingMovie> nowShowingMoviesList = new ArrayList<>();
     public final List<ComingSoonMovie> comingSoonMoviesList = new ArrayList<>();
+    public final List<com.ptithcm.movieproject.response.MovieResponseDTO> movieResponseDTOList = new ArrayList<>();
     public final List<Promotion> promotionsList = new ArrayList<>();
     public final List<String> selectedHotMovieTitles = new ArrayList<>();
     public final List<Cinema> cinemasList = new ArrayList<>();
-    public com.ptithcm.movieproject.storage.MovieDatabaseHelper movieDbHelper;
     public boolean isBookingPending = false;
     public ActivityMainBinding binding;
     public boolean isEnglishActive = false;
@@ -1765,8 +1765,8 @@ public class MainActivity extends AppCompatActivity {
         return cinemasList;
     }
 
-    public com.ptithcm.movieproject.storage.MovieDatabaseHelper getMovieDbHelper() {
-        return movieDbHelper;
+    public Object getMovieDbHelper() {
+        return null;
     }
 
     public void initializeCinemasList() {
@@ -1870,13 +1870,6 @@ public class MainActivity extends AppCompatActivity {
 
     public void saveBookedTicketsToPrefs() {
         try {
-            if (movieDbHelper != null) {
-                for (Ticket t : bookedTickets) {
-                    if (t.isPaid) {
-                        movieDbHelper.insertOrUpdateTicket(t);
-                    }
-                }
-            }
             android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
             android.content.SharedPreferences.Editor editor = prefs.edit();
             com.google.gson.Gson gson = new com.google.gson.Gson();
@@ -1898,28 +1891,14 @@ public class MainActivity extends AppCompatActivity {
     private void loadBookedTicketsFromPrefs() {
         try {
             bookedTickets.clear();
-            if (movieDbHelper != null) {
-                List<com.ptithcm.movieproject.models.Ticket> dbTickets = movieDbHelper.getAllTickets();
-                if (dbTickets != null && !dbTickets.isEmpty()) {
-                    for (com.ptithcm.movieproject.models.Ticket t : dbTickets) {
-                        MainActivity.Ticket mt = new MainActivity.Ticket(
-                            t.userEmail, t.movieTitle, t.showtime, t.seats, t.orderCode, t.isPaid,
-                            t.subtotalTicket, t.subtotalFood, t.discount, t.total, t.bookingDate, t.bookingTimestamp, t.synced
-                        );
-                        bookedTickets.add(mt);
-                    }
-                }
-            }
-            if (bookedTickets.isEmpty()) {
-                android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-                String json = prefs.getString("booked_tickets", null);
-                if (json != null) {
-                    com.google.gson.Gson gson = new com.google.gson.Gson();
-                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MainActivity.Ticket>>(){}.getType();
-                    ArrayList<MainActivity.Ticket> loaded = gson.fromJson(json, type);
-                    if (loaded != null) {
-                        bookedTickets.addAll(loaded);
-                    }
+            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+            String json = prefs.getString("booked_tickets", null);
+            if (json != null) {
+                com.google.gson.Gson gson = new com.google.gson.Gson();
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MainActivity.Ticket>>(){}.getType();
+                ArrayList<MainActivity.Ticket> loaded = gson.fromJson(json, type);
+                if (loaded != null) {
+                    bookedTickets.addAll(loaded);
                 }
             }
         } catch (Exception e) {
@@ -1946,9 +1925,6 @@ public class MainActivity extends AppCompatActivity {
                 if (elapsed >= 10 * 60 * 1000) { // 10 minutes limit
                     iterator.remove();
                     changed = true;
-                    if (movieDbHelper != null) {
-                        movieDbHelper.deleteTicket(t.orderCode);
-                    }
                 }
             }
         }
@@ -2614,32 +2590,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public String getPosterUrlFlexible(String title) {
-        if (movieDbHelper == null) return null;
-        String url = movieDbHelper.getResolvedUrlByTitle(title);
-        if (url != null && !url.isEmpty()) return url;
-        
-        String origUrl = movieDbHelper.getOriginalUrlByTitle(title);
-        if (origUrl != null && !origUrl.isEmpty() && (origUrl.endsWith(".jpg") || origUrl.endsWith(".png") || origUrl.contains("vcdn.cloud") || origUrl.contains("/cache/"))) {
-            return origUrl;
-        }
-
-        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getReadableDatabase();
-        if (db != null) {
-            android.database.Cursor cursor = db.rawQuery("SELECT " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + ", " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_ORIGINAL_URL + " FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES + " WHERE LOWER(" + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + ") LIKE ?", new String[]{"%" + title.toLowerCase().trim() + "%"});
-            if (cursor != null) {
-                if (cursor.moveToFirst()) {
-                    String subResolved = cursor.getString(0);
-                    String subOrig = cursor.getString(1);
-                    if (subResolved != null && !subResolved.isEmpty()) {
-                        cursor.close();
-                        return subResolved;
-                    }
-                    if (subOrig != null && !subOrig.isEmpty() && (subOrig.endsWith(".jpg") || subOrig.endsWith(".png") || subOrig.contains("vcdn.cloud") || subOrig.contains("/cache/"))) {
-                        cursor.close();
-                        return subOrig;
+        if (title == null || title.isEmpty()) return null;
+        String cleanTitle = title.toLowerCase().replace("[16+]", "").trim();
+        for (com.ptithcm.movieproject.response.MovieResponseDTO m : movieResponseDTOList) {
+            if (m.getTitle() != null) {
+                String mTitle = m.getTitle().toLowerCase().replace("[16+]", "").trim();
+                if (mTitle.equalsIgnoreCase(cleanTitle) || mTitle.contains(cleanTitle) || cleanTitle.contains(mTitle)) {
+                    if (m.getPosterUrl() != null && !m.getPosterUrl().isEmpty()) {
+                        return m.getPosterUrl();
                     }
                 }
-                cursor.close();
             }
         }
         return null;
@@ -2697,32 +2657,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public String getMovieTitleByPosterUrl(String url) {
-        if (url == null || url.isEmpty() || movieDbHelper == null) return null;
-        android.database.sqlite.SQLiteDatabase db = movieDbHelper.getReadableDatabase();
-        if (db != null) {
-            android.database.Cursor cursor = db.rawQuery(
-                "SELECT " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_TITLE + 
-                " FROM " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.TABLE_MOVIES + 
-                " WHERE " + com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_RESOLVED_URL + " = ? OR " +
-                com.ptithcm.movieproject.storage.MovieDatabaseHelper.COLUMN_ORIGINAL_URL + " = ?",
-                new String[]{url, url}
-            );
-            if (cursor != null) {
-                if (cursor.moveToFirst()) {
-                    String title = cursor.getString(0);
-                    cursor.close();
-                    return title;
-                }
-                cursor.close();
+        if (url == null || url.isEmpty()) return null;
+        for (com.ptithcm.movieproject.response.MovieResponseDTO m : movieResponseDTOList) {
+            if (m.getPosterUrl() != null && m.getPosterUrl().equalsIgnoreCase(url)) {
+                return m.getTitle();
             }
         }
-        return null;
+        return parseMovieTitleFromUrl(url);
     }
 
     public void chooseRandomHotMovies() {
-        if (nowShowingMoviesList.isEmpty()) {
-            initDataLists();
-        }
+        initDataLists();
         selectedHotMovieTitles.clear();
         List<NowShowingMovie> temp = new ArrayList<>(nowShowingMoviesList);
         java.util.Collections.shuffle(temp);
@@ -2734,6 +2679,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void run() {
                 populateHotMoviesSection();
+                if (activeFragment instanceof com.ptithcm.movieproject.fragments.HomeFragment) {
+                    ((com.ptithcm.movieproject.fragments.HomeFragment) activeFragment).refreshBannerUI();
+                }
             }
         });
     }
@@ -2846,18 +2794,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initDataLists() {
-        if (movieDbHelper == null) {
-            movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
-        }
-
-        // Retrieve lists dynamically from database (synced from dynamic backend API)
-        nowShowingMoviesList.clear();
-        comingSoonMoviesList.clear();
-        // Do not clear promotionsList here to preserve the dynamic API fetched promotions list
-
-        nowShowingMoviesList.addAll(movieDbHelper.getAllNowShowing());
-        comingSoonMoviesList.addAll(movieDbHelper.getAllComingSoon());
-
+        // Retrieve lists dynamically – now we don't have SQLite, they are fetched directly from the MySQL API and stored in-memory in nowShowingMoviesList and comingSoonMoviesList
         // Dynamically add banner slides based on downloaded NOW_SHOWING or COMING_SOON movies
         bannerSlides.clear();
         if (!nowShowingMoviesList.isEmpty()) {
@@ -2871,7 +2808,8 @@ public class MainActivity extends AppCompatActivity {
                     m.title.toUpperCase(),
                     "Khởi chiếu từ hôm nay",
                     Color.parseColor(colors[i % colors.length]),
-                    m.title
+                    m.title,
+                    m.cardPosterImgUrl
                 ));
             }
         }
@@ -3608,9 +3546,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void syncDataWithBackendApi() {
-        if (movieDbHelper == null) {
-            movieDbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
-        }
-        com.ptithcm.movieproject.network.DataSyncManager.syncDataWithBackendApi(this, movieDbHelper);
+        com.ptithcm.movieproject.network.DataSyncManager.syncDataWithBackendApi(this);
     }
 }
