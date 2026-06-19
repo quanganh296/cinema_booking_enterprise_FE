@@ -97,6 +97,8 @@ public class MainActivity extends AppCompatActivity {
     public String bookingMovieTitle = "";
     public String bookingShowtime = "";
     public java.util.List<Long> bookingSelectedSeatIds = new java.util.ArrayList<>();
+    public Long currentBookingId = null;
+    public String currentOrderCode = null;
 
     private final android.os.Handler ticketPruneHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable ticketPruneRunnable = new Runnable() {
@@ -877,8 +879,157 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             binding.layoutBooking.setVisibility(View.GONE);
-            setupPaymentFlow(movieTitle, showtime, selectedSeats, subtotalSeatsPrice[0], subtotalFoodPrice[0], discountPrice[0], billTotalPrice[0]);
+            startCreateBookingAndPayment(movieTitle, showtime, selectedSeats, subtotalSeatsPrice[0], subtotalFoodPrice[0], discountPrice[0], billTotalPrice[0]);
         });
+    }
+
+    public void startCreateBookingAndPayment(final String movieTitle, final String showtime, final List<String> selectedSeats, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        currentBookingId = null;
+        currentOrderCode = null;
+
+        if (!isNetworkAvailable || !isBackendAvailable) {
+            setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
+            return;
+        }
+
+        long showtimeId = getSharedPreferences("CinePass_Prefs", MODE_PRIVATE).getLong("current_showtime_id", -1L);
+        if (showtimeId == -1L || currentUser == null) {
+            setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
+            return;
+        }
+
+        Toast.makeText(this, isEnglishActive ? "Creating booking..." : "Đang tạo đơn đặt vé...", Toast.LENGTH_SHORT).show();
+
+        java.util.List<Long> seatIds = new java.util.ArrayList<>(bookingSelectedSeatIds);
+        if (seatIds.isEmpty()) {
+            for (int i = 0; i < selectedSeats.size(); i++) {
+                seatIds.add((long) (i + 1));
+            }
+        }
+
+        com.ptithcm.movieproject.models.BookingRequest bookingReq = new com.ptithcm.movieproject.models.BookingRequest(
+            currentUser.id, showtimeId, seatIds
+        );
+
+        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+        api.createBooking(bookingReq).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                    com.ptithcm.movieproject.response.BookingResponse bookingRes = response.body().getData();
+                    currentBookingId = bookingRes.getId();
+                    Long bookingId = bookingRes.getId();
+
+                    api.createSePayQrPayment(bookingId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>>() {
+                        @Override
+                        public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> response2) {
+                            if (response2.isSuccessful() && response2.body() != null && response2.body().isSuccess() && response2.body().getData() != null) {
+                                com.ptithcm.movieproject.response.SePayQrResponse qrData = response2.body().getData();
+                                currentOrderCode = qrData.getOrderCode();
+                                runOnUiThread(() -> {
+                                    setupPaymentFlowWithQR(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost,
+                                        qrData.getQrUrl(), qrData.getOrderCode(), bookingId);
+                                });
+                            } else {
+                                runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, Throwable t2) {
+                            runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+                        }
+                    });
+                } else {
+                    runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, Throwable t) {
+                runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+            }
+        });
+    }
+
+    public void setupPaymentFlowWithQR(final String movieTitle, final String showtime, final List<String> selectedSeats,
+            final double seatSub, final double foodSub, final double discount, final double totalCost,
+            final String qrUrl, final String orderCode, final Long bookingId) {
+        binding.layoutPaymentScreen.setVisibility(View.VISIBLE);
+
+        final StringBuilder sb = new StringBuilder();
+        for (int s = 0; s < selectedSeats.size(); s++) {
+            sb.append(selectedSeats.get(s));
+            if (s < selectedSeats.size() - 1) sb.append(", ");
+        }
+
+        final String effectiveCode = orderCode != null ? orderCode : ("CP-" + (10000 + new Random().nextInt(90000)));
+        binding.tvPaymentBankMemo.setText(effectiveCode);
+
+        binding.btnPaymentBack.setOnClickListener(v -> {
+            if (paymentCountDownTimer != null) paymentCountDownTimer.cancel();
+            if (paymentPollRunnable != null) paymentPollHandler.removeCallbacks(paymentPollRunnable);
+            binding.layoutPaymentScreen.setVisibility(View.GONE);
+            binding.layoutBooking.setVisibility(View.VISIBLE);
+        });
+
+        binding.btnPaymentCancel.setOnClickListener(v -> {
+            cancelActivePaymentTimerAndClearRAM(effectiveCode);
+        });
+
+        binding.btnPaymentSaveQr.setOnClickListener(v -> {
+            saveQrBitmapToGallery(currentQrBitmap);
+        });
+
+        binding.tvPaymentMovieTitle.setText(movieTitle);
+        binding.tvPaymentShowtime.setText((isEnglishActive ? "Showtime: " : "Suất chiếu: ") + showtime);
+        binding.tvPaymentSeats.setText((isEnglishActive ? "Seats: " : "Ghế ngồi: ") + sb.toString());
+
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#,###đ");
+        if (foodSub > 0) {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: Custom Combo x2 (85,000đ)" : "Đồ ăn/nước: Bắp ngọt & nước ngọt x2 (85.000đ)");
+        } else {
+            binding.tvPaymentPopcorn.setText(isEnglishActive ? "Popcorn/Drink: None" : "Đồ ăn/nước: Không");
+        }
+
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", new java.util.Locale("vi"));
+        final String dateString = format.format(new java.util.Date());
+        binding.tvPaymentBookingDate.setText((isEnglishActive ? "Booking date: " : "Ngày đặt vé: ") + dateString);
+        binding.tvPaymentTotalPrice.setText(df.format(totalCost));
+
+        // Load QR from backend URL
+        if (qrUrl != null && !qrUrl.isEmpty()) {
+            com.bumptech.glide.Glide.with(MainActivity.this)
+                .asBitmap()
+                .load(qrUrl)
+                .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+                    @Override
+                    public void onResourceReady(@androidx.annotation.NonNull android.graphics.Bitmap resource, @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                        currentQrBitmap = resource;
+                        binding.ivPaymentQrImage.setImageBitmap(resource);
+                    }
+                    @Override
+                    public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
+                        currentQrBitmap = null;
+                        binding.ivPaymentQrImage.setImageBitmap(null);
+                    }
+                    @Override
+                    public void onLoadFailed(@androidx.annotation.Nullable android.graphics.drawable.Drawable errorDrawable) {
+                        generateLocalZxingFallback(totalCost, effectiveCode);
+                    }
+                });
+        } else {
+            generateLocalZxingFallback(totalCost, effectiveCode);
+        }
+
+        // Show confirm button
+        binding.btnPaymentConfirmCta.setVisibility(View.VISIBLE);
+        binding.btnPaymentConfirmCta.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, (int)(52 * getResources().getDisplayMetrics().density)
+        ));
+        setupPaymentConfirmButton(effectiveCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+
+        initTicketCacheAndPolling(effectiveCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
     }
 
     public void setupPaymentFlow(final String movieTitle, final String showtime, final List<String> selectedSeats, final double seatSub, final double foodSub, final double discount, final double totalCost) {
@@ -951,56 +1102,62 @@ public class MainActivity extends AppCompatActivity {
         
         binding.tvPaymentTotalPrice.setText(df.format(totalCost));
 
-        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api != null && isNetworkAvailable && isBackendAvailable) {
-            api.generatePaymentQR(123L, totalCost, memoCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>>() {
-                @Override
-                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> response) {
-                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                        com.ptithcm.movieproject.response.QRGenerationResponse qrData = response.body().getData();
-                        String qrImageUrl = qrData.getQrImageUrl();
-                        String paymentCode = qrData.getPaymentCode();
-                        
-                        final String finalCode = paymentCode != null ? paymentCode : memoCode;
-                        binding.tvPaymentBankMemo.setText(finalCode);
-                        
-                        com.bumptech.glide.Glide.with(MainActivity.this)
-                            .asBitmap()
-                            .load(qrImageUrl)
-                            .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
-                                @Override
-                                public void onResourceReady(@androidx.annotation.NonNull android.graphics.Bitmap resource, @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
-                                    currentQrBitmap = resource;
-                                    binding.ivPaymentQrImage.setImageBitmap(resource);
-                                }
-                                @Override
-                                public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
-                                    currentQrBitmap = null;
-                                    binding.ivPaymentQrImage.setImageBitmap(null);
-                                }
-                                @Override
-                                public void onLoadFailed(@androidx.annotation.Nullable android.graphics.drawable.Drawable errorDrawable) {
-                                    generateLocalZxingFallback(totalCost, finalCode);
-                                }
-                            });
-                        
-                        initTicketCacheAndPolling(finalCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-                    } else {
-                        generateLocalZxingFallback(totalCost, memoCode);
-                        initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-                    }
-                }
+        // Fallback: use local Zxing QR generation
+        generateLocalZxingFallback(totalCost, memoCode);
+        initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
 
-                @Override
-                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, Throwable t) {
-                    generateLocalZxingFallback(totalCost, memoCode);
-                    initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-                }
-            });
-        } else {
-            generateLocalZxingFallback(totalCost, memoCode);
-            initTicketCacheAndPolling(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
-        }
+        // Show confirm button and set handler
+        binding.btnPaymentConfirmCta.setVisibility(View.VISIBLE);
+        binding.btnPaymentConfirmCta.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, (int)(52 * getResources().getDisplayMetrics().density)
+        ));
+        setupPaymentConfirmButton(memoCode, movieTitle, showtime, sb.toString(), seatSub, foodSub, discount, totalCost);
+    }
+
+    private void setupPaymentConfirmButton(final String memoCode, final String movieTitle, final String showtime,
+            final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        binding.btnPaymentConfirmCta.setOnClickListener(v -> {
+            String codeToCheck = currentOrderCode != null ? currentOrderCode : memoCode;
+            com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
+            if (api != null && isNetworkAvailable && isBackendAvailable && codeToCheck != null) {
+                api.checkSePayPaymentStatus(codeToCheck).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<String>>() {
+                    @Override
+                    public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<String>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<String>> response) {
+                        if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
+                            String status = response.body().getData();
+                            if ("SUCCESS".equalsIgnoreCase(status)) {
+                                if (paymentPollRunnable != null) paymentPollHandler.removeCallbacks(paymentPollRunnable);
+                                handlePaymentSuccessFlow(codeToCheck, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+                                return;
+                            }
+                        }
+                        runOnUiThread(() -> showConfirmPaymentDialog(codeToCheck, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost));
+                    }
+
+                    @Override
+                    public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<String>> call, Throwable t) {
+                        runOnUiThread(() -> showConfirmPaymentDialog(codeToCheck, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost));
+                    }
+                });
+            } else {
+                showConfirmPaymentDialog(codeToCheck, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+            }
+        });
+    }
+
+    private void showConfirmPaymentDialog(final String memoCode, final String movieTitle, final String showtime,
+            final String seatsStr, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        new android.app.AlertDialog.Builder(MainActivity.this)
+            .setTitle(isEnglishActive ? "CONFIRM PAYMENT" : "XÁC NHẬN THANH TOÁN")
+            .setMessage(isEnglishActive ?
+                "Please make sure you have completed the bank transfer to the account shown in the QR code.\n\nOrder Code: " + memoCode + "\n\nClick 'Confirm' to save your booking locally." :
+                "Vui lòng đảm bảo bạn đã hoàn tất chuyển khoản đến tài khoản hiển thị trong mã QR.\n\nMã đơn hàng: " + memoCode + "\n\nNhấn 'Xác nhận' để lưu vé.")
+            .setPositiveButton(isEnglishActive ? "CONFIRM" : "XÁC NHẬN", (dialog, which) -> {
+                if (paymentPollRunnable != null) paymentPollHandler.removeCallbacks(paymentPollRunnable);
+                handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+            })
+            .setNegativeButton(isEnglishActive ? "Cancel" : "Hủy", null)
+            .show();
     }
 
     private void generateLocalZxingFallback(double totalCost, String memoCode) {
@@ -1100,56 +1257,9 @@ public class MainActivity extends AppCompatActivity {
         binding.tvPaymentTotalPrice.setText(df.format(t.total));
         binding.tvPaymentBankMemo.setText(t.orderCode);
 
-        com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api != null && isNetworkAvailable && isBackendAvailable) {
-            api.generatePaymentQR(123L, t.total, t.orderCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>>() {
-                @Override
-                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> response) {
-                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                        com.ptithcm.movieproject.response.QRGenerationResponse qrData = response.body().getData();
-                        String qrImageUrl = qrData.getQrImageUrl();
-                        String paymentCode = qrData.getPaymentCode();
-                        
-                        final String finalCode = paymentCode != null ? paymentCode : t.orderCode;
-                        binding.tvPaymentBankMemo.setText(finalCode);
-                        
-                        com.bumptech.glide.Glide.with(MainActivity.this)
-                            .asBitmap()
-                            .load(qrImageUrl)
-                            .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
-                                @Override
-                                public void onResourceReady(@androidx.annotation.NonNull android.graphics.Bitmap resource, @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
-                                    currentQrBitmap = resource;
-                                    binding.ivPaymentQrImage.setImageBitmap(resource);
-                                }
-                                @Override
-                                public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
-                                    currentQrBitmap = null;
-                                    binding.ivPaymentQrImage.setImageBitmap(null);
-                                }
-                                @Override
-                                public void onLoadFailed(@androidx.annotation.Nullable android.graphics.drawable.Drawable errorDrawable) {
-                                    generateLocalZxingFallback(t.total, finalCode);
-                                }
-                            });
-                        
-                        resumeTicketCacheAndPolling(t, finalCode);
-                    } else {
-                        generateLocalZxingFallback(t.total, t.orderCode);
-                        resumeTicketCacheAndPolling(t, t.orderCode);
-                    }
-                }
-
-                @Override
-                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.QRGenerationResponse>> call, Throwable tReq) {
-                    generateLocalZxingFallback(t.total, t.orderCode);
-                    resumeTicketCacheAndPolling(t, t.orderCode);
-                }
-            });
-        } else {
-            generateLocalZxingFallback(t.total, t.orderCode);
-            resumeTicketCacheAndPolling(t, t.orderCode);
-        }
+        // Fallback local QR (resume flow doesn't have booking ID for server-side QR)
+        generateLocalZxingFallback(t.total, t.orderCode);
+        resumeTicketCacheAndPolling(t, t.orderCode);
     }
 
     private void resumeTicketCacheAndPolling(final com.ptithcm.movieproject.models.Ticket t, final String resolvedCode) {
@@ -1219,9 +1329,9 @@ public class MainActivity extends AppCompatActivity {
 
         // backend status synchronizer call (to release seats & mark Booking as CANCELLED/FAILED)
         com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api != null && isNetworkAvailable && isBackendAvailable) {
+        if (api != null && isNetworkAvailable && isBackendAvailable && currentBookingId != null) {
             Long userId = currentUser != null ? currentUser.id : 1L;
-            api.cancelBooking(123L, userId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
+            api.cancelBooking(currentBookingId, userId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
                 @Override
                 public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> response) {
                     android.util.Log.d("MainActivity", "Seat state released & booking CANCELLED on backend server.");
@@ -1233,6 +1343,8 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
+        currentBookingId = null;
+        currentOrderCode = null;
 
         binding.layoutPaymentScreen.setVisibility(View.GONE);
         binding.layoutBooking.setVisibility(View.VISIBLE);
@@ -1254,11 +1366,11 @@ public class MainActivity extends AppCompatActivity {
                 
                 com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
                 if (api != null && isNetworkAvailable && isBackendAvailable) {
-                    api.checkPaymentStatus(memoCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>>() {
+                    api.checkSePayPaymentStatus(memoCode).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<String>>() {
                         @Override
-                        public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> response) {
+                        public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<String>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<String>> response) {
                             if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
-                                String status = response.body().getData().getStatus();
+                                String status = response.body().getData();
                                 android.util.Log.d("MainActivity", "Polling status returned: " + status);
                                 if ("SUCCESS".equalsIgnoreCase(status)) {
                                     paymentPollHandler.removeCallbacks(paymentPollRunnable);
@@ -1271,7 +1383,7 @@ public class MainActivity extends AppCompatActivity {
                         }
 
                         @Override
-                        public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.PaymentCheckStatusResponse>> call, Throwable t) {
+                        public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<String>> call, Throwable t) {
                             android.util.Log.e("MainActivity", "Status polling error: " + t.getMessage());
                         }
                     });
@@ -1291,7 +1403,7 @@ public class MainActivity extends AppCompatActivity {
         paymentPollHandler.postDelayed(paymentPollRunnable, 5000);
     }
 
-    private void saveQrBitmapToGallery(android.graphics.Bitmap bitmap) {
+    public void saveQrBitmapToGallery(android.graphics.Bitmap bitmap) {
         if (bitmap == null) {
             Toast.makeText(this, isEnglishActive ? "No QR Code image available to save!" : "Không có hình ảnh mã QR để lưu!", Toast.LENGTH_SHORT).show();
             return;
@@ -1372,27 +1484,23 @@ public class MainActivity extends AppCompatActivity {
             binding.ivPaymentQrImage.setImageBitmap(null);
         }
 
-        // PERSIST ONLINE: Send API call to Backend to write ticket from RAM cache into MySQL Database permanently
+        // PERSIST ONLINE: Mark booking as PAID on backend
         com.ptithcm.movieproject.api.MovieBookingApi api = com.ptithcm.movieproject.api.ApiClient.getInstance().getApi();
-        if (api != null) {
-            Long userId = currentUser != null ? currentUser.id : 1L;
-            long currentShowtimeId = getSharedPreferences("CinePass_Prefs", MODE_PRIVATE).getLong("current_showtime_id", 1L);
-            java.util.List<Long> seatIds = bookingSelectedSeatIds != null && !bookingSelectedSeatIds.isEmpty() ? bookingSelectedSeatIds : java.util.Arrays.asList(1L);
-            com.ptithcm.movieproject.models.BookingRequest apiRequest = new com.ptithcm.movieproject.models.BookingRequest(
-                userId, currentShowtimeId, seatIds
-            );
-            api.createBooking(apiRequest).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>>() {
+        if (api != null && currentBookingId != null) {
+            api.mockPaymentSuccess(currentBookingId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
                 @Override
-                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> response) {
-                    android.util.Log.d("MainActivity", "Successfully saved ticket from RAM cache to Backend MySQL Database: " + response.isSuccessful());
+                public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> response) {
+                    android.util.Log.d("MainActivity", "Backend payment marked SUCCESS: " + response.isSuccessful());
                 }
 
                 @Override
-                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, Throwable t) {
-                    android.util.Log.e("MainActivity", "Failed to save ticket to Backend MySQL database: " + t.getMessage());
+                public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
+                    android.util.Log.e("MainActivity", "Backend mock-success call failed: " + t.getMessage());
                 }
             });
         }
+        currentBookingId = null;
+        currentOrderCode = null;
 
         // Show Dialog/Toast of success and transition to My Tickets Fragment
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(MainActivity.this);
