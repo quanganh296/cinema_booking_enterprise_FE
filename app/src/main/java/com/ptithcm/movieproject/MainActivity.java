@@ -101,6 +101,7 @@ public class MainActivity extends AppCompatActivity {
     public java.util.List<Long> bookingSelectedSeatIds = new java.util.ArrayList<>();
     public Long currentBookingId = null;
     public String currentOrderCode = null;
+    private com.ptithcm.movieproject.storage.MovieDatabaseHelper dbHelper;
 
     private final android.os.Handler ticketPruneHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable ticketPruneRunnable = new Runnable() {
@@ -130,6 +131,8 @@ public class MainActivity extends AppCompatActivity {
         com.ptithcm.movieproject.api.ApiClient.initialize(getApplicationContext());
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        dbHelper = new com.ptithcm.movieproject.storage.MovieDatabaseHelper(this);
 
         // Initialize user database with mock or saved user references
         loadMockUsersFromPrefs();
@@ -916,34 +919,17 @@ public class MainActivity extends AppCompatActivity {
                             @Override
                             public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> applyResponse) {
                                 android.util.Log.d("MainActivity", "applyPromotion success: " + applyResponse.isSuccessful());
+                                triggerSePayQrPayment(api, bookingId, movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
                             }
                             @Override
                             public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
                                 android.util.Log.e("MainActivity", "applyPromotion failed: " + t.getMessage());
+                                triggerSePayQrPayment(api, bookingId, movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
                             }
                         });
+                    } else {
+                        triggerSePayQrPayment(api, bookingId, movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
                     }
-
-                    api.createSePayQrPayment(bookingId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>>() {
-                        @Override
-                        public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> response2) {
-                            if (response2.isSuccessful() && response2.body() != null && response2.body().isSuccess() && response2.body().getData() != null) {
-                                com.ptithcm.movieproject.response.SePayQrResponse qrData = response2.body().getData();
-                                currentOrderCode = qrData.getOrderCode();
-                                runOnUiThread(() -> {
-                                    setupPaymentFlowWithQR(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost,
-                                        qrData.getQrUrl(), qrData.getOrderCode(), bookingId);
-                                });
-                            } else {
-                                runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
-                            }
-                        }
-
-                        @Override
-                        public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, Throwable t2) {
-                            runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
-                        }
-                    });
                 } else {
                     runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
                 }
@@ -951,6 +937,29 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.BookingResponse>> call, Throwable t) {
+                runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+            }
+        });
+    }
+
+    private void triggerSePayQrPayment(com.ptithcm.movieproject.api.MovieBookingApi api, final Long bookingId, final String movieTitle, final String showtime, final List<String> selectedSeats, final double seatSub, final double foodSub, final double discount, final double totalCost) {
+        api.createSePayQrPayment(bookingId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> response2) {
+                if (response2.isSuccessful() && response2.body() != null && response2.body().isSuccess() && response2.body().getData() != null) {
+                    com.ptithcm.movieproject.response.SePayQrResponse qrData = response2.body().getData();
+                    currentOrderCode = qrData.getOrderCode();
+                    runOnUiThread(() -> {
+                        setupPaymentFlowWithQR(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost,
+                            qrData.getQrUrl(), qrData.getOrderCode(), bookingId);
+                    });
+                } else {
+                    runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>> call2, Throwable t2) {
                 runOnUiThread(() -> setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost));
             }
         });
@@ -1491,6 +1500,11 @@ public class MainActivity extends AppCompatActivity {
 
         addBookedTicket(maTicket);
 
+        if (dbHelper != null) {
+            dbHelper.insertOrUpdateTicket(cachedTicket);
+        }
+        saveBookedTicketsToPrefs();
+
         if (binding.ivPaymentQrImage != null) {
             binding.ivPaymentQrImage.setImageBitmap(null);
         }
@@ -1875,7 +1889,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public Object getMovieDbHelper() {
-        return null;
+        return dbHelper;
     }
 
     public void initializeCinemasList() {
@@ -2000,14 +2014,38 @@ public class MainActivity extends AppCompatActivity {
     private void loadBookedTicketsFromPrefs() {
         try {
             bookedTickets.clear();
-            android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
-            String json = prefs.getString("booked_tickets", null);
-            if (json != null) {
-                com.google.gson.Gson gson = new com.google.gson.Gson();
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MainActivity.Ticket>>(){}.getType();
-                ArrayList<MainActivity.Ticket> loaded = gson.fromJson(json, type);
-                if (loaded != null) {
-                    bookedTickets.addAll(loaded);
+            if (dbHelper != null) {
+                List<com.ptithcm.movieproject.models.Ticket> dbTickets = dbHelper.getAllTickets();
+                if (dbTickets != null) {
+                    for (com.ptithcm.movieproject.models.Ticket t : dbTickets) {
+                        MainActivity.Ticket maTicket = new MainActivity.Ticket(
+                            t.userEmail, t.movieTitle, t.showtime, t.seats,
+                            t.orderCode, t.isPaid, t.subtotalTicket, t.subtotalFood,
+                            t.discount, t.total, t.bookingDate, t.bookingTimestamp, t.synced
+                        );
+                        bookedTickets.add(maTicket);
+                    }
+                }
+            }
+            if (bookedTickets.isEmpty()) {
+                android.content.SharedPreferences prefs = getSharedPreferences("CinePass_Prefs", android.content.Context.MODE_PRIVATE);
+                String json = prefs.getString("booked_tickets", null);
+                if (json != null) {
+                    com.google.gson.Gson gson = new com.google.gson.Gson();
+                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MainActivity.Ticket>>(){}.getType();
+                    ArrayList<MainActivity.Ticket> loaded = gson.fromJson(json, type);
+                    if (loaded != null) {
+                        bookedTickets.addAll(loaded);
+                        if (dbHelper != null) {
+                            for (MainActivity.Ticket t : loaded) {
+                                com.ptithcm.movieproject.models.Ticket dbT = new com.ptithcm.movieproject.models.Ticket(
+                                    t.userEmail, t.movieTitle, t.showtime, t.seats, t.orderCode, t.isPaid,
+                                    t.subtotalTicket, t.subtotalFood, t.discount, t.total, t.bookingDate, t.bookingTimestamp, t.synced
+                                );
+                                dbHelper.insertOrUpdateTicket(dbT);
+                            }
+                        }
+                    }
                 }
             }
         } catch (Exception e) {
