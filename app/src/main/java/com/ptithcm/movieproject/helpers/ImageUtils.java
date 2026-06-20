@@ -31,8 +31,24 @@ public class ImageUtils {
         
         String trimmedPath = path.trim();
         
-        // If it starts with http or https, it's an absolute URL, return as is
+        // If it starts with http or https, it's an absolute URL, return after checking for localhost loopback
         if (trimmedPath.startsWith("http://") || trimmedPath.startsWith("https://")) {
+            String baseUrl = ApiClient.getBaseUrl();
+            if (baseUrl != null && (trimmedPath.contains("localhost") || trimmedPath.contains("127.0.0.1"))) {
+                try {
+                    java.net.URL base = new java.net.URL(baseUrl);
+                    String hostPort = base.getAuthority();
+                    if (hostPort != null) {
+                        trimmedPath = trimmedPath.replace("localhost:8080", hostPort)
+                                                 .replace("127.0.0.1:8080", hostPort)
+                                                 .replace("localhost", base.getHost())
+                                                 .replace("127.0.0.1", base.getHost());
+                    }
+                } catch (Exception e) {
+                    trimmedPath = trimmedPath.replace("localhost", "10.0.2.2")
+                                             .replace("127.0.0.1", "10.0.2.2");
+                }
+            }
             return trimmedPath;
         }
         

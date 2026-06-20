@@ -111,7 +111,7 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHol
 
             if (movie.getPosterUrl() != null && !movie.getPosterUrl().isEmpty()) {
                 Glide.with(itemView.getContext())
-                        .load(movie.getPosterUrl())
+                        .load(com.ptithcm.movieproject.helpers.ImageUtils.resolveImageUrl(movie.getPosterUrl()))
                         .placeholder(android.R.drawable.ic_menu_gallery)
                         .into(posterImg);
             } else {

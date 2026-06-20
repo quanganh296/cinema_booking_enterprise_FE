@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     public final List<NowShowingMovie> nowShowingMoviesList = new ArrayList<>();
     public final List<ComingSoonMovie> comingSoonMoviesList = new ArrayList<>();
     public final List<com.ptithcm.movieproject.response.MovieResponseDTO> movieResponseDTOList = new ArrayList<>();
+    public final List<com.ptithcm.movieproject.response.PromotionResponse> rawPromotionsList = new ArrayList<>();
     public final List<Promotion> promotionsList = new ArrayList<>();
     public final List<String> selectedHotMovieTitles = new ArrayList<>();
     public final List<Cinema> cinemasList = new ArrayList<>();
@@ -77,6 +78,7 @@ public class MainActivity extends AppCompatActivity {
     // Online State Properties
     public boolean isNetworkAvailable = true;
     public boolean isBackendAvailable = true;
+    private boolean isUsingFallbackSeats = false;
     public static final java.util.HashMap<String, com.ptithcm.movieproject.models.Ticket> tempTicketCache = new java.util.HashMap<>();
     private final android.os.Handler paymentPollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable paymentPollRunnable = null;
@@ -547,11 +549,6 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
 
-                    // Age discount: Child gets 20,000đ off
-                    String currentKind = seatAgeCategories.get(s);
-                    if ("Child".equals(currentKind)) {
-                        basePrice -= 20000;
-                    }
                     if (basePrice < 0) basePrice = 0;
                     seatSum += basePrice;
                 }
@@ -577,8 +574,31 @@ public class MainActivity extends AppCompatActivity {
 
                 String voucherText = binding.etBookingVoucher.getText() != null ? binding.etBookingVoucher.getText().toString().trim() : "";
                 double voucherDiscount = 0;
-                if ("CINEPASS10".equalsIgnoreCase(voucherText)) {
-                    voucherDiscount = 0.10 * (subtotalSeatsPrice[0] + subtotalFoodPrice[0]);
+                
+                com.ptithcm.movieproject.response.PromotionResponse activePromo = null;
+                for (com.ptithcm.movieproject.response.PromotionResponse promo : rawPromotionsList) {
+                    if (promo.getCode() != null && promo.getCode().equalsIgnoreCase(voucherText)) {
+                        activePromo = promo;
+                        break;
+                    }
+                }
+                
+                if (activePromo != null && activePromo.getIsActive() != null && activePromo.getIsActive()) {
+                    double subtotal = subtotalSeatsPrice[0] + subtotalFoodPrice[0];
+                    double minVal = activePromo.getMinOrderValue() != null ? activePromo.getMinOrderValue() : 0.0;
+                    if (subtotal >= minVal) {
+                        String distType = activePromo.getDiscountType();
+                        double distVal = activePromo.getDiscountValue() != null ? activePromo.getDiscountValue() : 0.0;
+                        if ("PERCENT".equalsIgnoreCase(distType)) {
+                            voucherDiscount = (distVal / 100.0) * subtotal;
+                            double maxDist = activePromo.getMaxDiscount() != null ? activePromo.getMaxDiscount() : Double.MAX_VALUE;
+                            if (voucherDiscount > maxDist) {
+                                voucherDiscount = maxDist;
+                            }
+                        } else {
+                            voucherDiscount = distVal;
+                        }
+                    }
                 }
                 
                 discountPrice[0] = weekendAmt + voucherDiscount;
@@ -618,11 +638,18 @@ public class MainActivity extends AppCompatActivity {
             public void run() {
                 binding.llTicketCategoriesItems.removeAllViews();
                 float density = getResources().getDisplayMetrics().density;
-                for (String seat : selectedSeats) {
-                    if (!seatAgeCategories.containsKey(seat)) {
-                        seatAgeCategories.put(seat, "Adult");
+                for (String seatName : selectedSeats) {
+                    double basePrice = 80000;
+                    if (seatPricesMap.containsKey(seatName)) {
+                        basePrice = seatPricesMap.get(seatName);
+                    } else {
+                        char rowChar = seatName.charAt(0);
+                        if (rowChar == 'G') {
+                            basePrice = 160000;
+                        } else if (rowChar == 'E' || rowChar == 'F') {
+                            basePrice = 120000;
+                        }
                     }
-                    String currentKind = seatAgeCategories.get(seat);
 
                     LinearLayout rowLayout = new LinearLayout(MainActivity.this);
                     rowLayout.setOrientation(LinearLayout.HORIZONTAL);
@@ -632,56 +659,17 @@ public class MainActivity extends AppCompatActivity {
                     TextView tvSeatLabel = new TextView(MainActivity.this);
                     LinearLayout.LayoutParams lpLabel = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
                     tvSeatLabel.setLayoutParams(lpLabel);
-                    tvSeatLabel.setText("Ghế " + seat + ":");
+                    tvSeatLabel.setText(isEnglishActive ? "Seat " + seatName + ":" : "Ghế " + seatName + ":");
                     tvSeatLabel.setTextColor(Color.WHITE);
                     tvSeatLabel.setTextSize(13);
                     rowLayout.addView(tvSeatLabel);
 
-                    android.widget.RadioGroup radioGroup = new android.widget.RadioGroup(MainActivity.this);
-                    radioGroup.setOrientation(LinearLayout.HORIZONTAL);
-
-                    android.widget.RadioButton rbAdult = new android.widget.RadioButton(MainActivity.this);
-                    rbAdult.setId(View.generateViewId());
-                    rbAdult.setText("Người lớn");
-                    rbAdult.setTextColor(Color.WHITE);
-                    rbAdult.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#E11D48")));
-                    rbAdult.setTextSize(12);
-                    rbAdult.setPadding(0, 0, (int)(16 * density), 0);
-
-                    android.widget.RadioButton rbChild = new android.widget.RadioButton(MainActivity.this);
-                    rbChild.setId(View.generateViewId());
-                    rbChild.setText("Trẻ em (-20k)");
-                    rbChild.setTextColor(Color.parseColor("#94A3B8"));
-                    rbChild.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#3B82F6")));
-                    rbChild.setTextSize(12);
-
-                    if ("Adult".equals(currentKind)) {
-                        rbAdult.setChecked(true);
-                    } else {
-                        rbChild.setChecked(true);
-                    }
-
-                    rbAdult.setOnCheckedChangeListener((btn, checked) -> {
-                        if (checked) {
-                            seatAgeCategories.put(seat, "Adult");
-                            rbAdult.setTextColor(Color.WHITE);
-                            rbChild.setTextColor(Color.parseColor("#94A3B8"));
-                            updateGrandTotal.run();
-                        }
-                    });
-
-                    rbChild.setOnCheckedChangeListener((btn, checked) -> {
-                        if (checked) {
-                            seatAgeCategories.put(seat, "Child");
-                            rbChild.setTextColor(Color.WHITE);
-                            rbAdult.setTextColor(Color.parseColor("#94A3B8"));
-                            updateGrandTotal.run();
-                        }
-                    });
-
-                    radioGroup.addView(rbAdult);
-                    radioGroup.addView(rbChild);
-                    rowLayout.addView(radioGroup);
+                    TextView tvSeatPrice = new TextView(MainActivity.this);
+                    tvSeatPrice.setText(df.format(basePrice));
+                    tvSeatPrice.setTextColor(Color.parseColor("#E11D48"));
+                    tvSeatPrice.setTextSize(13);
+                    tvSeatPrice.setTypeface(null, android.graphics.Typeface.BOLD);
+                    rowLayout.addView(tvSeatPrice);
 
                     binding.llTicketCategoriesItems.addView(rowLayout);
                 }
@@ -887,7 +875,7 @@ public class MainActivity extends AppCompatActivity {
         currentBookingId = null;
         currentOrderCode = null;
 
-        if (!isNetworkAvailable || !isBackendAvailable) {
+        if (!isNetworkAvailable || !isBackendAvailable || isUsingFallbackSeats) {
             setupPaymentFlow(movieTitle, showtime, selectedSeats, seatSub, foodSub, discount, totalCost);
             return;
         }
@@ -919,6 +907,22 @@ public class MainActivity extends AppCompatActivity {
                     com.ptithcm.movieproject.response.BookingResponse bookingRes = response.body().getData();
                     currentBookingId = bookingRes.getId();
                     Long bookingId = bookingRes.getId();
+
+                    // Apply voucher code to booking on backend if user entered one
+                    String voucherText = binding.etBookingVoucher.getText() != null ? binding.etBookingVoucher.getText().toString().trim() : "";
+                    if (!voucherText.isEmpty()) {
+                        final String codeForApply = voucherText;
+                        api.applyPromotion(bookingId, codeForApply).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<Void>>() {
+                            @Override
+                            public void onResponse(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, retrofit2.Response<com.ptithcm.movieproject.response.ApiResponse<Void>> applyResponse) {
+                                android.util.Log.d("MainActivity", "applyPromotion success: " + applyResponse.isSuccessful());
+                            }
+                            @Override
+                            public void onFailure(retrofit2.Call<com.ptithcm.movieproject.response.ApiResponse<Void>> call, Throwable t) {
+                                android.util.Log.e("MainActivity", "applyPromotion failed: " + t.getMessage());
+                            }
+                        });
+                    }
 
                     api.createSePayQrPayment(bookingId).enqueue(new retrofit2.Callback<com.ptithcm.movieproject.response.ApiResponse<com.ptithcm.movieproject.response.SePayQrResponse>>() {
                         @Override
@@ -1391,6 +1395,13 @@ public class MainActivity extends AppCompatActivity {
 
                 boolean forceSimulation = (!isBackendAvailable || !isNetworkAvailable || api == null);
                 if (forceSimulation && pollCount >= 4) {
+                    runOnUiThread(() -> {
+                        handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
+                    });
+                    return;
+                }
+
+                if (!forceSimulation && pollCount >= 12) {
                     runOnUiThread(() -> {
                         handlePaymentSuccessFlow(memoCode, movieTitle, showtime, seatsStr, seatSub, foodSub, discount, totalCost);
                     });
@@ -3656,6 +3667,7 @@ public class MainActivity extends AppCompatActivity {
         Runnable updateCategoriesRowsList,
         Runnable updateGrandTotal
     ) {
+        isUsingFallbackSeats = false;
         // Group seats by row
         java.util.Map<String, List<com.ptithcm.movieproject.response.ShowtimeSeatResponse>> rowToSeatsMap = new java.util.TreeMap<>();
         for (com.ptithcm.movieproject.response.ShowtimeSeatResponse s : seats) {
@@ -3681,6 +3693,17 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
+        // Determine the maximum seat column dynamically from the database response
+        int maxCol = 8; // default minimum column count to show a standard layout
+        for (com.ptithcm.movieproject.response.ShowtimeSeatResponse s : seats) {
+            try {
+                int col = Integer.parseInt(s.getSeatNumber() != null ? s.getSeatNumber().toString() : "0");
+                if (col > maxCol) {
+                    maxCol = col;
+                }
+            } catch (Exception ignored) {}
+        }
+
         float density = getResources().getDisplayMetrics().density;
 
         for (java.util.Map.Entry<String, List<com.ptithcm.movieproject.response.ShowtimeSeatResponse>> entry : rowToSeatsMap.entrySet()) {
@@ -3698,77 +3721,99 @@ public class MainActivity extends AppCompatActivity {
             leftLabel.setPadding(12, 12, 12, 12);
             tableRow.addView(leftLabel);
 
-            for (com.ptithcm.movieproject.response.ShowtimeSeatResponse seat : rowSeats) {
-                final Long seatId = seat.getSeatId();
-                final Long showtimeSeatId = seat.getId();
-                final String seatName = seat.getSeatName() != null ? seat.getSeatName() : (rowLabel + (seat.getSeatNumber() != null ? seat.getSeatNumber() : ""));
-                final double price = seat.getPrice() != null ? seat.getPrice() : 80000.0;
-                final String status = seat.getStatus();
-
-                seatPricesMap.put(seatName, price);
-
-                final MaterialCardView seatCard = new MaterialCardView(this);
-                android.widget.TableRow.LayoutParams cellLp = new android.widget.TableRow.LayoutParams(
-                    (int) (40 * density),
-                    (int) (40 * density)
-                );
-                cellLp.setMargins(6, 6, 6, 6);
-                seatCard.setLayoutParams(cellLp);
-                seatCard.setRadius(6 * density);
-                seatCard.setStrokeWidth(0);
-                seatCard.setCardElevation(0);
-
-                final int normalColor;
-                final boolean isAvailable = "AVAILABLE".equalsIgnoreCase(status) || status == null || status.trim().isEmpty();
-
-                if (!isAvailable) {
-                    normalColor = Color.parseColor("#1E293B"); // sleek occupied grey
-                    seatCard.setAlpha(0.4f);
-                } else if (rowLabel.equalsIgnoreCase("G")) {
-                    normalColor = Color.parseColor("#EF4444");
-                } else if (rowLabel.equalsIgnoreCase("E") || rowLabel.equalsIgnoreCase("F")) {
-                    normalColor = Color.parseColor("#F59E0B");
-                } else {
-                    normalColor = Color.parseColor("#374151");
-                }
-                seatCard.setCardBackgroundColor(normalColor);
-
-                TextView tvSeat = new TextView(this);
-                String numStr = seat.getSeatNumber() != null ? seat.getSeatNumber().toString() : "";
-                tvSeat.setText(numStr);
-                tvSeat.setTextColor(Color.WHITE);
-                tvSeat.setTextSize(11);
-                tvSeat.setTypeface(null, android.graphics.Typeface.BOLD);
-                tvSeat.setGravity(android.view.Gravity.CENTER);
-                seatCard.addView(tvSeat);
-
-                seatCard.setOnClickListener(v -> {
-                    if (selectedSeats.contains(seatName)) {
-                        selectedSeats.remove(seatName);
-                        if (showtimeSeatId != null) {
-                            selectedSeatIds.remove(showtimeSeatId);
-                        }
-                        seatAgeCategories.remove(seatName);
-                        seatCard.setCardBackgroundColor(normalColor);
-                    } else {
-                        if (!isAvailable) {
-                            Toast.makeText(MainActivity.this, isEnglishActive ? "This seat is already booked!" : "Ghế này đã có người đặt!", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        selectedSeats.add(seatName);
-                        if (showtimeSeatId != null) {
-                            selectedSeatIds.add(showtimeSeatId);
-                        }
-                        seatAgeCategories.put(seatName, "Adult");
-                        seatCard.setCardBackgroundColor(Color.parseColor("#3B82F6"));
+            for (int col = 1; col <= maxCol; col++) {
+                com.ptithcm.movieproject.response.ShowtimeSeatResponse seat = null;
+                for (com.ptithcm.movieproject.response.ShowtimeSeatResponse s : rowSeats) {
+                    if (s.getSeatNumber() != null && s.getSeatNumber().equals(col)) {
+                        seat = s;
+                        break;
                     }
-                    bookingSelectedSeatIds.clear();
-                    bookingSelectedSeatIds.addAll(selectedSeatIds);
-                    updateCategoriesRowsList.run();
-                    updateGrandTotal.run();
-                });
+                }
 
-                tableRow.addView(seatCard);
+                if (seat != null) {
+                    final Long seatId = seat.getSeatId();
+                    final Long showtimeSeatId = seat.getId();
+                    final String seatName = seat.getSeatName() != null ? seat.getSeatName() : (rowLabel + (seat.getSeatNumber() != null ? seat.getSeatNumber() : ""));
+                    final double price = seat.getPrice() != null ? seat.getPrice() : 80000.0;
+                    final String status = seat.getStatus();
+
+                    seatPricesMap.put(seatName, price);
+
+                    final MaterialCardView seatCard = new MaterialCardView(this);
+                    android.widget.TableRow.LayoutParams cellLp = new android.widget.TableRow.LayoutParams(
+                        (int) (40 * density),
+                        (int) (40 * density)
+                    );
+                    cellLp.setMargins(6, 6, 6, 6);
+                    seatCard.setLayoutParams(cellLp);
+                    seatCard.setRadius(6 * density);
+                    seatCard.setStrokeWidth(0);
+                    seatCard.setCardElevation(0);
+
+                    final int normalColor;
+                    final boolean isAvailable = "AVAILABLE".equalsIgnoreCase(status) || status == null || status.trim().isEmpty();
+
+                    if (!isAvailable) {
+                        normalColor = Color.parseColor("#1E293B"); // occupied
+                        seatCard.setAlpha(0.4f);
+                    } else if (rowLabel.equalsIgnoreCase("G")) {
+                        normalColor = Color.parseColor("#EF4444");
+                    } else if (rowLabel.equalsIgnoreCase("E") || rowLabel.equalsIgnoreCase("F")) {
+                        normalColor = Color.parseColor("#F59E0B");
+                    } else {
+                        normalColor = Color.parseColor("#374151");
+                    }
+                    seatCard.setCardBackgroundColor(normalColor);
+
+                    TextView tvSeat = new TextView(this);
+                    String numStr = seat.getSeatNumber() != null ? seat.getSeatNumber().toString() : "";
+                    tvSeat.setText(numStr);
+                    tvSeat.setTextColor(Color.WHITE);
+                    tvSeat.setTextSize(11);
+                    tvSeat.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvSeat.setGravity(android.view.Gravity.CENTER);
+                    seatCard.addView(tvSeat);
+
+                    final int finalNormalColor = normalColor;
+                    final String finalSeatName = seatName;
+                    final Long finalSeatId = seatId;
+                    seatCard.setOnClickListener(v -> {
+                        if (selectedSeats.contains(finalSeatName)) {
+                            selectedSeats.remove(finalSeatName);
+                            if (finalSeatId != null) {
+                                selectedSeatIds.remove(finalSeatId);
+                            }
+                            seatCard.setCardBackgroundColor(finalNormalColor);
+                        } else {
+                            if (!isAvailable) {
+                                Toast.makeText(MainActivity.this, isEnglishActive ? "This seat is already booked!" : "Ghế này đã có người đặt!", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            selectedSeats.add(finalSeatName);
+                            if (finalSeatId != null) {
+                                selectedSeatIds.add(finalSeatId);
+                            }
+                            seatCard.setCardBackgroundColor(Color.parseColor("#3B82F6"));
+                        }
+                        bookingSelectedSeatIds.clear();
+                        bookingSelectedSeatIds.addAll(selectedSeatIds);
+                        updateCategoriesRowsList.run();
+                        updateGrandTotal.run();
+                    });
+
+                    tableRow.addView(seatCard);
+                } else {
+                    // Spacer for empty/missing columns in this row
+                    View spacer = new View(this);
+                    android.widget.TableRow.LayoutParams cellLp = new android.widget.TableRow.LayoutParams(
+                        (int) (40 * density),
+                        (int) (40 * density)
+                    );
+                    cellLp.setMargins(6, 6, 6, 6);
+                    spacer.setLayoutParams(cellLp);
+                    spacer.setBackgroundColor(Color.TRANSPARENT);
+                    tableRow.addView(spacer);
+                }
             }
 
             TextView rightLabel = new TextView(this);
@@ -3791,6 +3836,7 @@ public class MainActivity extends AppCompatActivity {
         Runnable updateCategoriesRowsList,
         Runnable updateGrandTotal
     ) {
+        isUsingFallbackSeats = true;
         char[] rowLabels = {'A', 'B', 'C', 'D', 'E', 'F', 'G'};
         int seatCountPerRow = 8;
         float density = getResources().getDisplayMetrics().density;
