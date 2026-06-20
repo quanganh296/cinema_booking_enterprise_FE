@@ -206,6 +206,8 @@ public class DataSyncManager {
                     List<PromotionResponse> list = response.body().getData();
                     if (list != null && !list.isEmpty()) {
                         activity.runOnUiThread(() -> {
+                            activity.rawPromotionsList.clear();
+                            activity.rawPromotionsList.addAll(list);
                             activity.promotionsList.clear();
                             for (PromotionResponse pr : list) {
                                 String details = "Mã ưu đãi: " + pr.getCode() + "\nLoại giảm giá: " + pr.getDiscountType() + "\nGiá trị: " + pr.getDiscountValue() + "\nÁp dụng cho đơn từ: " + pr.getMinOrderValue() + "đ\nHạn sử dụng: " + pr.getEndTime();
