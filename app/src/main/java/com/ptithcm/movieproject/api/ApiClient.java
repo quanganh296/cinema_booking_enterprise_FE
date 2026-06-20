@@ -100,7 +100,7 @@ public class ApiClient {
         };
 
         OkHttpClient okHttpClient = new OkHttpClient.Builder()
-                .connectTimeout(800, TimeUnit.MILLISECONDS) // lower connection timeout so it detects offline faster
+                .connectTimeout(5, TimeUnit.SECONDS) // moderate connection timeout to avoid flaky network errors
                 .readTimeout(10, TimeUnit.SECONDS)
                 .writeTimeout(10, TimeUnit.SECONDS)
                 .addInterceptor(loggingInterceptor)
@@ -108,7 +108,9 @@ public class ApiClient {
                 .addInterceptor(connectionCheckInterceptor)
                 .build();
 
-        com.google.gson.Gson gson = new com.google.gson.Gson();
+        com.google.gson.Gson gson = new com.google.gson.GsonBuilder()
+                .setFieldNamingPolicy(com.google.gson.FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
+                .create();
 
         retrofit = new Retrofit.Builder()
                 .baseUrl(BASE_URL)
